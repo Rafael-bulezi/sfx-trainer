@@ -14,17 +14,38 @@ timeline but more colourful and modern, not like CapCut".
 
 A reference frame for the look is at `docs/refs/timeline-style-reference.png`:
 an editor strip with a time ruler, a rounded waveform clip, a playhead and a
-transport row. Borrow that visual grammar only: the ruler, the clip and
-waveform shapes, the playhead, the transport arrangement, the sense of a
-working instrument. Do not copy its layout verbatim, its brand, its "Build
-better" subject or any of its wording. SOUNDFIT's own palette and voice win.
+transport row. That image is now superseded by
+`docs/refs/timeline-cinematic-reference.png`, which is the target: the same
+screen at six widths, and the timeline changes density rather than shrinking.
+Study all six panels before you design anything.
+
+What that reference actually contains, so there is no ambiguity:
+
+- A timeline header row: undo, redo, a razor (split), an add, a total-duration
+  readout, a snap magnet, a zoom-out / zoom slider / zoom-in group, and an
+  expand toggle at the far right.
+- Three tracks on desktop, each with a lane header holding the track number, an
+  eye toggle, a speaker toggle and a small volume slider, and a thin level
+  meter at the end of that header.
+- Clips are rounded rectangles with a visible waveform inside, a small label
+  chip at the left, and one accent colour per track: green, teal-blue, violet.
+  Clips overlap across lanes where the arrangement overlaps in time.
+- A ruler with a label per second and minor ticks between them, a playhead that
+  is a full-height line with a square handle sitting on the ruler, and a
+  scrubber on the stage progress bar above it.
+- Below the strip, a bottom action row: Hide all, Mute all, Report, and a green
+  Play button.
+- Density by width: large desktop expanded (three tracks, stacked clips),
+  laptop moderate, small laptop compact, tablet a single track, mobile portrait
+  a minimal single lane, mobile multiple layers. On the narrow ones the lane
+  header collapses to just the number and the transport stays usable.
 
 The reference happens to be dark, but this app has a light theme and a dark
 theme and the strip has to look native in both. It follows the theme, it is not
 a permanent black band: in light theme it is a cream/white surface with the
 app's border and shadow language and green waveform fills; in dark theme it
-becomes the charcoal strip in the reference. Same structure and geometry in
-both themes, only the tokens change.
+becomes the charcoal strip in the reference. Same structure, proportions and
+density rules in both themes, only the tokens change.
 
 ## What the app is today
 
@@ -76,8 +97,33 @@ Build a real, working timeline, not a mockup.
    dark lane separators, green waveform. Dark theme: the charcoal strip from
    the reference. Same geometry in both. It should look like it belongs on the
    same page, not pasted in, and switching theme must not require a reload.
-8. Mobile at 390 px: horizontally scrollable lane, usable transport, nothing
-   overlapping.
+8. Two states, and the app reacts to them. Collapsed: a single compact row with
+   the ruler, the clips and a play control, hugging the bottom. Expanded: the
+   full editor from the reference, with the header row and the lane headers.
+   When it expands, the app's bottom action row (Hide all, Mute all, Report,
+   Play) hides so the editor gets that space; when it collapses, the action row
+   comes back. Do not show both rows at once.
+9. Clips are editable in the hand, the way an editor expects. Selected clip:
+   a visible selection state. Edge handles: small grip dots on both edges -
+   drag to trim, with the waveform redrawing against the trim. An end grip at
+   the right edge that expands and de-expands that clip's detail.
+10. Selecting a clip opens a small popover anchored next to it, not a modal:
+    play from here, duplicate, mute, delete, and whatever trim or fade controls
+    fit in a compact menu. Clicking elsewhere or pressing Escape closes it.
+    Keep it to the things this app can actually do; no menus full of dead
+    commands.
+11. Study how CapCut's timeline behaves before you design the interactions:
+    selection, trim handles, the popover that appears beside a selected clip,
+    snapping, ruler readability, zoom anchoring. Reference screenshots, when
+    they exist, live in `docs/refs/capcut/`. Borrow the feel, not the feature
+    list: this pipeline edits by generating and rendering from code, the
+    timeline only adjusts the result. Read `docs/refs/ai-editing-context.md`
+    for why, in the owner's own pipeline terms.
+12. Whatever the strip knows - which clip sits where, how long, muted or not,
+    track order - is written back to state that a build can read later, and it
+    survives a reload.
+13. Mobile at 390 px: horizontally scrollable lane, usable transport, nothing
+    overlapping, density as in the mobile panels of the reference.
 
 ## Non-negotiables
 
@@ -109,6 +155,14 @@ Build a real, working timeline, not a mockup.
 9. Theme check: screenshot the strip in light and in dark, name the computed
    colours of the strip surface and the waveform in each, and show that
    switching the theme live changes them without a reload.
+10. State check: expand the timeline and show that the action row is gone, and
+    that collapsing brings it back; report the measured height of the strip in
+    both states.
+11. Clip check: select a clip, show the popover, use one action from it, trim a
+    clip with an edge grip, and use the end grip to expand and collapse it.
+    Report the before and after values of whatever state changed.
+12. Density check: screenshot the strip at 1440, 1024 and 390 and name which
+    reference panel each one matches.
 
 Finish by reporting: files changed, the commands and output behind each
 numbered item, where you overrode this brief and why, and what is knowingly not
