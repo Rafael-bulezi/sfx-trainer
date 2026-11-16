@@ -18,6 +18,8 @@ test('timeline module exports expected API methods', () => {
   assert.strictEqual(typeof timeline.extractPeaks, 'function');
   assert.strictEqual(typeof timeline.parseWavPCM, 'function');
   assert.strictEqual(typeof timeline.toggleCollapse, 'function');
+  assert.strictEqual(typeof timeline.selectClip, 'function');
+  assert.strictEqual(typeof timeline.deselectClip, 'function');
 });
 
 test('real WAV files decode with accurate durations and sample rates', () => {

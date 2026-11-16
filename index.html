@@ -2867,15 +2867,22 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.15);
   border-radius: 6px 0 0 6px;
+  z-index: 5;
+}
+.tl-clip:not(.is-selected) .tl-clip-handle {
+  display: none;
+}
+.tl-clip.is-selected .tl-clip-handle {
+  display: flex;
 }
 .tl-handle-right {
   border-radius: 0 6px 6px 0;
 }
 .tl-handle-grip {
-  width: 2px;
-  height: 14px;
+  width: 2.5px;
+  height: 16px;
   border-radius: 1px;
   background: var(--clip-accent, var(--green));
 }

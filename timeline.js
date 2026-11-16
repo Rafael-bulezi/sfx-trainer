@@ -558,6 +558,7 @@
     const leftHandle = clipEl.querySelector('.tl-handle-left');
     leftHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      selectClip(index, clipEl);
       try { leftHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
 
@@ -605,6 +606,7 @@
     const rightHandle = clipEl.querySelector('.tl-handle-right');
     rightHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      selectClip(index, clipEl);
       try { rightHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
 
@@ -708,6 +710,16 @@
     }
 
     showPopover(clip, clipEl);
+  }
+
+  function deselectClip() {
+    state.selectedClipIndex = -1;
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-clip').forEach(el => {
+        el.classList.remove('is-selected');
+      });
+    }
+    hidePopover();
   }
 
   function showPopover(clip, clipEl) {
@@ -1256,23 +1268,46 @@
 
     state.dom.resetBtn.addEventListener('click', resetStarter);
 
-    // Ruler click seeking and playhead dragging
+    // Ruler click: deselects and seeks playhead
     state.dom.ruler.addEventListener('pointerdown', (e) => {
+      deselectClip();
       const rect = state.dom.ruler.getBoundingClientRect();
       const clickX = e.clientX - rect.left;
-      seek(clickX / state.pixelsPerSecond);
+      seek(Math.max(0, clickX / state.pixelsPerSecond));
     });
+
+    // Empty canvas click: deselects and seeks playhead
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.tl-clip')) return;
+        deselectClip();
+        const rect = state.dom.lanesContainer.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        seek(Math.max(0, clickX / state.pixelsPerSecond));
+      });
+    }
+
+    if (state.dom.canvasWrap) {
+      state.dom.canvasWrap.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.tl-clip') || e.target.closest('.tl-ruler') || e.target.closest('.tl-lanes-container') || e.target.closest('.tl-playhead')) return;
+        deselectClip();
+        const rect = state.dom.lanesContainer ? state.dom.lanesContainer.getBoundingClientRect() : state.dom.canvasWrap.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        seek(Math.max(0, clickX / state.pixelsPerSecond));
+      });
+    }
 
     const playheadHandle = containerEl.querySelector('.tl-playhead-handle');
     if (playheadHandle) {
       playheadHandle.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
+        deselectClip();
         try { playheadHandle.setPointerCapture(e.pointerId); } catch (_) {}
 
         function onMove(ev) {
           const rect = state.dom.ruler.getBoundingClientRect();
           const clickX = ev.clientX - rect.left;
-          seek(clickX / state.pixelsPerSecond);
+          seek(Math.max(0, clickX / state.pixelsPerSecond));
         }
         function onUp() {
           try { playheadHandle.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -1288,15 +1323,15 @@
       });
     }
 
-    // Dismiss popover on outside click or Escape
+    // Dismiss popover and selection on outside click or Escape
     document.addEventListener('pointerdown', (e) => {
-      if (!e.target.closest('.tl-popover') && !e.target.closest('.tl-clip')) {
-        hidePopover();
+      if (!e.target.closest('.tl-popover') && !e.target.closest('.tl-clip') && !e.target.closest('.tl-canvas-wrap')) {
+        deselectClip();
       }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') hidePopover();
+      if (e.key === 'Escape') deselectClip();
     });
 
     // Theme observer
@@ -1327,6 +1362,13 @@
     removeClip,
     resetStarter,
     splitClipAtTime,
+    selectClip: (idx) => {
+      if (typeof idx === 'number' && state.clips[idx]) {
+        const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + idx + '"]') : null;
+        selectClip(idx, el);
+      }
+    },
+    deselectClip,
     getState: () => ({
       clips: state.clips.slice(),
       tracks: state.tracks.slice(),
