@@ -1,0 +1,102 @@
+# Brief: add a sound-effects timeline to SOUNDFIT
+
+Marker: SFXTIME-3c8. You are the design and technical lead. Everything below that
+reads like a suggestion is yours to override with a better call; the acceptance
+list is the part that has to be true when you finish.
+
+## The product
+
+`C:\Users\rafae\Documents\2-Areas\video edting knowledge\tools\sfx-trainer` is
+SOUNDFIT, a sound-effects taste trainer, live at https://sfx-trainer.vercel.app/.
+The owner likes this app as it is and does not want it redesigned. What it is
+missing is a timeline: he asked for "an SFX timeline below, like a video editing
+timeline but more colourful and modern, not like CapCut".
+
+A reference frame for the look is at `docs/refs/timeline-style-reference.png`:
+a dark editor strip with a time ruler, a rounded waveform clip, a playhead and a
+transport row. Borrow that visual grammar only. Do not copy its layout verbatim,
+its brand, its "Build better" subject or any of its wording. SOUNDFIT's own
+palette and voice win.
+
+## What the app is today
+
+- One file, `index.html` (~352 kB, ~8.4k lines, inline CSS + JS), plus
+  `catalog.js`, `inference.js`, `adaptive.js`, `fit-scores.js`, `overlay.js`,
+  `pack.js`. No build step, no framework, no CDN calls. Keep it that way.
+- Screens, all `<main class="screen">` siblings, toggled with `.hidden`:
+  `#startScreen`, `#trainerScreen` (60 head-to-head sound pairs on a caption /
+  overlay / motion stage), `#reportScreen`, `#selectionScreen`, `#mapScreen`,
+  `#overlayScreen`.
+- `catalog.json` holds 71 sounds under `sounds`, keyed by id. Each entry has
+  `path` (`assets/sfx/<name>.wav`), `label`, `kind`, `kindLabel`, `role`,
+  `note`, `duration` in seconds, `origin`, `license`, `neighbors` (cosine
+  matches), `onsetSec`. There are 72 wav files in `assets/sfx`.
+- Audio is WebAudio: `initAudio()` (~line 4335) decodes each clip into a cache,
+  `playAudio()` (~5801) plays one, `soundSrc(name)` (~4115) resolves the path.
+- State lives in `localStorage['sfx-trainer-v1']` (version 1: `ratings`,
+  `board.good/bad`, `bins`, `overlay`, `motion`, `session`, `pack`,
+  `curation`, `stars`, `removed`). Theme is `localStorage['sfx-trainer-theme']`
+  on `<html data-theme>`. An existing user's saved state must still load.
+- Layout: `body { overflow: hidden }` and `.screen { min-height: 100dvh }`, so
+  the app never scrolls. A docked bar has to reserve its own space; it must not
+  float over the vote buttons.
+- Tests: `tests/*.test.js` (node). Run them before you claim anything passes.
+- Serve it for browser checks with `python -m http.server 8777` from the repo
+  root; it is a plain static site.
+
+## What the timeline has to do
+
+Build a real, working timeline, not a mockup.
+
+1. Docked at the bottom of the trainer screen, and visible on the overlay
+   screen too if it fits. Collapsible, so the trainer is never cramped.
+2. Clips are real sounds from `catalog.json`, laid out by their real
+   durations. No placeholder bars, no invented times.
+3. Waveforms are decoded from the actual wav files (WebAudio peaks), drawn as
+   the rounded, filled shape in the reference. No faked or random bars.
+4. A time ruler with real labels, a playhead that moves during playback, and a
+   transport that actually plays the clips in order, audibly, in sync with the
+   playhead. Pause stops the sound.
+5. Zoom in/out changes pixels-per-second and shifts the scale labels with it.
+6. Where the clips come from is your call, but it has to be honest: for
+   example the pair currently being judged, the sounds the owner rated good, or
+   a small starter arrangement he can rearrange. Dragging clips along the lane
+   would be the thing that makes it feel like an editor; if you add it, keep
+   the arrangement in localStorage so it survives a reload.
+7. Dark instrument-panel surface in both themes, matching the reference's
+   character, with SOUNDFIT's green as the accent. It should look like it
+   belongs on the same page, not pasted in.
+8. Mobile at 390 px: horizontally scrollable lane, usable transport, nothing
+   overlapping.
+
+## Non-negotiables
+
+- Every number and every waveform on that strip comes from the catalog or the
+  decoded audio. Nothing invented.
+- Existing screens and the 60-pair session keep working exactly as they do now;
+  old saved state still loads.
+- Offline-first: no new dependencies, no CDN, no external fonts.
+- Nothing is pushed, deployed or published. Local commits only; the owner
+  deploys.
+- Small, separately committed steps. Runs here die to connection timeouts.
+
+## Acceptance: prove each with a command and its output
+
+1. At 1440x900 and at 390x844, the dock is pinned to the viewport bottom at
+   scroll 0 and at the end of the page, and `document.elementFromPoint()` at
+   the centre of the main vote buttons still returns that button (not the dock).
+2. Clip widths and ruler labels match the clips' real durations; print the
+   measured values next to the catalog values.
+3. Waveform data is non-zero and derived from the decoded buffer; show the
+   peak count and a couple of sampled peak values.
+4. Pressing Play produces progress: playhead time advances, audio is scheduled,
+   Pause halts both; include the observed timings.
+5. Zoom changes the reported pixels-per-second and the visible label range.
+6. Browser console: zero errors on every screen.
+7. `node --test tests` (or whatever the existing tests need) still passes.
+8. A screenshot at desktop and one at 390 px, saved under `docs/refs/`, showing
+   the strip in place with real clips.
+
+Finish by reporting: files changed, the commands and output behind each
+numbered item, where you overrode this brief and why, and what is knowingly not
+done.
