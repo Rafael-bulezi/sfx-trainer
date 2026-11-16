@@ -114,8 +114,9 @@ Build a real, working timeline, not a mockup.
     commands.
 11. Study how CapCut's timeline behaves before you design the interactions:
     selection, trim handles, the popover that appears beside a selected clip,
-    snapping, ruler readability, zoom anchoring. Reference screenshots, when
-    they exist, live in `docs/refs/capcut/`. Borrow the feel, not the feature
+    snapping, ruler readability, zoom anchoring. Reference screenshots and the
+    written mechanics study live in `docs/refs/capcut/` (read
+    `timeline-mechanics.md` there first). Borrow the feel, not the feature
     list: this pipeline edits by generating and rendering from code, the
     timeline only adjusts the result. Read `docs/refs/ai-editing-context.md`
     for why, in the owner's own pipeline terms.
