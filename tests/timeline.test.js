@@ -1,5 +1,5 @@
-// SFX Timeline unit test suite
-// Marker: SFXTIME-3c8
+// SFX Timeline unit test suite (Cinematic multi-track target)
+// Marker: SFXTIME-3c8c
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -17,6 +17,7 @@ test('timeline module exports expected API methods', () => {
   assert.strictEqual(typeof timeline.setZoom, 'function');
   assert.strictEqual(typeof timeline.extractPeaks, 'function');
   assert.strictEqual(typeof timeline.parseWavPCM, 'function');
+  assert.strictEqual(typeof timeline.toggleCollapse, 'function');
 });
 
 test('real WAV files decode with accurate durations and sample rates', () => {
@@ -30,7 +31,7 @@ test('real WAV files decode with accurate durations and sample rates', () => {
     assert.strictEqual(pcm.sampleRate, 48000, 'sample rate 48kHz');
     assert.ok(pcm.channelData.length > 0, 'non-empty channel data');
 
-    // Verify calculated duration against catalog duration within 0.01s tolerance
+    // Verify calculated duration against catalog duration within 0.05s tolerance
     const diff = Math.abs(pcm.duration - meta.duration);
     assert.ok(diff < 0.05, `Duration for ${id}: catalog=${meta.duration} vs pcm=${pcm.duration.toFixed(3)}`);
   }
@@ -45,9 +46,18 @@ test('peak extraction produces non-zero real peaks matching audio envelope', () 
   const maxPeak = Math.max(...peaks);
   assert.ok(maxPeak > 0.4, 'max peak is substantial (> 0.4): ' + maxPeak);
 
-  // Peak counts with non-zero values
   const nonZero = Array.from(peaks).filter(p => p > 0.001);
   assert.ok(nonZero.length > 50, 'more than 50 non-zero peak bins');
+});
+
+test('peak extraction with trimming recalculates active slice', () => {
+  const buf = fs.readFileSync(path.join(ROOT, 'assets/sfx/swoosh-quick.wav'));
+  const pcm = timeline.parseWavPCM(buf);
+  const fullPeaks = timeline.extractPeaks(pcm.channelData, 60, 0, 0);
+  const trimmedPeaks = timeline.extractPeaks(pcm.channelData, 60, 0.2, 0.2);
+
+  assert.strictEqual(trimmedPeaks.length, 60);
+  assert.notDeepStrictEqual(fullPeaks, trimmedPeaks);
 });
 
 test('time formatting works correctly', () => {
