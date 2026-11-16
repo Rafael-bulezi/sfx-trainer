@@ -13,10 +13,18 @@ missing is a timeline: he asked for "an SFX timeline below, like a video editing
 timeline but more colourful and modern, not like CapCut".
 
 A reference frame for the look is at `docs/refs/timeline-style-reference.png`:
-a dark editor strip with a time ruler, a rounded waveform clip, a playhead and a
-transport row. Borrow that visual grammar only. Do not copy its layout verbatim,
-its brand, its "Build better" subject or any of its wording. SOUNDFIT's own
-palette and voice win.
+an editor strip with a time ruler, a rounded waveform clip, a playhead and a
+transport row. Borrow that visual grammar only: the ruler, the clip and
+waveform shapes, the playhead, the transport arrangement, the sense of a
+working instrument. Do not copy its layout verbatim, its brand, its "Build
+better" subject or any of its wording. SOUNDFIT's own palette and voice win.
+
+The reference happens to be dark, but this app has a light theme and a dark
+theme and the strip has to look native in both. It follows the theme, it is not
+a permanent black band: in light theme it is a cream/white surface with the
+app's border and shadow language and green waveform fills; in dark theme it
+becomes the charcoal strip in the reference. Same structure and geometry in
+both themes, only the tokens change.
 
 ## What the app is today
 
@@ -63,9 +71,11 @@ Build a real, working timeline, not a mockup.
    a small starter arrangement he can rearrange. Dragging clips along the lane
    would be the thing that makes it feel like an editor; if you add it, keep
    the arrangement in localStorage so it survives a reload.
-7. Dark instrument-panel surface in both themes, matching the reference's
-   character, with SOUNDFIT's green as the accent. It should look like it
-   belongs on the same page, not pasted in.
+7. Theme-native in both themes from the same tokens the rest of the app uses,
+   with SOUNDFIT's green as the accent. Light theme: light surface, light ruler,
+   dark lane separators, green waveform. Dark theme: the charcoal strip from
+   the reference. Same geometry in both. It should look like it belongs on the
+   same page, not pasted in, and switching theme must not require a reload.
 8. Mobile at 390 px: horizontally scrollable lane, usable transport, nothing
    overlapping.
 
@@ -96,6 +106,9 @@ Build a real, working timeline, not a mockup.
 7. `node --test tests` (or whatever the existing tests need) still passes.
 8. A screenshot at desktop and one at 390 px, saved under `docs/refs/`, showing
    the strip in place with real clips.
+9. Theme check: screenshot the strip in light and in dark, name the computed
+   colours of the strip surface and the waveform in each, and show that
+   switching the theme live changes them without a reload.
 
 Finish by reporting: files changed, the commands and output behind each
 numbered item, where you overrode this brief and why, and what is knowingly not
