@@ -2508,6 +2508,296 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   .critic.open{opacity:1;visibility:visible;}
   .tick{animation:none !important;}
 }
+
+/* ---------- SFX Timeline Dock ---------- */
+.sfx-timeline{
+  flex:none;
+  width:100%;
+  background:var(--surface);
+  border-top:2px solid var(--line);
+  box-shadow:0 -4px 16px rgba(0,0,0,0.05);
+  display:flex;
+  flex-direction:column;
+  z-index:20;
+  user-select:none;
+}
+[data-theme="dark"] .sfx-timeline{
+  background:#142018;
+  border-top-color:var(--line-strong);
+  box-shadow:0 -4px 20px rgba(0,0,0,0.35);
+}
+.sfx-timeline.is-collapsed .tl-body{display:none;}
+.sfx-timeline.is-collapsed{box-shadow:none;}
+.tl-header{
+  height:30px;
+  min-height:30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 clamp(10px,2vw,20px);
+  background:var(--surface-2);
+  border-bottom:1px solid var(--line);
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.04em;
+  color:var(--muted);
+}
+[data-theme="dark"] .tl-header{
+  background:#101a13;
+  border-bottom-color:#1f3326;
+  color:var(--muted);
+}
+.tl-header-left,.tl-header-right{display:flex;align-items:center;gap:8px;}
+.tl-title-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:var(--ink);
+  font-weight:800;
+  text-transform:uppercase;
+}
+.tl-title-badge::before{
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--green);
+}
+.tl-btn-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  height:22px;
+  padding:0 7px;
+  border-radius:6px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink-soft);
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background 100ms,color 100ms,border-color 100ms;
+}
+.tl-btn-icon:hover{
+  background:var(--surface-3);
+  color:var(--ink);
+  border-color:var(--line-strong);
+}
+[data-theme="dark"] .tl-btn-icon{
+  background:#192a20;
+  border-color:#1f3326;
+  color:var(--ink-soft);
+}
+[data-theme="dark"] .tl-btn-icon:hover{
+  background:#233a2d;
+  color:var(--ink);
+}
+.tl-body{display:flex;flex-direction:column;}
+.tl-tools{
+  height:34px;
+  min-height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 clamp(10px,2vw,20px);
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+[data-theme="dark"] .tl-tools{
+  background:#131e17;
+  border-bottom-color:#1f3326;
+}
+.tl-transport-group{display:flex;align-items:center;gap:8px;}
+.tl-play-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:26px;
+  padding:0 10px;
+  border-radius:6px;
+  border:1px solid var(--green-deep);
+  background:var(--green);
+  color:var(--green-ink);
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  box-shadow:0 2px 0 var(--green-deep);
+  cursor:pointer;
+}
+.tl-play-btn:hover{background:var(--green-hover);}
+.tl-play-btn:active{transform:translateY(1px);box-shadow:none;}
+.tl-time-readout{
+  font-family:var(--mono);
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--ink);
+  padding:2px 6px;
+  border-radius:4px;
+  background:var(--surface-2);
+}
+[data-theme="dark"] .tl-time-readout{
+  background:#1c2e23;
+  color:var(--ink);
+}
+.tl-zoom-group{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-family:var(--mono);
+  font-size:9.5px;
+  color:var(--muted);
+}
+.tl-zoom-slider{
+  width:80px;
+  height:4px;
+  accent-color:var(--green);
+  cursor:pointer;
+}
+.tl-viewport{
+  position:relative;
+  overflow-x:auto;
+  overflow-y:hidden;
+  background:var(--bg);
+  min-height:86px;
+  max-height:110px;
+}
+[data-theme="dark"] .tl-viewport{background:#0b130e;}
+.tl-canvas-wrap{
+  position:relative;
+  min-width:100%;
+  height:100%;
+}
+.tl-ruler{
+  position:relative;
+  height:22px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  font-family:var(--mono);
+  font-size:8.5px;
+  color:var(--muted);
+  cursor:pointer;
+}
+[data-theme="dark"] .tl-ruler{
+  background:#111a14;
+  border-bottom-color:#1f3326;
+  color:var(--muted);
+}
+.tl-ruler-tick{
+  position:absolute;
+  bottom:0;
+  width:1px;
+  background:var(--line-strong);
+}
+.tl-ruler-tick.major{
+  height:10px;
+  background:var(--ink-soft);
+}
+.tl-ruler-tick.minor{
+  height:5px;
+  background:var(--line-strong);
+}
+.tl-ruler-label{
+  position:absolute;
+  top:2px;
+  font-family:var(--mono);
+  font-size:8.5px;
+  font-weight:700;
+  transform:translateX(-50%);
+  color:var(--muted);
+  pointer-events:none;
+}
+[data-theme="dark"] .tl-ruler-label{color:var(--muted);}
+.tl-tracks{
+  position:relative;
+  min-height:60px;
+  padding:6px 0;
+}
+.tl-lane{
+  position:relative;
+  height:48px;
+  background:rgba(0,0,0,0.02);
+  border-top:1px dashed var(--line);
+  border-bottom:1px dashed var(--line);
+}
+[data-theme="dark"] .tl-lane{
+  background:rgba(255,255,255,0.02);
+  border-top-color:#1f3326;
+  border-bottom-color:#1f3326;
+}
+.tl-clip{
+  position:absolute;
+  top:3px;
+  height:42px;
+  border-radius:9px;
+  background:rgba(88,204,2,0.15);
+  border:1.5px solid var(--green);
+  cursor:grab;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  box-shadow:0 2px 6px rgba(0,0,0,0.08);
+  transition:border-color 100ms,box-shadow 100ms;
+}
+.tl-clip:active,.tl-clip.is-dragging{cursor:grabbing;}
+.tl-clip.is-selected{
+  border-color:var(--green-hover);
+  box-shadow:0 0 0 2px var(--green),0 3px 8px rgba(88,204,2,0.3);
+}
+[data-theme="dark"] .tl-clip{
+  background:rgba(30,56,38,0.65);
+  border-color:rgba(88,204,2,0.7);
+  box-shadow:0 2px 8px rgba(0,0,0,0.3);
+}
+.tl-clip-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:2px 5px 0;
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:800;
+  letter-spacing:.02em;
+  color:var(--green-ink);
+  pointer-events:none;
+  z-index:2;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+}
+[data-theme="dark"] .tl-clip-head{color:var(--green);}
+.tl-clip-canvas{
+  width:100%;
+  height:26px;
+  display:block;
+  pointer-events:none;
+}
+.tl-playhead{
+  position:absolute;
+  top:0;
+  bottom:0;
+  width:2px;
+  background:var(--green);
+  z-index:10;
+  pointer-events:none;
+  transform:translateX(-1px);
+}
+.tl-playhead-head{
+  position:absolute;
+  top:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:0;
+  height:0;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:7px solid var(--green);
+}
 </style>
 </head>
 <body>
@@ -2770,6 +3060,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     <div class="dots" id="dots" role="group" aria-label="Rate this pairing from 1 to 10"></div>
     <div class="hint" id="hint">1–0 score · Space replay</div>
   </footer>
+
+  <div id="sfxTimeline" class="sfx-timeline" role="region" aria-label="SFX Timeline"></div>
 
   <div id="critic" class="critic" role="dialog" aria-modal="false" aria-label="Critique" aria-hidden="true" tabindex="-1">
     <div id="criticLine" class="critic-line"></div>
@@ -3178,6 +3470,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
+<script src="timeline.js?v=20261116"></script>
 
 <script>
 (() => {
@@ -4622,6 +4915,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   function showStart() {
     stopAudio();
     stopOverlayPlayback();
+    const tl = document.getElementById('sfxTimeline');
+    if (tl && trainerScreen && tl.parentElement !== trainerScreen) {
+      trainerScreen.appendChild(tl);
+    }
     startScreen.classList.remove('hidden');
     trainerScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
@@ -4641,6 +4938,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 
   function showTrainer() {
     stopOverlayPlayback();
+    const tl = document.getElementById('sfxTimeline');
+    if (tl && trainerScreen && tl.parentElement !== trainerScreen) {
+      trainerScreen.appendChild(tl);
+    }
     startScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
     mapScreen.classList.add('hidden');
@@ -7218,6 +7519,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     ovSelected = new Set();
     stopAudio();
     ovPause();
+    const tl = document.getElementById('sfxTimeline');
+    const ovFoot = overlayScreen ? overlayScreen.querySelector('.ov-foot') : null;
+    if (tl && overlayScreen && ovFoot) {
+      overlayScreen.insertBefore(tl, ovFoot);
+    }
     startScreen.classList.add('hidden');
     trainerScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
@@ -8438,6 +8744,16 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   persist();
   renderSyncStatus();
   if (pendingRatings().length || sync.reportDirty) scheduleSync();
+
+  window.SFX_GET_CURRENT_SOUND = function() {
+    const s = state.session;
+    return s && s.deck && s.deck[s.index] ? s.deck[s.index].sound : null;
+  };
+
+  if (window.SFX_TIMELINE && window.SFX_TIMELINE.init) {
+    const tlContainer = document.getElementById('sfxTimeline');
+    if (tlContainer) window.SFX_TIMELINE.init(tlContainer);
+  }
 
   if (state.session) {
     if (state.session.ended) {
