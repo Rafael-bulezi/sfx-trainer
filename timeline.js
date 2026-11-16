@@ -9,7 +9,7 @@
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.SFX_TIMELINE = factory();
+    root.SFX_TIMELINE = root.sfxTimeline = factory();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
@@ -558,7 +558,7 @@
     const leftHandle = clipEl.querySelector('.tl-handle-left');
     leftHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      leftHandle.setPointerCapture(e.pointerId);
+      try { leftHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
 
       const startX = e.clientX;
@@ -586,12 +586,17 @@
       }
 
       function onUp() {
+        try { leftHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
         leftHandle.removeEventListener('pointermove', onMove);
         leftHandle.removeEventListener('pointerup', onUp);
         persistState();
         updateTimelineWidth();
       }
 
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
       leftHandle.addEventListener('pointermove', onMove);
       leftHandle.addEventListener('pointerup', onUp);
     });
@@ -600,7 +605,7 @@
     const rightHandle = clipEl.querySelector('.tl-handle-right');
     rightHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
-      rightHandle.setPointerCapture(e.pointerId);
+      try { rightHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
 
       const startX = e.clientX;
@@ -625,12 +630,17 @@
       }
 
       function onUp() {
+        try { rightHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
         rightHandle.removeEventListener('pointermove', onMove);
         rightHandle.removeEventListener('pointerup', onUp);
         persistState();
         updateTimelineWidth();
       }
 
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
       rightHandle.addEventListener('pointermove', onMove);
       rightHandle.addEventListener('pointerup', onUp);
     });
@@ -664,6 +674,9 @@
       }
 
       function onUp() {
+        try { clipEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
         clipEl.removeEventListener('pointermove', onMove);
         clipEl.removeEventListener('pointerup', onUp);
         if (hasDragged) {
@@ -672,6 +685,8 @@
         }
       }
 
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
       clipEl.addEventListener('pointermove', onMove);
       clipEl.addEventListener('pointerup', onUp);
     });
@@ -1252,7 +1267,7 @@
     if (playheadHandle) {
       playheadHandle.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
-        playheadHandle.setPointerCapture(e.pointerId);
+        try { playheadHandle.setPointerCapture(e.pointerId); } catch (_) {}
 
         function onMove(ev) {
           const rect = state.dom.ruler.getBoundingClientRect();
@@ -1260,9 +1275,14 @@
           seek(clickX / state.pixelsPerSecond);
         }
         function onUp() {
+          try { playheadHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
           playheadHandle.removeEventListener('pointermove', onMove);
           playheadHandle.removeEventListener('pointerup', onUp);
         }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
         playheadHandle.addEventListener('pointermove', onMove);
         playheadHandle.addEventListener('pointerup', onUp);
       });
