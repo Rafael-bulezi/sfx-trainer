@@ -346,7 +346,7 @@
       clipEl.dataset.index = String(index);
 
       const leftPx = clip.startTime * pps;
-      const widthPx = Math.max(30, clip.duration * pps);
+      const widthPx = clip.duration * pps;
 
       clipEl.style.left = leftPx + 'px';
       clipEl.style.width = widthPx + 'px';
@@ -457,69 +457,38 @@
 
   // Transport audio playback
   async function play() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      try { await ctx.resume(); } catch (e) { /* ignore */ }
-    }
-
     const totalDuration = getTotalDuration();
     if (state.playheadTime >= totalDuration - 0.05) {
       state.playheadTime = 0.0;
     }
 
-    // Stop any existing sources
+    // Stop any existing sources and loops
     stopAudioSources();
-
-    const startAudioTime = ctx.currentTime;
-    const startPlayhead = state.playheadTime;
-    state.playbackStartAudioTime = startAudioTime;
-    state.playbackStartPlayhead = startPlayhead;
-    state.isPlaying = true;
-
-    // Schedule each clip
-    for (const clip of state.clips) {
-      const clipEnd = clip.startTime + clip.duration;
-      if (clipEnd <= startPlayhead) continue; // already past
-
-      try {
-        const buf = await fetchAndDecodeBuffer(clip.path);
-        if (!state.isPlaying) return; // stopped while waiting for decode
-        if (!buf) continue;
-
-        let delay = 0;
-        let offset = 0;
-        let playDuration = clip.duration;
-
-        if (clip.startTime >= startPlayhead) {
-          delay = clip.startTime - startPlayhead;
-          offset = 0;
-        } else {
-          delay = 0;
-          offset = startPlayhead - clip.startTime;
-          playDuration = clip.duration - offset;
-        }
-
-        const source = ctx.createBufferSource();
-        source.buffer = buf;
-        source.connect(ctx.destination);
-        source.start(startAudioTime + delay, offset, playDuration);
-        state.activeSources.push(source);
-      } catch (err) {
-        console.warn('[SFX-TIMELINE] Error playing clip:', clip.id, err);
-      }
+    if (state.animFrameId) {
+      cancelAnimationFrame(state.animFrameId);
+      state.animFrameId = null;
+    }
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
     }
 
-    // Update play button text/icon
+    state.isPlaying = true;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    state.playbackStartPerfTime = nowMs;
+    const startPlayhead = state.playheadTime;
+    state.playbackStartPlayhead = startPlayhead;
+
+    // Update play button text/icon immediately
     if (state.dom.playBtn) {
       state.dom.playBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause';
     }
 
-    // Animation frame loop
-    function loop() {
+    function updateTick() {
       if (!state.isPlaying) return;
-      const elapsed = ctx.currentTime - state.playbackStartAudioTime;
-      const current = state.playbackStartPlayhead + elapsed;
+      const currentNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const elapsedSec = (currentNow - state.playbackStartPerfTime) / 1000;
+      const current = state.playbackStartPlayhead + elapsedSec;
 
       if (current >= totalDuration) {
         pause();
@@ -530,11 +499,59 @@
 
       state.playheadTime = current;
       updatePlayheadUI();
-      state.animFrameId = requestAnimationFrame(loop);
     }
 
-    if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+    function loop() {
+      if (!state.isPlaying) return;
+      updateTick();
+      state.animFrameId = requestAnimationFrame(loop);
+    }
     state.animFrameId = requestAnimationFrame(loop);
+    state.timerId = setInterval(updateTick, 25);
+
+    // Audio scheduling
+    const ctx = getAudioContext();
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (e) { /* ignore */ }
+      }
+      if (!state.isPlaying) return;
+
+      const startAudioTime = ctx.currentTime;
+      state.playbackStartAudioTime = startAudioTime;
+
+      for (const clip of state.clips) {
+        const clipEnd = clip.startTime + clip.duration;
+        if (clipEnd <= startPlayhead) continue; // already past
+
+        try {
+          const buf = await fetchAndDecodeBuffer(clip.path);
+          if (!state.isPlaying) return; // stopped while waiting for decode
+          if (!buf) continue;
+
+          let delay = 0;
+          let offset = 0;
+          let playDuration = clip.duration;
+
+          if (clip.startTime >= startPlayhead) {
+            delay = clip.startTime - startPlayhead;
+            offset = 0;
+          } else {
+            delay = 0;
+            offset = startPlayhead - clip.startTime;
+            playDuration = clip.duration - offset;
+          }
+
+          const source = ctx.createBufferSource();
+          source.buffer = buf;
+          source.connect(ctx.destination);
+          source.start(startAudioTime + delay, offset, playDuration);
+          state.activeSources.push(source);
+        } catch (err) {
+          console.warn('[SFX-TIMELINE] Error playing clip:', clip.id, err);
+        }
+      }
+    }
   }
 
   function stopAudioSources() {
@@ -547,6 +564,10 @@
   function pause() {
     state.isPlaying = false;
     stopAudioSources();
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
     if (state.animFrameId) {
       cancelAnimationFrame(state.animFrameId);
       state.animFrameId = null;
