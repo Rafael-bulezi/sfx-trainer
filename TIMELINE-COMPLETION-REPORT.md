@@ -129,6 +129,22 @@ This report documents the design, implementation, and verified acceptance measur
 ## 4. Knowingly Not Addressed
 
 1. **Heavyweight NLE Features:**
-   - As established in `docs/refs/ai-editing-context.md`, SOUNDFIT's pipeline renders procedurally from code; the timeline serves as an adjustment strip for taste-training arrangements. Media pools, keyframe graphs, and export rendering queues were intentionally omitted.
+   - As established in `docs/refs/ai-editing-context.md`, SOUNDFIT's pipeline renders procedurally from code; the timeline serves as an adjustment strip for taste-training arrangements. Media pools, keyframe graphs, right-click context menus, and export rendering queues were intentionally omitted.
 2. **Remote Deployment / Push:**
-   - Strictly local commits were made (`d7f2ca2`, `9af8f08`, `3667c1e`, `0ddfac0`, `996f909`, `00691ff`). Zero code was pushed or deployed remotely, preserving Rafael's deployment prerogative.
+   - Strictly local commits were made (`d7f2ca2`, `9af8f08`, `3667c1e`, `0ddfac0`, `996f909`, `00691ff`, `38b46b9`, `91ca244`). Zero code was pushed or deployed remotely, preserving Rafael's deployment prerogative.
+
+---
+
+## 5. CapCut Interaction Mechanics Audit & Alignment (Marker: MECH-a91)
+
+Studied directly from live captures in [`docs/refs/capcut/`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/capcut/) (`01-timeline-overview.png`, `02-clip-selected.png`, `02b-trim-handles.png`, `03-scrub.png`, and [`timeline-mechanics.md`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/capcut/timeline-mechanics.md)).
+
+| Mechanic | Audit Status | Implementation & Verification |
+|---|---|---|
+| **1. Clip Selection & Popover Anchoring** | **Matched** | Single click on a clip adds `.is-selected`, displays accent outline and edge handles, and anchors the action popover directly above the clip (`top: rect.top - popRect.height - 6`). |
+| **2. Empty Canvas Click (Deselect & Seek)** | **Matched** | Clicking empty timeline canvas (`.tl-lanes-container`, `.tl-lane`, or `.tl-canvas-wrap` outside clips) clears clip selection (`.is-selected` removed, handles hidden, popover closed, `selectedClipIndex = -1`) **AND** immediately seeks playhead to the click position in one gesture (`newPlayhead: 3.5s`). |
+| **3. Edge Grips on Selected Clip Only** | **Matched** | Edge handles are cleanly hidden on unselected clips (`.tl-clip:not(.is-selected) .tl-clip-handle { display: none; }`). Upon clip selection, thin vertical rounded bars appear on both ends (`.tl-clip.is-selected .tl-clip-handle { display: flex; }`) and drag-trim start or end without stretching. |
+| **4. Ruler Seeking & Timecode Readout** | **Matched** | Clicking ruler deselects any active clip and seeks instantly (`playheadAfterRuler: 2.2s`), updating the live current/total timecode readout (`#tlTimeReadout`: `"00:02.20 / 00:07.00"`). |
+| **5. Zoom in Px/s & Adaptive Detail Shedding** | **Matched** | Zoom slider controls pixels per second (40–240 px/s). Minor ticks and secondary labels drop out progressively at narrower zoom levels (tick intervals expand from 0.2s up to 2.0s, labels from 0.5s up to 5.0s) rather than colliding or shrinking fonts. |
+| **6. Compact Lane Headers with Full Controls** | **Matched** | Each track header carries a track number badge (`.tl-lane-num`), visibility eye toggle (`.tl-eye-btn`), mute speaker toggle (`.tl-spk-btn`), volume slider (`.tl-lane-vol`), and live level meter (`.tl-level-meter`). |
+
