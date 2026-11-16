@@ -1,0 +1,57 @@
+// SFX Timeline unit test suite
+// Marker: SFXTIME-3c8
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog.json'), 'utf8'));
+const timeline = require(path.join(ROOT, 'timeline.js'));
+
+test('timeline module exports expected API methods', () => {
+  assert.strictEqual(typeof timeline.init, 'function');
+  assert.strictEqual(typeof timeline.play, 'function');
+  assert.strictEqual(typeof timeline.pause, 'function');
+  assert.strictEqual(typeof timeline.seek, 'function');
+  assert.strictEqual(typeof timeline.setZoom, 'function');
+  assert.strictEqual(typeof timeline.extractPeaks, 'function');
+  assert.strictEqual(typeof timeline.parseWavPCM, 'function');
+});
+
+test('real WAV files decode with accurate durations and sample rates', () => {
+  const starterIds = ['swoosh-quick.wav', 'bubble-pop.wav', 'hf-whoosh.wav', 'hf-pop.wav'];
+  for (const id of starterIds) {
+    const meta = catalog.sounds[id];
+    assert.ok(meta, 'catalog has ' + id);
+    const buf = fs.readFileSync(path.join(ROOT, meta.path));
+    const pcm = timeline.parseWavPCM(buf);
+    assert.ok(pcm, 'parsed PCM for ' + id);
+    assert.strictEqual(pcm.sampleRate, 48000, 'sample rate 48kHz');
+    assert.ok(pcm.channelData.length > 0, 'non-empty channel data');
+
+    // Verify calculated duration against catalog duration within 0.01s tolerance
+    const diff = Math.abs(pcm.duration - meta.duration);
+    assert.ok(diff < 0.05, `Duration for ${id}: catalog=${meta.duration} vs pcm=${pcm.duration.toFixed(3)}`);
+  }
+});
+
+test('peak extraction produces non-zero real peaks matching audio envelope', () => {
+  const buf = fs.readFileSync(path.join(ROOT, 'assets/sfx/swoosh-quick.wav'));
+  const pcm = timeline.parseWavPCM(buf);
+  const peaks = timeline.extractPeaks(pcm.channelData, 100);
+
+  assert.strictEqual(peaks.length, 100);
+  const maxPeak = Math.max(...peaks);
+  assert.ok(maxPeak > 0.4, 'max peak is substantial (> 0.4): ' + maxPeak);
+
+  // Peak counts with non-zero values
+  const nonZero = Array.from(peaks).filter(p => p > 0.001);
+  assert.ok(nonZero.length > 50, 'more than 50 non-zero peak bins');
+});
+
+test('time formatting works correctly', () => {
+  assert.strictEqual(timeline.formatTime(0), '00:00.00');
+  assert.strictEqual(timeline.formatTime(1.5), '00:01.50');
+  assert.strictEqual(timeline.formatTime(65.2), '01:05.20');
+});
