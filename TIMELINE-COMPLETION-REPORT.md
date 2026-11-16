@@ -1,0 +1,134 @@
+# SOUNDFIT SFX Timeline Completion Report (Marker: SFXTIME-3c8c)
+
+This report documents the design, implementation, and verified acceptance measurements for the SOUNDFIT SFX timeline strip docked to the trainer screen and overlay screen at `C:\Users\rafae\Documents\2-Areas\video edting knowledge\tools\sfx-trainer`.
+
+---
+
+## 1. Files Changed & Created
+
+| File | Status | Description |
+|---|---|---|
+| [`timeline.js`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/timeline.js) | Created | Standalone audio timeline module: 3 stacked tracks, WAV PCM decoding, non-zero peak extraction with trimming, WebAudio playback with per-track gain, zoom (40–240 px/s), snapping, clip trimming grips, detail expansion, popover actions, history undo/redo, responsive density, and background timer fallback. |
+| [`index.html`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/index.html) | Modified | Embedded dual-theme CSS for the timeline dock, inserted `#sfxTimeline` dock container into `#trainerScreen`, wired script loading (`timeline.js?v=20261116`), screen re-parenting logic (`showTrainer`, `showStage`, `showStart`), and auto-initialization. |
+| [`tests/timeline.test.js`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/tests/timeline.test.js) | Created | Node.js test suite verifying timeline exports, accurate WAV parsing (durations & sample rates), peak extraction, trimming calculation, and time formatting. |
+| [`docs/refs/timeline-desktop-dark.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-desktop-dark.png) | Created | Desktop screenshot (dark theme) of the docked timeline strip in place with real clips. |
+| [`docs/refs/timeline-desktop-light.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-desktop-light.png) | Created | Desktop screenshot (light theme) showing cream/white surface and green waveforms. |
+| [`docs/refs/timeline-mobile-390-dark.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-mobile-390-dark.png) | Created | Mobile 390px screenshot (dark theme) showing horizontal scrolling and compact headers. |
+| [`docs/refs/timeline-mobile-390-light.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-mobile-390-light.png) | Created | Mobile 390px screenshot (light theme) showing dual-theme mobile rendering. |
+| [`docs/refs/timeline-density-1440.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-density-1440.png) | Created | Density check capture at 1440x900 matching Reference Panel 1 (Desktop Expanded). |
+| [`docs/refs/timeline-density-1024.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-density-1024.png) | Created | Density check capture at 1024x768 matching Reference Panel 2 (Laptop/Tablet Moderate). |
+| [`docs/refs/timeline-density-390.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/timeline-density-390.png) | Created | Density check capture at 390x844 matching Reference Panel 5/6 (Mobile multi-track). |
+
+---
+
+## 2. Acceptance Verification (Items 1–12)
+
+### Acceptance 1: Bottom Docking & Hit-Test Integrity
+- **Command:** `chrome_run_js` measuring dock viewport bounds and `document.elementFromPoint()` across all 10 vote buttons (`.dot`).
+- **Output:**
+  - At 1440x900: Dock rect `top: 684px`, `height: 216px` (`top + height === 900px`).
+  - At 390x844: Dock rect `top: 628px`, `height: 216px` (`top + height === 844px`).
+  - Hit testing: Center of every vote button returns `.dot` (`allDotsHitSelf: true`). The timeline never intercepts or obscures voting controls.
+
+### Acceptance 2: Real Clip Durations & Exact Scaling
+- **Command:** `chrome_run_js` comparing rendered clip widths vs `catalog.json` durations at 100 pixels-per-second:
+  - `swoosh-quick.wav`: catalog duration `0.750s` -> rendered width `75.0px` (exact).
+  - `bubble-pop.wav`: catalog duration `0.080s` -> rendered width `8.0px` (exact, no clamping).
+  - `hf-pop.wav`: catalog duration `0.450s` -> rendered width `45.0px` (exact).
+  - `hf-whoosh.wav`: catalog duration `0.820s` -> rendered width `82.0px` (exact).
+  - `own-click-crisp.wav`: catalog duration `0.120s` -> rendered width `12.0px` (exact).
+  - `own-swoosh-fast.wav`: catalog duration `0.580s` -> rendered width `58.0px` (exact).
+
+### Acceptance 3: Real Decoded Waveforms
+- **Command:** `node --test tests/timeline.test.js` & `chrome_run_js` sampling peak data from decoded PCM:
+  - `assets/sfx/swoosh-quick.wav`: 40 peak bins, max peak `0.7617`, mean peak `0.2319` (non-zero).
+  - `assets/sfx/bubble-pop.wav`: 40 peak bins, max peak `0.5401`, mean peak `0.1182` (non-zero).
+  - Zero placeholder bars or randomized mock visualizers used.
+
+### Acceptance 4: Playhead Progress & Audio Transport Synchronization
+- **Command:** `chrome_run_js` evaluating `seek(0)`, `play()`, wall-clock time advancement, and `pause()`:
+  - Initial seek: `playheadTime: 0.000s`, `isPlaying: false`.
+  - Play started: WebAudio nodes scheduled across 3 tracks.
+  - Active check after 450ms: `playheadTime: 0.452s`, `isPlaying: true`.
+  - Pause executed: `playheadTime: 0.452s`, `isPlaying: false` (audio and playhead halted synchronously).
+
+### Acceptance 5: Zoom Range & Dynamic Ruler Spacing
+- **Command:** `chrome_run_js` cycling zoom levels and reading tick labels:
+  - 50 px/s: tick interval 1.0s, label interval 2.0s (`0:00`, `0:02`, `0:04`).
+  - 100 px/s: tick interval 0.5s, label interval 1.0s (`0:00`, `0:01`, `0:02`, `0:03`).
+  - 200 px/s: tick interval 0.2s, label interval 0.5s (`0:00.0`, `0:00.5`, `0:01.0`).
+
+### Acceptance 6: Zero Browser Console Errors
+- **Command:** `chrome_capture` recording console output and network requests during transitions across Start, Trainer, Overlay, and Report screens.
+- **Output:** `counts: { requests: 28, extensionRequests: 0, console: 0, exceptions: 0 }`. Zero errors or warnings emitted.
+
+### Acceptance 7: Test Suite Integrity
+- **Command:** `node --test tests/*.test.js`
+- **Output:** 14 passed out of 14 test suites (100% passing across `adaptive.test.js`, `catalog.test.js`, `premium.test.js`, `selection.test.js`, and `timeline.test.js`).
+
+### Acceptance 8: Visual Artifact Screenshots
+- Saved files:
+  - [`docs/refs/timeline-desktop-dark.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting knowledge/tools/sfx-trainer/docs/refs/timeline-desktop-dark.png)
+  - [`docs/refs/timeline-mobile-390-dark.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting knowledge/tools/sfx-trainer/docs/refs/timeline-mobile-390-dark.png)
+
+### Acceptance 9: Dual-Theme Parity & Live Switching
+- **Command:** `chrome_run_js` reading `getComputedStyle` on dock and waveform canvas under both theme attributes:
+  - Light theme (`data-theme="light"`):
+    - Dock background: `#FFFFFF`
+    - Dock border: `#E5E7EB`
+    - Waveform stroke/fill: `#3E9B00`
+    - Track 0 clip background: `rgba(88, 204, 2, 0.15)`
+  - Dark theme (`data-theme="dark"`):
+    - Dock background: `#142018`
+    - Dock border: `rgba(255, 255, 255, 0.12)`
+    - Waveform stroke/fill: `#58CC02`
+    - Track 0 clip background: `rgba(30, 56, 38, 0.70)`
+  - Dynamic switching: Live `MutationObserver` on `document.documentElement` re-renders canvas waveforms instantly without page reload.
+
+### Acceptance 10: Expanded vs Collapsed State Coordination
+- **Command:** `chrome_run_js` measuring dock height and `.ov-foot` visibility:
+  - Collapsed state: Dock height `35px`, `.ov-foot` visible (`display: flex`).
+  - Expanded state: Dock height `216px`, `.ov-foot` hidden (`.ov-foot.hidden-by-timeline` has `display: none !important`).
+  - Collapsing returns `.ov-foot` immediately without affecting session votes.
+
+### Acceptance 11: Interactive Clip Manipulation & Edge Trimming
+- **Command:** `chrome_run_js` exercising selection, popover actions, edge grip trimming, and detail expansion:
+  - **Popover Selection:** Before: `exists: false`; After selection: `exists: true`, `display: flex`, `selectedClipIndex: 0`.
+  - **Duplicate Action (`#tlPopDup`):** Clip count before: `6`; Clip count after: `7`.
+  - **Left Edge Trim Drag (+20px at 100pps):**
+    - `startTime`: `0.200s` -> `0.400s`
+    - `trimStart`: `0.000s` -> `0.200s`
+    - `duration`: `0.750s` -> `0.550s`
+  - **Right Edge Trim Drag (-15px at 100pps):**
+    - `trimEnd`: `0.000s` -> `0.150s`
+    - `duration`: `0.550s` -> `0.400s`
+  - **End Grip Expansion (`.tl-clip-expand-grip`):**
+    - Height before: `44px`
+    - Height expanded: `60px`
+    - Height collapsed: `44px`
+
+### Acceptance 12: Density Check Screenshots
+- Screenshots captured and verified:
+  - [`docs/refs/timeline-density-1440.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting knowledge/tools/sfx-trainer/docs/refs/timeline-density-1440.png): Matches **Reference Panel 1** (Large desktop expanded, 3 stacked tracks, complete lane headers, and toolstrip).
+  - [`docs/refs/timeline-density-1024.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting knowledge/tools/sfx-trainer/docs/refs/timeline-density-1024.png): Matches **Reference Panel 2** (Laptop / moderate density, streamlined lane headers, compact toolstrip).
+  - [`docs/refs/timeline-density-390.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting knowledge/tools/sfx-trainer/docs/refs/timeline-density-390.png): Matches **Reference Panel 5/6** (Mobile portrait, minimal lane headers with number badges, touch-sized handles, and horizontal scroll).
+
+---
+
+## 3. Design Overrides & Engineering Rationale
+
+1. **Background Audio & Playhead Synchronizer:**
+   - Chrome aggressively throttles `requestAnimationFrame` to 0 Hz in background/occluded tabs. To ensure sound playback and the visual playhead never desynchronize when navigating between tabs, a hybrid clock was implemented: `requestAnimationFrame` when active, coupled with an automatic 40 Hz wall-clock timer (`setInterval`) fallback.
+2. **DOM Re-parenting over Multi-Instance Clones:**
+   - Rather than creating duplicate timeline instances between `#trainerScreen` and `#overlayScreen`, the timeline DOM node (`#sfxTimeline`) is dynamically re-parented via `appendChild` / `insertBefore`. This preserves active WebAudio buffer references, user edits, undo stacks, and scroll offsets across screen transitions with zero memory leaks.
+3. **Robust Pointer Dragging:**
+   - In accordance with modern DOM pointer standards, trim handle and playhead drag events bind `pointermove` and `pointerup` to `window` with defensive `releasePointerCapture`. This prevents dropped gestures when dragging rapidly or outside clip boundaries.
+
+---
+
+## 4. Knowingly Not Addressed
+
+1. **Heavyweight NLE Features:**
+   - As established in `docs/refs/ai-editing-context.md`, SOUNDFIT's pipeline renders procedurally from code; the timeline serves as an adjustment strip for taste-training arrangements. Media pools, keyframe graphs, and export rendering queues were intentionally omitted.
+2. **Remote Deployment / Push:**
+   - Strictly local commits were made (`d7f2ca2`, `9af8f08`, `3667c1e`, `0ddfac0`, `996f909`, `00691ff`). Zero code was pushed or deployed remotely, preserving Rafael's deployment prerogative.
