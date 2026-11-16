@@ -1,0 +1,297 @@
+{
+  "updatedAt": "2026-10-28T12:57:10.509Z",
+  "counts": {
+    "candidates": 30,
+    "keep": 4,
+    "weed": 26,
+    "open": 0
+  },
+  "keep": [
+    {
+      "sound": "own-tick-glass.wav",
+      "path": "assets/sfx/own-tick-glass.wav",
+      "group": "pop",
+      "duration": 0.11,
+      "note": "High glass tick with clean inharmonic partials for fine details.",
+      "pick": "keep"
+    },
+    {
+      "sound": "own-gear-tick.wav",
+      "path": "assets/sfx/own-gear-tick.wav",
+      "group": "mechanical",
+      "duration": 0.09,
+      "note": "Dry ratchet tick for counters, dials and stepped numbers.",
+      "pick": "keep"
+    },
+    {
+      "sound": "own-sweep-dark.wav",
+      "path": "assets/sfx/own-sweep-dark.wav",
+      "group": "connector",
+      "duration": 0.993,
+      "note": "Long low sweep for heavy scene changes and dark transitions.",
+      "pick": "keep"
+    },
+    {
+      "sound": "own-reveal-scan.wav",
+      "path": "assets/sfx/own-reveal-scan.wav",
+      "group": "reveal",
+      "duration": 0.533,
+      "note": "Five rising blips that read as a scanner locking onto a target.",
+      "pick": "keep"
+    }
+  ],
+  "groups": {
+    "pop": [
+      {
+        "sound": "own-pop-soft.wav",
+        "path": "assets/sfx/own-pop-soft.wav",
+        "group": "pop",
+        "duration": 0.22,
+        "note": "Gentle rounded pop with a soft room tail; the polite word accent.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-pop-deep.wav",
+        "path": "assets/sfx/own-pop-deep.wav",
+        "group": "pop",
+        "duration": 0.34,
+        "note": "Low chesty pop with a short sub; carries weight without booming.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-click-crisp.wav",
+        "path": "assets/sfx/own-click-crisp.wav",
+        "group": "pop",
+        "duration": 0.06,
+        "note": "Very short bright click for fast text steps and counters.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-click-wood.wav",
+        "path": "assets/sfx/own-click-wood.wav",
+        "group": "pop",
+        "duration": 0.12,
+        "note": "Warm wooden click with a small resonant body; less digital than a UI click.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-tick-glass.wav",
+        "path": "assets/sfx/own-tick-glass.wav",
+        "group": "pop",
+        "duration": 0.11,
+        "note": "High glass tick with clean inharmonic partials for fine details.",
+        "pick": "keep"
+      }
+    ],
+    "mechanical": [
+      {
+        "sound": "own-key-thock.wav",
+        "path": "assets/sfx/own-key-thock.wav",
+        "group": "mechanical",
+        "duration": 0.11,
+        "note": "Single deep keyboard thock for one typed character.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-key-pair.wav",
+        "path": "assets/sfx/own-key-pair.wav",
+        "group": "mechanical",
+        "duration": 0.26,
+        "note": "Two keyboard thocks with a slight pitch drop, like two fast keystrokes.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-gear-tick.wav",
+        "path": "assets/sfx/own-gear-tick.wav",
+        "group": "mechanical",
+        "duration": 0.09,
+        "note": "Dry ratchet tick for counters, dials and stepped numbers.",
+        "pick": "keep"
+      },
+      {
+        "sound": "own-switch-toggle.wav",
+        "path": "assets/sfx/own-switch-toggle.wav",
+        "group": "mechanical",
+        "duration": 0.17,
+        "note": "Two-stage switch press and release with a small spring ring.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-paper-tap.wav",
+        "path": "assets/sfx/own-paper-tap.wav",
+        "group": "mechanical",
+        "duration": 0.15,
+        "note": "Soft papery tap for quiet labels and paper-like cards.",
+        "pick": "weed"
+      }
+    ],
+    "connector": [
+      {
+        "sound": "own-swipe-soft.wav",
+        "path": "assets/sfx/own-swipe-soft.wav",
+        "group": "connector",
+        "duration": 0.498,
+        "note": "Soft mid-length swipe for gentle text reveals and small moves.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-swipe-bright.wav",
+        "path": "assets/sfx/own-swipe-bright.wav",
+        "group": "connector",
+        "duration": 0.34,
+        "note": "Fast bright swipe that reads as a quick light streak.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-sweep-dark.wav",
+        "path": "assets/sfx/own-sweep-dark.wav",
+        "group": "connector",
+        "duration": 0.993,
+        "note": "Long low sweep for heavy scene changes and dark transitions.",
+        "pick": "keep"
+      },
+      {
+        "sound": "own-sweep-tape.wav",
+        "path": "assets/sfx/own-sweep-tape.wav",
+        "group": "connector",
+        "duration": 1.148,
+        "note": "Tape-saturated sweep with wow and flutter for a lo-fi connector.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-sweep-mono.wav",
+        "path": "assets/sfx/own-sweep-mono.wav",
+        "group": "connector",
+        "duration": 0.618,
+        "note": "Narrow dry sweep that stays centred under speech.",
+        "pick": "weed"
+      }
+    ],
+    "reveal": [
+      {
+        "sound": "own-reveal-scan.wav",
+        "path": "assets/sfx/own-reveal-scan.wav",
+        "group": "reveal",
+        "duration": 0.533,
+        "note": "Five rising blips that read as a scanner locking onto a target.",
+        "pick": "keep"
+      },
+      {
+        "sound": "own-reveal-lock.wav",
+        "path": "assets/sfx/own-reveal-lock.wav",
+        "group": "reveal",
+        "duration": 0.42,
+        "note": "Mechanical latch and ring for a card that locks into place.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-reveal-holo.wav",
+        "path": "assets/sfx/own-reveal-holo.wav",
+        "group": "reveal",
+        "duration": 0.7,
+        "note": "High shimmering partials for a holographic or glass reveal.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-reveal-pulse.wav",
+        "path": "assets/sfx/own-reveal-pulse.wav",
+        "group": "reveal",
+        "duration": 0.8,
+        "note": "Two soft pulses under a warm sweep; a quiet arrival.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-reveal-flare.wav",
+        "path": "assets/sfx/own-reveal-flare.wav",
+        "group": "reveal",
+        "duration": 0.925,
+        "note": "Bright noise flare rising into the frame and stopping clean.",
+        "pick": "weed"
+      }
+    ],
+    "riser": [
+      {
+        "sound": "own-riser-air.wav",
+        "path": "assets/sfx/own-riser-air.wav",
+        "group": "riser",
+        "duration": 1.566,
+        "note": "Pure air riser with no tone; wide and easy to sit under a build.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-riser-metal.wav",
+        "path": "assets/sfx/own-riser-metal.wav",
+        "group": "riser",
+        "duration": 1.993,
+        "note": "Gritty metal riser with saw tones and a rising ring.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-riser-tape.wav",
+        "path": "assets/sfx/own-riser-tape.wav",
+        "group": "riser",
+        "duration": 2.046,
+        "note": "Lo-fi tape riser with wow, grit and a filtered top end.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-riser-sub.wav",
+        "path": "assets/sfx/own-riser-sub.wav",
+        "group": "riser",
+        "duration": 2.168,
+        "note": "Low chesty riser that builds pressure without brightness.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-riser-snap.wav",
+        "path": "assets/sfx/own-riser-snap.wav",
+        "group": "riser",
+        "duration": 0.973,
+        "note": "One-second riser that ends in a hard snap on the cut.",
+        "pick": "weed"
+      }
+    ],
+    "hit": [
+      {
+        "sound": "own-hit-dry.wav",
+        "path": "assets/sfx/own-hit-dry.wav",
+        "group": "hit",
+        "duration": 0.5,
+        "note": "Tight dry hit with no room; sits close and never clouds speech.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-hit-room.wav",
+        "path": "assets/sfx/own-hit-room.wav",
+        "group": "hit",
+        "duration": 1.1,
+        "note": "Mid hit with a real room tail for a bigger, further landing.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-hit-tape.wav",
+        "path": "assets/sfx/own-hit-tape.wav",
+        "group": "hit",
+        "duration": 0.9,
+        "note": "Saturated low hit with tape grit and a short blunt tail.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-hit-low.wav",
+        "path": "assets/sfx/own-hit-low.wav",
+        "group": "hit",
+        "duration": 1.5,
+        "note": "Very low long hit for a final land or a hard cut out.",
+        "pick": "weed"
+      },
+      {
+        "sound": "own-hit-click.wav",
+        "path": "assets/sfx/own-hit-click.wav",
+        "group": "hit",
+        "duration": 0.36,
+        "note": "Click-forward hit with a glass edge; bright and articulate.",
+        "pick": "weed"
+      }
+    ]
+  }
+}

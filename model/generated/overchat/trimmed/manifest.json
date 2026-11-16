@@ -1,0 +1,145 @@
+{
+ "source": "C:\\Users\\rafae\\Documents\\2-Areas\\video edting knowledge\\tools\\sfx-trainer\\model\\generated\\overchat",
+ "files": [
+  {
+   "file": "oc-own-click-crisp.wav",
+   "job": "own-click-crisp",
+   "group": "pop",
+   "target": 0.06,
+   "duration": 0.06,
+   "sourcePeak": 4.53,
+   "cutStart": 4.527,
+   "cutEnd": 4.587
+  },
+  {
+   "file": "oc-own-click-wood.wav",
+   "job": "own-click-wood",
+   "group": "pop",
+   "target": 0.12,
+   "duration": 0.12,
+   "sourcePeak": 0.67,
+   "cutStart": 0.664,
+   "cutEnd": 0.784
+  },
+  {
+   "file": "oc-own-gear-tick.wav",
+   "job": "own-gear-tick",
+   "group": "mechanical",
+   "target": 0.09,
+   "duration": 0.09,
+   "sourcePeak": 1.97,
+   "cutStart": 1.966,
+   "cutEnd": 2.055
+  },
+  {
+   "file": "oc-own-key-pair.wav",
+   "job": "own-key-pair",
+   "group": "mechanical",
+   "target": 0.26,
+   "duration": 0.26,
+   "sourcePeak": 4.09,
+   "cutStart": 4.077,
+   "cutEnd": 4.337
+  },
+  {
+   "file": "oc-own-key-thock.wav",
+   "job": "own-key-thock",
+   "group": "mechanical",
+   "target": 0.11,
+   "duration": 0.11,
+   "sourcePeak": 0.79,
+   "cutStart": 0.785,
+   "cutEnd": 0.895
+  },
+  {
+   "file": "oc-own-paper-tap.wav",
+   "job": "own-paper-tap",
+   "group": "mechanical",
+   "target": 0.15,
+   "duration": 0.15,
+   "sourcePeak": 2.82,
+   "cutStart": 2.812,
+   "cutEnd": 2.962
+  },
+  {
+   "file": "oc-own-pop-deep.wav",
+   "job": "own-pop-deep",
+   "group": "pop",
+   "target": 0.34,
+   "duration": 0.34,
+   "sourcePeak": 0.55,
+   "cutStart": 0.533,
+   "cutEnd": 0.873
+  },
+  {
+   "file": "oc-own-pop-soft.wav",
+   "job": "own-pop-soft",
+   "group": "pop",
+   "target": 0.22,
+   "duration": 0.22,
+   "sourcePeak": 0.01,
+   "cutStart": 0.0,
+   "cutEnd": 0.22
+  },
+  {
+   "file": "oc-own-sweep-mono.wav",
+   "job": "own-sweep-mono",
+   "group": "connector",
+   "target": 0.618,
+   "duration": 0.618,
+   "sourcePeak": 4.29,
+   "cutStart": 3.981,
+   "cutEnd": 4.599
+  },
+  {
+   "file": "oc-own-sweep-tape.wav",
+   "job": "own-sweep-tape",
+   "group": "connector",
+   "target": 1.148,
+   "duration": 1.148,
+   "sourcePeak": 2.51,
+   "cutStart": 1.936,
+   "cutEnd": 3.084
+  },
+  {
+   "file": "oc-own-swipe-bright.wav",
+   "job": "own-swipe-bright",
+   "group": "connector",
+   "target": 0.34,
+   "duration": 0.34,
+   "sourcePeak": 2.25,
+   "cutStart": 2.08,
+   "cutEnd": 2.42
+  },
+  {
+   "file": "oc-own-swipe-soft.wav",
+   "job": "own-swipe-soft",
+   "group": "connector",
+   "target": 0.498,
+   "duration": 0.498,
+   "sourcePeak": 0.77,
+   "cutStart": 0.521,
+   "cutEnd": 1.019
+  },
+  {
+   "file": "oc-own-switch-toggle.wav",
+   "job": "own-switch-toggle",
+   "group": "mechanical",
+   "target": 0.17,
+   "duration": 0.17,
+   "sourcePeak": 0.58,
+   "cutStart": 0.572,
+   "cutEnd": 0.742
+  },
+  {
+   "file": "oc-own-tick-glass.wav",
+   "job": "own-tick-glass",
+   "group": "pop",
+   "target": 0.11,
+   "duration": 0.11,
+   "sourcePeak": 4.55,
+   "cutStart": 4.545,
+   "cutEnd": 4.655
+  }
+ ]
+}

@@ -1,0 +1,168 @@
+{
+  "prunedAt": "2026-10-28T12:06:51.114Z",
+  "removed": 23,
+  "remaining": 41,
+  "moved": [
+    {
+      "sound": "ess-cinematic-impact.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-cinematic-impact.wav",
+      "to": "assets/sfx/_retired/ess-cinematic-impact.wav"
+    },
+    {
+      "sound": "ess-metallic-riser.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-metallic-riser.wav",
+      "to": "assets/sfx/_retired/ess-metallic-riser.wav"
+    },
+    {
+      "sound": "ess-reverse-crash.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-reverse-crash.wav",
+      "to": "assets/sfx/_retired/ess-reverse-crash.wav"
+    },
+    {
+      "sound": "ess-message-tone.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-message-tone.wav",
+      "to": "assets/sfx/_retired/ess-message-tone.wav"
+    },
+    {
+      "sound": "ess-camera-shutter.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-camera-shutter.wav",
+      "to": "assets/sfx/_retired/ess-camera-shutter.wav"
+    },
+    {
+      "sound": "ess-mac-typing.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Harrison Niap — Essentials SFX Pack (Gumroad, free)",
+      "from": "assets/sfx/ess-mac-typing.wav",
+      "to": "assets/sfx/_retired/ess-mac-typing.wav"
+    },
+    {
+      "sound": "ks-sharp-pop.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-sharp-pop.wav",
+      "to": "assets/sfx/_retired/ks-sharp-pop.wav"
+    },
+    {
+      "sound": "ks-confirm-tap.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-confirm-tap.wav",
+      "to": "assets/sfx/_retired/ks-confirm-tap.wav"
+    },
+    {
+      "sound": "ks-bright-notification.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-bright-notification.wav",
+      "to": "assets/sfx/_retired/ks-bright-notification.wav"
+    },
+    {
+      "sound": "ks-flipcard.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-flipcard.wav",
+      "to": "assets/sfx/_retired/ks-flipcard.wav"
+    },
+    {
+      "sound": "ks-mouse-click.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-mouse-click.wav",
+      "to": "assets/sfx/_retired/ks-mouse-click.wav"
+    },
+    {
+      "sound": "ks-whoosh-velocity.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "Kenyset — free SFX pack (Google Drive)",
+      "from": "assets/sfx/ks-whoosh-velocity.wav",
+      "to": "assets/sfx/_retired/ks-whoosh-velocity.wav"
+    },
+    {
+      "sound": "sh-interface-open.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "sharvarion — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sh-interface-open.wav",
+      "to": "assets/sfx/_retired/sh-interface-open.wav"
+    },
+    {
+      "sound": "sh-hover.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "sharvarion — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sh-hover.wav",
+      "to": "assets/sfx/_retired/sh-hover.wav"
+    },
+    {
+      "sound": "sh-digital.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "sharvarion — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sh-digital.wav",
+      "to": "assets/sfx/_retired/sh-digital.wav"
+    },
+    {
+      "sound": "sh-click-short.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "sharvarion — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sh-click-short.wav",
+      "to": "assets/sfx/_retired/sh-click-short.wav"
+    },
+    {
+      "sound": "sh-text-layers.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "sharvarion — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sh-text-layers.wav",
+      "to": "assets/sfx/_retired/sh-text-layers.wav"
+    },
+    {
+      "sound": "dz-camera-flash.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "denizdemirvideo — free SFX pack (Google Drive)",
+      "from": "assets/sfx/dz-camera-flash.wav",
+      "to": "assets/sfx/_retired/dz-camera-flash.wav"
+    },
+    {
+      "sound": "dz-movement-sweetener.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "denizdemirvideo — free SFX pack (Google Drive)",
+      "from": "assets/sfx/dz-movement-sweetener.wav",
+      "to": "assets/sfx/_retired/dz-movement-sweetener.wav"
+    },
+    {
+      "sound": "dz-hard-camera-riser.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "denizdemirvideo — free SFX pack (Google Drive)",
+      "from": "assets/sfx/dz-hard-camera-riser.wav",
+      "to": "assets/sfx/_retired/dz-hard-camera-riser.wav"
+    },
+    {
+      "sound": "sp-error.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "speedy.edits__ — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sp-error.wav",
+      "to": "assets/sfx/_retired/sp-error.wav"
+    },
+    {
+      "sound": "sp-slice-whoosh.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "speedy.edits__ — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sp-slice-whoosh.wav",
+      "to": "assets/sfx/_retired/sp-slice-whoosh.wav"
+    },
+    {
+      "sound": "sp-dark-gravel-hit.wav",
+      "licence": "Free creator pack — terms not documented",
+      "origin": "speedy.edits__ — free SFX pack (Google Drive)",
+      "from": "assets/sfx/sp-dark-gravel-hit.wav",
+      "to": "assets/sfx/_retired/sp-dark-gravel-hit.wav"
+    }
+  ]
+}

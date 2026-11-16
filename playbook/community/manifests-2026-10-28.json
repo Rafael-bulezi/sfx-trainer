@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "manifests": [
+    {
+      "id": "man-mvs38ybd65rvb2",
+      "device_id": "dev-mvs38ybd2v8rt3",
+      "generated_at": "2026-10-28T13:06:45.499Z",
+      "received_at": "2026-10-28T13:06:46.090Z",
+      "pack_n": 0
+    },
+    {
+      "id": "man-mvpqvbclyjlmz0",
+      "device_id": "dev-mvpp0hs70kzcjb",
+      "generated_at": "2026-10-28T11:39:47.019Z",
+      "received_at": "2026-10-28T11:39:47.535Z",
+      "pack_n": 16
+    }
+  ]
+}

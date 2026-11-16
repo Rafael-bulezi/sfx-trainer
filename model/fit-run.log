@@ -1,0 +1,26 @@
+updated neighbors in catalog.json and catalog.js
+wrote C:\Users\rafae\Documents\2-Areas\video edting knowledge\tools\sfx-trainer\fit-scores.js and C:\Users\rafae\Documents\2-Areas\video edting knowledge\tools\sfx-trainer\model\fit-scores.json
+  THIS CHANGED EVERYTHING        -> own-glitch-digital.wav +0.406 | sh-text-layers.wav +0.361 | dz-hard-camera-riser.wav +0.286
+  WAIT FOR IT                    -> sh-text-layers.wav +0.235 | hf-riser.wav +0.177 | own-glitch-digital.wav +0.175
+  NOBODY TALKS ABOUT THIS        -> own-whoosh-dark.wav +0.192 | own-message-tone.wav +0.181 | sh-text-layers.wav +0.179
+  I WAS WRONG                    -> own-message-tone.wav +0.257 | own-chime-bright.wav +0.215 | own-bell-clean.wav +0.210
+  WATCH THIS PART                -> ess-metallic-riser.wav +0.369 | ess-reverse-crash.wav +0.341 | dz-movement-sweetener.wav +0.335
+  THAT'S THE WHOLE TRICK         -> ks-whoosh-velocity.wav +0.296 | own-swoosh-fast.wav +0.290 | swoosh-quick.wav +0.243
+  HERE'S THE FIX                 -> own-whoosh-air.wav +0.297 | own-riser-short.wav +0.282 | own-swell-in.wav +0.228
+  3 THINGS NOBODY TELLS YOU      -> swoosh-quick.wav +0.218 | hf-click.wav +0.204 | ks-mouse-click.wav +0.195
+  YOU'RE DOING IT BACKWARDS      -> own-riser-short.wav +0.326 | own-swell-in.wav +0.323 | own-reverse-crash.wav +0.311
+  THIS TOOK 10 SECONDS           -> ks-confirm-tap.wav +0.384 | ks-sharp-pop.wav +0.334 | bubble-pop.wav +0.328
+  SAVE THIS ONE                  -> own-riser-tension.wav +0.287 | ess-metallic-riser.wav +0.271 | own-reverse-crash.wav +0.254
+  THE LAST ONE IS FREE           -> ks-whoosh-velocity.wav +0.174 | hf-whoosh.wav +0.154 | ess-camera-shutter.wav +0.145
+  PAUSE. LOOK CLOSER.            -> ks-flipcard.wav +0.290 | own-swoosh-fast.wav +0.230 | ks-sharp-pop.wav +0.221
+  THIS IS THE PART NOBODY SHOWS  -> ess-reverse-crash.wav +0.147 | sp-error.wav +0.141 | ess-mac-typing.wav +0.135
+  ONE SETTING. EVERYTHING CHANGE -> sh-hover.wav +0.315 | dz-camera-flash.wav +0.222 | own-chime-bright.wav +0.199
+  I TESTED 30 OF THEM            -> dz-movement-sweetener.wav +0.340 | dz-hard-camera-riser.wav +0.244 | ess-cinematic-impact.wav +0.216
+  THE TIMING WAS WRONG           -> hf-whoosh.wav +0.139 | own-tap-soft.wav +0.132 | ks-mouse-click.wav +0.131
+  DON'T SKIP THE LAST FRAME      -> own-glitch-static.wav +0.305 | own-click-mech.wav +0.196 | own-riser-tension.wav +0.153
+  IT'S NOT THE TOOL              -> hf-whoosh.wav +0.291 | own-bubble-pop.wav +0.223 | ess-camera-shutter.wav +0.181
+  THREE SECONDS. THAT'S IT.      -> own-message-tone.wav +0.393 | own-bell-clean.wav +0.269 | own-chime-bright.wav +0.264
+  YOUR AUDIO IS TOO LOUD         -> own-reverse-crash.wav +0.318 | ess-metallic-riser.wav +0.186 | sh-digital.wav +0.179
+  THE FIX TAKES 5 MINUTES        -> own-pop-tight.wav +0.215 | own-shutter-cam.wav +0.208 | own-bubble-pop.wav +0.201
+  STOP DOING THIS EVERY TIME     -> dz-hard-camera-riser.wav +0.387 | dz-movement-sweetener.wav +0.375 | sp-dark-gravel-hit.wav +0.258
+  THIS IS WHY IT FEELS CHEAP     -> bubble-pop.wav +0.347 | ks-sharp-pop.wav +0.335 | own-bubble-pop.wav +0.270

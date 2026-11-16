@@ -1,0 +1,122 @@
+[
+ {
+  "file": "own-pop-soft.wav",
+  "prompt": "A single soft rounded mouth pop, close-miked, dry with a very short room tail. Gentle and polite, mid pitch, no click and no music."
+ },
+ {
+  "file": "own-pop-deep.wav",
+  "prompt": "One low chesty pop from a small membrane, close-miked, with a short sub thump and almost no tail. Weighty but not booming."
+ },
+ {
+  "file": "own-click-crisp.wav",
+  "prompt": "A very short bright plastic click, one transient, close-miked and completely dry. Like a camera shutter button at high speed, no ring."
+ },
+ {
+  "file": "own-click-wood.wav",
+  "prompt": "A warm wooden click from a light stick on a hollow woodblock, close-miked, small resonant body, dry with a tiny room. Less digital than a UI click."
+ },
+ {
+  "file": "own-key-thock.wav",
+  "prompt": "One deep mechanical keyboard thock from a lubricated switch, close-miked, dry, with a small case resonance. Single keystroke only."
+ },
+ {
+  "file": "own-key-pair.wav",
+  "prompt": "Two quick keyboard thocks, the second slightly lower in pitch, close-miked and dry. Fast typing, no key rattle."
+ },
+ {
+  "file": "own-switch-toggle.wav",
+  "prompt": "A small metal toggle switch flipped twice, press and release, with a tiny spring ring after the second click. Close, dry, mechanical."
+ },
+ {
+  "file": "own-paper-tap.wav",
+  "prompt": "A soft tap on a sheet of paper lying on a table, close-miked, papery and quiet, with no thump."
+ },
+ {
+  "file": "own-swipe-soft.wav",
+  "prompt": "A soft mid-length fabric swipe, hand brushing across cloth, close-miked, smooth rise and fall, no whistle and no tone."
+ },
+ {
+  "file": "own-swipe-bright.wav",
+  "prompt": "A fast bright air swipe, like a light stick cutting through air close to the mic, quick attack, clean stop, no ring."
+ },
+ {
+  "file": "own-sweep-tape.wav",
+  "prompt": "A short tape-saturated sweep, filtered noise rising then falling with wow and flutter, lo-fi and narrow. No music, no tone."
+ },
+ {
+  "file": "own-sweep-mono.wav",
+  "prompt": "A narrow dry noise sweep, mono, centred, quick rise and clean stop. Sits under speech without masking it."
+ },
+ {
+  "file": "own-reveal-lock.wav",
+  "prompt": "A small mechanical latch closing and locking, one solid clack followed by a faint metal ring, close-miked and dry."
+ },
+ {
+  "file": "own-reveal-holo.wav",
+  "prompt": "A high shimmering glassy texture, thin inharmonic partials blooming and fading, airy and quiet, no melody."
+ },
+ {
+  "file": "own-reveal-pulse.wav",
+  "prompt": "Two soft low pulses under a warm noise sweep, close and round, like a device waking up. No beep, no music."
+ },
+ {
+  "file": "own-reveal-flare.wav",
+  "prompt": "A bright noise flare rising into the frame and stopping dead, wide but dry, no pitch and no tail."
+ },
+ {
+  "file": "own-riser-air.wav",
+  "prompt": "A pure air riser, filtered noise sweeping upward for one and a half seconds, wide and smooth, no tone and no music."
+ },
+ {
+  "file": "own-riser-metal.wav",
+  "prompt": "A gritty metal riser, bowed scraped metal rising in pitch and tension for two seconds, raw and close, no music."
+ },
+ {
+  "file": "own-riser-tape.wav",
+  "prompt": "A lo-fi tape riser, saturated noise and hum rising with wow and flutter for two seconds, dull top end, no melody."
+ },
+ {
+  "file": "own-riser-sub.wav",
+  "prompt": "A low sub riser building pressure for two seconds, almost no brightness, smooth swell, no tone change."
+ },
+ {
+  "file": "own-riser-snap.wav",
+  "prompt": "A one-second riser that ends in a hard dry snap on the cut, tension then a single crack, no tail."
+ },
+ {
+  "file": "own-hit-dry.wav",
+  "prompt": "A tight dry impact, a soft mallet on a closed wooden box, close-miked, no room, short decay, sits under speech."
+ },
+ {
+  "file": "own-hit-room.wav",
+  "prompt": "A mid impact in a real room, a heavy object landing on wood, with a natural room tail of about half a second, slightly distant."
+ },
+ {
+  "file": "own-hit-tape.wav",
+  "prompt": "A saturated low impact with tape grit, blunt short tail, close and compressed, no music."
+ },
+ {
+  "file": "own-hit-low.wav",
+  "prompt": "A very low long impact, like a large door closing in a big space, deep body with a long dark tail."
+ },
+ {
+  "file": "own-hit-click.wav",
+  "prompt": "A click-forward impact, hard plastic snapping against glass, bright edge with a short glassy ring, dry."
+ },
+ {
+  "file": "own-tick-glass.wav",
+  "prompt": "A very short high glass tick, a fingernail tapping thin glass, clean inharmonic partials, close-miked and dry, one transient."
+ },
+ {
+  "file": "own-gear-tick.wav",
+  "prompt": "A dry ratchet tick, one tooth of a small metal gear catching, close-miked, tiny click with no ring or tail."
+ },
+ {
+  "file": "own-sweep-dark.wav",
+  "prompt": "A long low dark noise sweep, heavy filtered whoosh falling through the low mids, dry and wide, no tone and no music."
+ },
+ {
+  "file": "own-reveal-scan.wav",
+  "prompt": "Five fast rising electronic blips in sequence like a scanner locking onto a target, dry and close, short blips, no melody."
+ }
+]

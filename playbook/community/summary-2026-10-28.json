@@ -1,0 +1,3329 @@
+{
+  "ok": true,
+  "generatedAt": "2026-10-28T13:10:04.603Z",
+  "counts": {
+    "ratings": 360,
+    "devices": 8,
+    "sounds": 62,
+    "reports": 4,
+    "firstAt": "2026-10-25T22:10:36.356Z",
+    "lastAt": "2026-10-28T13:06:41.323Z",
+    "lastReportAt": "2026-10-28T13:06:47.687Z"
+  },
+  "bySound": [
+    {
+      "sound": "bell-ding.wav",
+      "n": 17,
+      "mean": 6.117647058823529,
+      "fits": 11,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T22:43:19.410Z"
+    },
+    {
+      "sound": "ess-camera-shutter.wav",
+      "n": 17,
+      "mean": 6.882352941176471,
+      "fits": 11,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:40:52.713Z"
+    },
+    {
+      "sound": "ks-mouse-click.wav",
+      "n": 17,
+      "mean": 6.705882352941177,
+      "fits": 10,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:41:11.068Z"
+    },
+    {
+      "sound": "hf-pop.wav",
+      "n": 16,
+      "mean": 6.3125,
+      "fits": 11,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T10:00:09.000Z"
+    },
+    {
+      "sound": "sh-hover.wav",
+      "n": 16,
+      "mean": 6.1875,
+      "fits": 10,
+      "notForText": 3,
+      "strikes": 0,
+      "lastAt": "2026-10-28T10:22:46.995Z"
+    },
+    {
+      "sound": "sh-interface-open.wav",
+      "n": 13,
+      "mean": 4.615384615384615,
+      "fits": 6,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-26T21:20:52.028Z"
+    },
+    {
+      "sound": "dz-camera-flash.wav",
+      "n": 12,
+      "mean": 6.5,
+      "fits": 8,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-26T20:25:53.747Z"
+    },
+    {
+      "sound": "hf-click.wav",
+      "n": 12,
+      "mean": 5.25,
+      "fits": 4,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:41:02.066Z"
+    },
+    {
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 10,
+      "mean": 1.1,
+      "fits": 0,
+      "notForText": 6,
+      "strikes": 4,
+      "lastAt": "2026-10-26T20:26:41.395Z"
+    },
+    {
+      "sound": "dz-movement-sweetener.wav",
+      "n": 10,
+      "mean": 2.2,
+      "fits": 0,
+      "notForText": 4,
+      "strikes": 0,
+      "lastAt": "2026-10-26T08:32:42.419Z"
+    },
+    {
+      "sound": "ess-message-tone.wav",
+      "n": 10,
+      "mean": 4.8,
+      "fits": 5,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:38:50.689Z"
+    },
+    {
+      "sound": "hf-chime.wav",
+      "n": 10,
+      "mean": 4.9,
+      "fits": 4,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:41:06.316Z"
+    },
+    {
+      "sound": "ks-bright-notification.wav",
+      "n": 10,
+      "mean": 5.3,
+      "fits": 5,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:39:47.492Z"
+    },
+    {
+      "sound": "sh-click-short.wav",
+      "n": 10,
+      "mean": 6.5,
+      "fits": 6,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:39:20.812Z"
+    },
+    {
+      "sound": "sp-error.wav",
+      "n": 10,
+      "mean": 5.4,
+      "fits": 5,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:40:43.413Z"
+    },
+    {
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 9,
+      "mean": 5.555555555555555,
+      "fits": 3,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-26T11:00:34.189Z"
+    },
+    {
+      "sound": "sh-digital.wav",
+      "n": 9,
+      "mean": 5.111111111111111,
+      "fits": 4,
+      "notForText": 4,
+      "strikes": 0,
+      "lastAt": "2026-10-26T20:21:41.184Z"
+    },
+    {
+      "sound": "bubble-pop.wav",
+      "n": 8,
+      "mean": 5,
+      "fits": 4,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-28T13:06:41.323Z"
+    },
+    {
+      "sound": "hf-riser.wav",
+      "n": 8,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 8,
+      "strikes": 1,
+      "lastAt": "2026-10-26T20:25:57.973Z"
+    },
+    {
+      "sound": "ks-flipcard.wav",
+      "n": 8,
+      "mean": 2.125,
+      "fits": 0,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-26T21:20:43.577Z"
+    },
+    {
+      "sound": "own-glitch-static.wav",
+      "n": 8,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 3,
+      "strikes": 0,
+      "lastAt": "2026-10-26T21:20:46.112Z"
+    },
+    {
+      "sound": "swoosh-quick.wav",
+      "n": 8,
+      "mean": 4.25,
+      "fits": 0,
+      "notForText": 4,
+      "strikes": 0,
+      "lastAt": "2026-10-26T11:00:13.916Z"
+    },
+    {
+      "sound": "own-prime-tick.wav",
+      "n": 7,
+      "mean": 5.714285714285714,
+      "fits": 3,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-26T21:21:00.810Z"
+    },
+    {
+      "sound": "sh-text-layers.wav",
+      "n": 7,
+      "mean": 4.142857142857143,
+      "fits": 2,
+      "notForText": 5,
+      "strikes": 1,
+      "lastAt": "2026-10-26T07:01:50.011Z"
+    },
+    {
+      "sound": "ess-mac-typing.wav",
+      "n": 6,
+      "mean": 1.6666666666666667,
+      "fits": 0,
+      "notForText": 3,
+      "strikes": 1,
+      "lastAt": "2026-10-25T22:53:13.502Z"
+    },
+    {
+      "sound": "ess-metallic-riser.wav",
+      "n": 6,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 6,
+      "strikes": 0,
+      "lastAt": "2026-10-26T20:23:57.073Z"
+    },
+    {
+      "sound": "ess-reverse-crash.wav",
+      "n": 6,
+      "mean": 1.3333333333333333,
+      "fits": 0,
+      "notForText": 3,
+      "strikes": 1,
+      "lastAt": "2026-10-25T22:49:28.896Z"
+    },
+    {
+      "sound": "hf-glitch-1.wav",
+      "n": 6,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 2,
+      "strikes": 4,
+      "lastAt": "2026-10-25T22:29:15.550Z"
+    },
+    {
+      "sound": "hf-impact-bass-1.wav",
+      "n": 6,
+      "mean": 1.8333333333333333,
+      "fits": 0,
+      "notForText": 2,
+      "strikes": 2,
+      "lastAt": "2026-10-25T22:28:23.071Z"
+    },
+    {
+      "sound": "hf-whoosh.wav",
+      "n": 6,
+      "mean": 5.666666666666667,
+      "fits": 3,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-26T20:25:35.778Z"
+    },
+    {
+      "sound": "ks-sharp-pop.wav",
+      "n": 6,
+      "mean": 5.833333333333333,
+      "fits": 3,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-25T22:30:27.222Z"
+    },
+    {
+      "sound": "own-chime-bright.wav",
+      "n": 6,
+      "mean": 4.166666666666667,
+      "fits": 1,
+      "notForText": 1,
+      "strikes": 1,
+      "lastAt": "2026-10-26T21:19:21.436Z"
+    },
+    {
+      "sound": "own-shutter-cam.wav",
+      "n": 6,
+      "mean": 3,
+      "fits": 0,
+      "notForText": 1,
+      "strikes": 1,
+      "lastAt": "2026-10-26T21:21:03.780Z"
+    },
+    {
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 6,
+      "mean": 2.3333333333333335,
+      "fits": 1,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-25T22:54:02.598Z"
+    },
+    {
+      "sound": "own-bubble-pop.wav",
+      "n": 3,
+      "mean": 4.666666666666667,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:51:33.951Z"
+    },
+    {
+      "sound": "sp-slice-whoosh.wav",
+      "n": 3,
+      "mean": 2.6666666666666665,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-26T08:31:37.468Z"
+    },
+    {
+      "sound": "ks-confirm-tap.wav",
+      "n": 2,
+      "mean": 8.5,
+      "fits": 2,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:51:49.487Z"
+    },
+    {
+      "sound": "own-click-ui.wav",
+      "n": 2,
+      "mean": 6.5,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:58.000Z"
+    },
+    {
+      "sound": "own-prime-chime.wav",
+      "n": 2,
+      "mean": 5,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 1,
+      "lastAt": "2026-10-27T09:04:08.237Z"
+    },
+    {
+      "sound": "own-swoosh-fast.wav",
+      "n": 2,
+      "mean": 5.5,
+      "fits": 1,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-28T13:06:35.893Z"
+    },
+    {
+      "sound": "own-whoosh-air.wav",
+      "n": 2,
+      "mean": 1.5,
+      "fits": 0,
+      "notForText": 2,
+      "strikes": 0,
+      "lastAt": "2026-10-27T19:37:22.292Z"
+    },
+    {
+      "sound": "own-whoosh-dark.wav",
+      "n": 2,
+      "mean": 5,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 1,
+      "lastAt": "2026-10-27T09:03:26.388Z"
+    },
+    {
+      "sound": "ess-cinematic-impact.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 1,
+      "strikes": 1,
+      "lastAt": "2026-10-27T09:05:20.083Z"
+    },
+    {
+      "sound": "own-bell-clean.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:39.719Z"
+    },
+    {
+      "sound": "own-click-mech.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:54.151Z"
+    },
+    {
+      "sound": "own-glitch-digital.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:00:44.753Z"
+    },
+    {
+      "sound": "own-impact-metal.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:39.499Z"
+    },
+    {
+      "sound": "own-impact-snap.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:01.629Z"
+    },
+    {
+      "sound": "own-impact-sub.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:52.493Z"
+    },
+    {
+      "sound": "own-key-type.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:00:52.968Z"
+    },
+    {
+      "sound": "own-message-tone.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:07.637Z"
+    },
+    {
+      "sound": "own-pop-round.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:01:37.362Z"
+    },
+    {
+      "sound": "own-pop-tight.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:01:07.177Z"
+    },
+    {
+      "sound": "own-prime-bell.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:50.819Z"
+    },
+    {
+      "sound": "own-prime-click.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:25.808Z"
+    },
+    {
+      "sound": "own-prime-hit.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:45.030Z"
+    },
+    {
+      "sound": "own-prime-impact.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:03:16.990Z"
+    },
+    {
+      "sound": "own-prime-swipe.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:04:29.543Z"
+    },
+    {
+      "sound": "own-shimmer-air.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "notForText": 1,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:31.793Z"
+    },
+    {
+      "sound": "own-sub-drop.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:04:17.447Z"
+    },
+    {
+      "sound": "own-tap-soft.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:01:51.751Z"
+    },
+    {
+      "sound": "own-tick-metal.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "notForText": 0,
+      "strikes": 0,
+      "lastAt": "2026-10-27T09:02:17.713Z"
+    }
+  ],
+  "byPair": [
+    {
+      "animation": "flip-down",
+      "sound": "ks-flipcard.wav",
+      "n": 3,
+      "mean": 3.3333333333333335,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:20:43.577Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "ks-mouse-click.wav",
+      "n": 2,
+      "mean": 4.5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:41:11.068Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "ess-camera-shutter.wav",
+      "n": 2,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:52.713Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sh-interface-open.wav",
+      "n": 2,
+      "mean": 5,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:19:15.095Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "sh-interface-open.wav",
+      "n": 2,
+      "mean": 2.5,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:20:52.028Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "own-prime-tick.wav",
+      "n": 2,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:21:00.810Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 2,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:26:41.395Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "ess-camera-shutter.wav",
+      "n": 2,
+      "mean": 9.5,
+      "fits": 2,
+      "lastAt": "2026-10-26T20:23:51.556Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "sh-hover.wav",
+      "n": 2,
+      "mean": 8,
+      "fits": 2,
+      "lastAt": "2026-10-26T20:25:26.841Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "bubble-pop.wav",
+      "n": 2,
+      "mean": 4,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:20:56.783Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "hf-click.wav",
+      "n": 2,
+      "mean": 3.5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:41:02.066Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "ess-camera-shutter.wav",
+      "n": 2,
+      "mean": 9,
+      "fits": 2,
+      "lastAt": "2026-10-26T20:13:37.628Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 2,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:14:14.975Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "ess-camera-shutter.wav",
+      "n": 2,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:25:08.537Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "sh-hover.wav",
+      "n": 2,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:26:30.945Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 2,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T11:00:34.189Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "swoosh-quick.wav",
+      "n": 2,
+      "mean": 3.5,
+      "fits": 0,
+      "lastAt": "2026-10-26T10:59:36.279Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "own-glitch-static.wav",
+      "n": 2,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:20:46.112Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:30:16.486Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:24:32.669Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:16:47.534Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:16:21.993Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:27:52.566Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:26:17.959Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "own-tick-metal.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:02:17.713Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:14:00.122Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:23:17.173Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:22:27.626Z"
+    },
+    {
+      "animation": "blur-in",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:19:40.583Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:24:20.287Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:20:37.765Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:14:18.181Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:27:10.993Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:17:51.122Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:28:10.280Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "own-message-tone.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:02:07.637Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:24:57.362Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:15:50.433Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:21:58.306Z"
+    },
+    {
+      "animation": "bounce",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:29:08.750Z"
+    },
+    {
+      "animation": "chroma-sweep",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T13:52:12.760Z"
+    },
+    {
+      "animation": "chroma-sweep",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:31:58.635Z"
+    },
+    {
+      "animation": "chroma-sweep",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-26T08:31:02.139Z"
+    },
+    {
+      "animation": "chroma-sweep",
+      "sound": "own-prime-swipe.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:04:29.543Z"
+    },
+    {
+      "animation": "chroma-sweep",
+      "sound": "sp-slice-whoosh.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:28:21.235Z"
+    },
+    {
+      "animation": "counter-roll",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:08.000Z"
+    },
+    {
+      "animation": "elastic-pop",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:03.000Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:10:13.855Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:45.249Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-bubble-pop.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T10:59:09.060Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:21.436Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:07:40.183Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-prime-chime.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T13:44:44.950Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-prime-tick.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:16:56.489Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-shimmer-air.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:02:31.793Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:40.307Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:17:58.370Z"
+    },
+    {
+      "animation": "flip-down",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:09:11.415Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:51:05.427Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:53:34.462Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:52:50.443Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:46:42.032Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:44:20.800Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:41:18.013Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:40:35.704Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:48:44.202Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "own-whoosh-dark.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:26.388Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:45:55.365Z"
+    },
+    {
+      "animation": "glitch",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:49:57.251Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:05.295Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:39:39.450Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:38:07.858Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:21.400Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:03.693Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:07.000Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:44.725Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:26.418Z"
+    },
+    {
+      "animation": "glitch-rgb",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:43.413Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:07.997Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:50.689Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:37:51.260Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:37:04.693Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:02.000Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:39:47.492Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:12.348Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:20.812Z"
+    },
+    {
+      "animation": "gradient-sweep",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:31.471Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:15:59.753Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:26:02.986Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:29:15.550Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:10:36.356Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:28:42.220Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:22:53.136Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "own-pop-round.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:01:37.362Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:26:58.944Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:19:12.771Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:23:58.719Z"
+    },
+    {
+      "animation": "karaoke",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:20:18.012Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:23:02.615Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:13:04.607Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:18:47.866Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:16:12.608Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:23:57.073Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:14:37.158Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:25:35.778Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:19:44.144Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "own-click-ui.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T10:59:51.786Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "own-prime-bell.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:50.819Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:21:41.184Z"
+    },
+    {
+      "animation": "letter-drop",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:17:45.066Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:42.249Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:32:35.947Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:23:01.511Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:27:29.998Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:28:52.548Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:15:33.445Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:16:52.506Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:26:49.932Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:16:33.953Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "ks-flipcard.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:17:52.578Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:25:12.407Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:10:06.117Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:34.567Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-impact-sub.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:02:52.493Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-prime-tick.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:20:04.460Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:21:03.780Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "own-whoosh-air.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:09:00.268Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:20:36.851Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T08:30:43.196Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:23:30.595Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:13:32.315Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "sp-slice-whoosh.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:31:37.468Z"
+    },
+    {
+      "animation": "letter-flip",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:20:48.821Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:40:58.735Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:08:02.645Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:47:48.527Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:48:20.217Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:49:18.313Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:42:35.063Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:44:07.873Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:00.253Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "ks-flipcard.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:31.579Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:53:50.093Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:51:46.908Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:09.394Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:50.100Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "own-impact-snap.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:01.629Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "own-prime-tick.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:09:27.631Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:17:27.203Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:10:38.318Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:51:29.711Z"
+    },
+    {
+      "animation": "marker-swipe",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:44:56.643Z"
+    },
+    {
+      "animation": "marquee-scroll",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:06.000Z"
+    },
+    {
+      "animation": "marquee-scroll",
+      "sound": "ks-confirm-tap.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:51:49.487Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:44:40.034Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:41:57.056Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:53:23.422Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:48:04.648Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:49:28.896Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:45:18.686Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:52:42.683Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:46:16.297Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "own-tap-soft.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:01:51.751Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:38:57.791Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T07:01:50.011Z"
+    },
+    {
+      "animation": "mask-up",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:51:41.780Z"
+    },
+    {
+      "animation": "neon-flicker",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:01.000Z"
+    },
+    {
+      "animation": "neon-flicker",
+      "sound": "own-bubble-pop.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:51:33.951Z"
+    },
+    {
+      "animation": "shadow-drop",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:04.000Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:55.982Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:29:44.139Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T08:32:25.555Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:17:42.914Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "ks-flipcard.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:31.216Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:11:11.884Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:10.461Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "own-prime-chime.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:04:08.237Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:09:44.950Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:08:47.900Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:31:34.547Z"
+    },
+    {
+      "animation": "shutter-wipe",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:38.072Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:17:37.031Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:21:25.577Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:31:06.723Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:18:38.551Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:22:48.621Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:19:37.563Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:14:27.847Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T10:59:21.733Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "own-pop-tight.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:01:07.177Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:16:01.716Z"
+    },
+    {
+      "animation": "slam",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T11:00:13.916Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:19:07.064Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:23:30.440Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:15:13.860Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:26:22.928Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:20:06.889Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:24:54.107Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:22:28.028Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:16:36.895Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "own-prime-hit.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:45.030Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:18:11.224Z"
+    },
+    {
+      "animation": "slide-sides",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:13:59.873Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:45:37.226Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:52:02.363Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:50:29.468Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:53:13.502Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:38:25.957Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:43:59.048Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:42:05.901Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:48:50.893Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "own-prime-click.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:02:25.808Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:50:55.784Z"
+    },
+    {
+      "animation": "split-open",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:47:41.856Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:51:16.987Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:54:19.560Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:43:14.697Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:47:26.952Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:49:11.956Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:46:03.280Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:50:22.050Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:40:48.415Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "own-prime-impact.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:16.990Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:52:13.851Z"
+    },
+    {
+      "animation": "stack-drop",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:43:49.822Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:59.295Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:40:16.721Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:39.593Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:41:06.316Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:38.334Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:09.000Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:32.698Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:38:03.617Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "own-whoosh-air.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:37:22.292Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:39:01.260Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-28T10:22:46.995Z"
+    },
+    {
+      "animation": "sticker-pop",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T19:38:22.316Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:23.001Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "ks-flipcard.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:06.317Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:17:35.955Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:34.371Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "own-prime-tick.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:08:15.389Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:10:50.253Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "own-sub-drop.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:04:17.447Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:09:35.393Z"
+    },
+    {
+      "animation": "swing-in",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:52.661Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:29.075Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:39:55.243Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:15.648Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:37:14.770Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:00.000Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:54.753Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:40:32.240Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:38:36.102Z"
+    },
+    {
+      "animation": "text-scramble",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-27T19:37:59.470Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:20:00.864Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:24:49.288Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:16:29.291Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:22:23.756Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:25:57.973Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:23:25.732Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:18:05.844Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "own-click-ui.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:03:58.000Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "own-glitch-static.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T10:59:27.502Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "own-whoosh-dark.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T08:04:02.581Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:19:03.094Z"
+    },
+    {
+      "animation": "tilt-in",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:14:59.875Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:41:35.343Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:48:31.664Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:38:35.206Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "ess-mac-typing.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:45:07.439Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "ess-reverse-crash.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:43:37.382Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "hf-chime.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:47:03.253Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:50:11.871Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "ks-whoosh-velocity.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:52:30.708Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "own-bell-clean.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:02:39.719Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T07:02:07.774Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:50:41.182Z"
+    },
+    {
+      "animation": "tracking-in",
+      "sound": "sp-dark-gravel-hit.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:54:02.598Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-28T13:06:41.323Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "ess-cinematic-impact.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:05:20.083Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:20:02.317Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:22:19.963Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:25:28.320Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:28:23.071Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T07:02:19.249Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:26:45.700Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:19:29.154Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "own-key-type.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:00:52.968Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 2,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:24:05.905Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:13:02.492Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:30:06.175Z"
+    },
+    {
+      "animation": "typewriter",
+      "sound": "swoosh-quick.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:15:14.702Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:18:15.255Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:22:40.034Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:29:32.756Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:19:22.694Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:23:40.111Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:20:11.861Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "ks-confirm-tap.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:03:13.111Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:15:50.130Z"
+    },
+    {
+      "animation": "underline-draw",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:17:22.758Z"
+    },
+    {
+      "animation": "wave-rise",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-27T10:00:05.000Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:22:15.799Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "dz-camera-flash.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:25:53.747Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "dz-hard-camera-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:17:54.683Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:14:53.979Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "ess-metallic-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:23:07.162Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "hf-riser.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:13:13.846Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "hf-whoosh.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:24:08.814Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "ks-mouse-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:18:54.827Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "own-swoosh-fast.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:03:31.614Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T20:19:55.248Z"
+    },
+    {
+      "animation": "wipe-down",
+      "sound": "sh-hover.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T20:16:17.005Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "bell-ding.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-27T22:43:19.410Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "dz-movement-sweetener.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:32:42.419Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "ess-camera-shutter.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T08:31:46.331Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "ess-message-tone.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:26:27.368Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "hf-click.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:25:54.832Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "hf-glitch-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:14:55.393Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "hf-impact-bass-1.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:17:00.277Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "ks-bright-notification.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:12:31.516Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "ks-sharp-pop.wav",
+      "n": 1,
+      "mean": 9,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:30:27.222Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "own-bubble-pop.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:05:08.667Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "own-glitch-digital.wav",
+      "n": 1,
+      "mean": 5,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:00:44.753Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "own-swoosh-fast.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-28T13:06:35.893Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "sh-digital.wav",
+      "n": 1,
+      "mean": 4,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:27:36.747Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:27:39.371Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "sh-text-layers.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-25T22:23:40.129Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "sp-error.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-25T22:22:08.994Z"
+    },
+    {
+      "animation": "word-pop",
+      "sound": "sp-slice-whoosh.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T08:30:54.316Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "bubble-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:09:22.769Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "hf-pop.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:19:28.341Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "ks-flipcard.wav",
+      "n": 1,
+      "mean": 1,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:19:47.861Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "own-chime-bright.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:18:51.032Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "own-impact-metal.wav",
+      "n": 1,
+      "mean": 6,
+      "fits": 0,
+      "lastAt": "2026-10-27T09:03:39.499Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "own-prime-tick.wav",
+      "n": 1,
+      "mean": 8,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:10:25.801Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "own-shutter-cam.wav",
+      "n": 1,
+      "mean": 3,
+      "fits": 0,
+      "lastAt": "2026-10-26T21:18:06.141Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "sh-click-short.wav",
+      "n": 1,
+      "mean": 10,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:17:10.976Z"
+    },
+    {
+      "animation": "word-rise",
+      "sound": "sh-interface-open.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-26T21:07:56.237Z"
+    },
+    {
+      "animation": "zoom-punch",
+      "sound": "own-click-mech.wav",
+      "n": 1,
+      "mean": 7,
+      "fits": 1,
+      "lastAt": "2026-10-27T09:03:54.151Z"
+    }
+  ],
+  "tags": {
+    "flaws": {
+      "wrong-mood": 33,
+      "too-slow": 40,
+      "too-loud": 13,
+      "too-generic": 6,
+      "distracting": 53,
+      "too-long": 24,
+      "too-quiet": 8,
+      "too-harsh": 12,
+      "too-fast": 1,
+      "too-cartoony": 4
+    },
+    "likes": {
+      "texture-fits": 33,
+      "right-loudness": 17,
+      "adds-impact": 23,
+      "makes-it-pop": 16,
+      "clean-short": 43,
+      "matches-mood": 36,
+      "premium-feel": 29,
+      "right-timing": 16,
+      "sits-under-text": 3,
+      "rewatchable": 20
+    }
+  }
+}

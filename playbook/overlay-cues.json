@@ -1,0 +1,82 @@
+[
+  {
+    "id": "own-pop-round",
+    "event": "avatar-bubble",
+    "at": 0.25,
+    "role": "click",
+    "onset": 0,
+    "start": 0.25,
+    "dur": 0.24,
+    "file": "tools/sfx-trainer/assets/sfx/own-pop-round.wav"
+  },
+  {
+    "id": "own-whoosh-air",
+    "event": "line-draw",
+    "at": 0.75,
+    "role": "whoosh",
+    "onset": 0.08,
+    "start": 0.67,
+    "dur": 0.775,
+    "file": "tools/sfx-trainer/assets/sfx/own-whoosh-air.wav"
+  },
+  {
+    "id": "own-prime-click",
+    "event": "end-dot",
+    "at": 1.55,
+    "role": "click",
+    "onset": 0,
+    "start": 1.55,
+    "dur": 0.11,
+    "file": "tools/sfx-trainer/assets/sfx/own-prime-click.wav"
+  },
+  {
+    "id": "own-prime-tick",
+    "event": "card-1",
+    "at": 1.7,
+    "role": "click",
+    "onset": 0,
+    "start": 1.7,
+    "dur": 0.08,
+    "file": "tools/sfx-trainer/assets/sfx/own-prime-tick.wav"
+  },
+  {
+    "id": "own-prime-tick",
+    "event": "card-2",
+    "at": 1.88,
+    "role": "click",
+    "onset": 0,
+    "start": 1.88,
+    "dur": 0.08,
+    "file": "tools/sfx-trainer/assets/sfx/own-prime-tick.wav"
+  },
+  {
+    "id": "own-prime-tick",
+    "event": "card-3",
+    "at": 2.06,
+    "role": "click",
+    "onset": 0,
+    "start": 2.06,
+    "dur": 0.08,
+    "file": "tools/sfx-trainer/assets/sfx/own-prime-tick.wav"
+  },
+  {
+    "id": "own-click-mech",
+    "event": "build-type",
+    "at": 2.6,
+    "role": "click",
+    "onset": 0,
+    "start": 2.6,
+    "dur": 0.1,
+    "file": "tools/sfx-trainer/assets/sfx/own-click-mech.wav"
+  },
+  {
+    "id": "own-prime-hit",
+    "event": "better-type",
+    "at": 2.95,
+    "role": "click",
+    "onset": 0,
+    "start": 2.95,
+    "dur": 0.85,
+    "file": "tools/sfx-trainer/assets/sfx/own-prime-hit.wav"
+  }
+]

@@ -1,0 +1,10 @@
+model/
+scratch/
+tests/
+playbook/
+server/
+.gitignore
+.wrangler/
+.vercel/
+.env*
+

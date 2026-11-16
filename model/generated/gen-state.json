@@ -1,0 +1,31 @@
+{
+  "startedAt": "2026-10-28T20:56:43.475Z",
+  "done": {
+    "own-pop-soft": "already-on-disk",
+    "own-pop-deep": "already-on-disk",
+    "own-click-crisp": "already-on-disk",
+    "own-click-wood": "already-on-disk",
+    "own-key-thock": "already-on-disk",
+    "own-key-pair": "already-on-disk",
+    "own-switch-toggle": "already-on-disk",
+    "own-paper-tap": "already-on-disk",
+    "own-swipe-soft": "already-on-disk",
+    "own-swipe-bright": "already-on-disk",
+    "own-sweep-tape": "already-on-disk",
+    "own-sweep-mono": "already-on-disk",
+    "own-reveal-lock": "already-on-disk",
+    "own-reveal-holo": "already-on-disk",
+    "own-reveal-pulse": "already-on-disk",
+    "own-reveal-flare": "already-on-disk",
+    "own-riser-air": "already-on-disk",
+    "own-riser-metal": "already-on-disk",
+    "own-riser-tape": "already-on-disk",
+    "own-riser-sub": {
+      "bytes": 882078,
+      "contentType": "application/octet-stream",
+      "assetUrl": "https://v3b.fal.media/files/b/0ab03d18/BVllhdJHvNIEAodyVOvwW_generated.wav"
+    }
+  },
+  "blockedUntil": "2026-10-28T21:07:26.224Z",
+  "shape": "{\"success\":true,\"audioUrl\":\"https://v3b.fal.media/files/b/0ab03d18/BVllhdJHvNIEAodyVOvwW_generated.wav\",\"contentType\":\"application/octet-stream\",\"requestId\":\"01a18451-c097-7972-8250-6cec6be35316\"}"
+}

@@ -1,0 +1,31 @@
+[2026-10-28T16:30:03.087Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T16:45:03.086Z)
+[2026-10-28T16:45:04.269Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T17:00:04.268Z)
+[2026-10-28T17:00:05.331Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T17:15:05.331Z)
+[2026-10-28T17:15:06.193Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T17:30:06.192Z)
+[2026-10-28T17:30:07.291Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T17:45:07.290Z)
+[2026-10-28T17:45:08.278Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T18:00:08.277Z)
+[2026-10-28T18:00:09.287Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T18:15:09.286Z)
+[2026-10-28T18:15:11.095Z] LIMIT on own-swipe-bright: retry-after=3600s -> sleeping 900s (until 2026-10-28T18:30:11.093Z)
+[2026-10-28T18:30:19.983Z] SAVED own-swipe-bright (882078 bytes, application/octet-stream) [1 new this run]
+[2026-10-28T18:30:30.848Z] LIMIT on own-sweep-tape: retry-after=3600s -> sleeping 900s (until 2026-10-28T18:45:30.847Z)
+[2026-10-28T18:45:32.226Z] LIMIT on own-sweep-tape: retry-after=3600s -> sleeping 900s (until 2026-10-28T19:00:32.225Z)
+[2026-10-28T19:00:34.161Z] LIMIT on own-sweep-tape: retry-after=3600s -> sleeping 900s (until 2026-10-28T19:15:34.159Z)
+[2026-10-28T19:16:35.598Z] SAVED own-sweep-tape (882078 bytes, application/octet-stream) [2 new this run]
+[2026-10-28T19:16:46.691Z] LIMIT on own-sweep-mono: retry-after=3600s -> sleeping 900s (until 2026-10-28T19:31:46.690Z)
+[2026-10-28T19:31:47.654Z] LIMIT on own-sweep-mono: retry-after=3600s -> sleeping 900s (until 2026-10-28T19:46:47.653Z)
+[2026-10-28T19:46:48.799Z] LIMIT on own-sweep-mono: retry-after=3600s -> sleeping 900s (until 2026-10-28T20:01:48.798Z)
+[2026-10-28T20:02:03.210Z] SAVED own-sweep-mono (882078 bytes, application/octet-stream) [3 new this run]
+[2026-10-28T20:02:14.144Z] LIMIT on own-reveal-lock: retry-after=3600s -> sleeping 900s (until 2026-10-28T20:17:14.143Z)
+[2026-10-28T20:16:43.493Z] LIMIT on own-reveal-lock: probe 1 (server said 3600s), polling every 75s
+[2026-10-28T20:18:26.425Z] SAVED own-reveal-lock (882078 bytes, application/octet-stream) [1 new this run]
+[2026-10-28T20:19:01.635Z] SAVED own-reveal-holo (882078 bytes, application/octet-stream) [2 new this run]
+[2026-10-28T20:19:20.555Z] SAVED own-reveal-pulse (882078 bytes, application/octet-stream) [3 new this run]
+[2026-10-28T20:22:19.063Z] SAVED own-reveal-flare (882078 bytes, application/octet-stream) [4 new this run]
+[2026-10-28T20:32:14.530Z] SAVED own-riser-air (882078 bytes, application/octet-stream) [5 new this run]
+[2026-10-28T20:36:19.730Z] SAVED own-riser-metal (882078 bytes, application/octet-stream) [6 new this run]
+[2026-10-28T20:37:51.476Z] NETERR own-riser-tape: fetch failed; sleeping 60s
+[2026-10-28T20:39:04.102Z] SAVED own-riser-tape (882078 bytes, application/octet-stream) [7 new this run]
+[2026-10-28T20:46:46.252Z] LIMIT on own-riser-sub: probe 21 (server said 3600s), polling every 75s
+[2026-10-28T20:51:56.559Z] ERROR own-riser-sub: status=500 body={"error":"Generation failed","details":"Too many subrequests by single Worker invocation. To configure this limit, refer to https://developers.cloudflare.com/workers/wrangler/configuration/#limits","success":false}; sleeping 60s
+[2026-10-28T20:56:44.737Z] LIMIT on own-riser-sub: probe 1 (server said 3600s), polling every 75s
+[2026-10-28T21:03:18.521Z] SAVED own-riser-sub (882078 bytes, application/octet-stream) [1 new this run]
