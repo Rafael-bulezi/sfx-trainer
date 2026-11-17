@@ -2122,23 +2122,97 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-nav-icon-btn:hover{border-color:var(--line-strong);color:var(--ink);background:var(--surface-3);}
 .ov-nav-icon-btn[aria-pressed="true"]{border-color:var(--green);color:var(--green-deep);background:var(--green-soft);}
 [data-theme="dark"] .ov-nav-icon-btn[aria-pressed="true"]{color:var(--green);}
-.ov-add-video-btn{padding:0 9px;}
-.ov-custom-stages{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;}
-.ov-cstage-pill{
-  display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 7px 0 9px;
-  border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink-soft);
-  font:700 10.5px/1 var(--body);max-width:150px;
+.ov-add-video-btn{height:26px;padding:0 9px;font:700 10.5px/1 var(--mono);}
+.ov-vlib-wrap{position:relative;}
+.ov-vlib-btn{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;
+  border:1.5px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);
+  font:700 10.5px/1 var(--mono);cursor:pointer;transition:border-color 110ms ease,background 110ms ease;
 }
-.ov-cstage-pill.is-on{background:var(--ink);border-color:var(--ink);color:var(--bg);}
-.ov-cstage-pill button.ov-cstage-go{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;
-  font:inherit;color:inherit;text-align:left;padding:0;
+.ov-vlib-btn:hover{border-color:var(--ink);background:var(--surface-2);}
+.ov-vlib-count{
+  display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;
+  border-radius:5px;background:var(--surface-3);color:var(--ink-soft);font:800 10px/1 var(--mono);
 }
-.ov-cstage-pill button.ov-cstage-del{
-  display:grid;place-items:center;width:16px;height:16px;border-radius:4px;
-  font:800 11px/1 var(--mono);opacity:0.65;color:inherit;padding:0;
+.ov-vlib-prog{
+  display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:99px;
+  background:var(--green-soft);border:1px solid var(--green);color:var(--green-deep);font:800 9.5px/1 var(--mono);
 }
-.ov-cstage-pill button.ov-cstage-del:hover{opacity:1;background:rgba(255,75,75,0.22);color:var(--red);}
+[data-theme="dark"] .ov-vlib-prog{color:var(--green);}
+.ov-vlib-prog.hidden{display:none !important;}
+.ov-vlib-menu{
+  position:absolute;top:calc(100% + 6px);left:0;z-index:115;width:348px;max-width:calc(100vw - 24px);
+  max-height:calc(100dvh - 80px);padding:10px;border:1.5px solid var(--line-strong);border-radius:13px;
+  background:var(--surface);box-shadow:0 14px 36px rgba(0,0,0,0.32);display:flex;flex-direction:column;gap:8px;
+}
+[data-theme="dark"] .ov-vlib-menu{background:#122017;border-color:#294131;}
+.ov-vlib-menu.hidden{display:none !important;}
+.ov-vlib-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:7px;border-bottom:1px solid var(--line);
+}
+.ov-vlib-title{font:800 9.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.ov-vlib-import-row{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+.ov-vlib-cat-seg{
+  display:inline-grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;
+  border-radius:7px;background:var(--surface-2);border:1px solid var(--line);
+}
+.ov-vlib-cat-seg button{
+  height:22px;padding:0 7px;border:0;border-radius:5px;background:transparent;color:var(--muted);
+  font:700 9.5px/1 var(--mono);cursor:pointer;
+}
+.ov-vlib-cat-seg button[aria-pressed="true"]{background:var(--green);color:var(--green-ink);font-weight:800;}
+.ov-decode-queue{display:flex;flex-direction:column;gap:5px;}
+.ov-decode-queue.hidden{display:none !important;}
+.ov-djob{
+  display:flex;flex-direction:column;gap:4px;padding:7px 9px;border-radius:8px;
+  border:1.5px solid var(--line);background:var(--surface-2);
+}
+.ov-djob.is-error{border-color:var(--red);background:var(--red-soft);}
+.ov-djob-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 10.5px/1.2 var(--mono);}
+.ov-djob-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);}
+.ov-djob-pct{flex:none;color:var(--green-deep);}
+[data-theme="dark"] .ov-djob-pct{color:var(--green);}
+.ov-djob-bar{height:5px;border-radius:99px;background:var(--surface-3);overflow:hidden;}
+.ov-djob-fill{height:100%;background:var(--green);border-radius:99px;transition:width 120ms ease;}
+.ov-djob-meta{font:600 9.5px/1 var(--mono);color:var(--muted);}
+.ov-vlib-scroll{
+  overflow-y:auto;max-height:310px;display:flex;flex-direction:column;gap:8px;padding-right:2px;
+}
+.ov-vlib-group-head{
+  font:800 9px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  padding:2px 2px 3px;border-bottom:1px dashed var(--line);
+}
+.ov-vlib-items{display:flex;flex-direction:column;gap:5px;}
+.ov-vlib-item{
+  display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface-2);
+  cursor:pointer;transition:border-color 110ms ease,background 110ms ease;
+}
+.ov-vlib-item:hover{border-color:var(--line-strong);background:var(--surface-3);}
+.ov-vlib-item.is-active{border-color:var(--green);background:var(--green-soft);}
+.ov-vlib-thumb{
+  width:28px;height:38px;border-radius:5px;background:#0d1610;border:1px solid var(--line);
+  overflow:hidden;display:grid;place-items:center;color:var(--muted);font:800 9px/1 var(--mono);
+}
+.ov-vlib-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.ov-vlib-info{min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;}
+.ov-vlib-name{font:700 11.5px/1.2 var(--body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ov-vlib-item.is-active .ov-vlib-name{color:var(--green-deep);font-weight:800;}
+[data-theme="dark"] .ov-vlib-item.is-active .ov-vlib-name{color:var(--green);}
+.ov-vlib-sub{font:600 9.5px/1.2 var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ov-vlib-acts{display:inline-flex;align-items:center;gap:4px;}
+.ov-vlib-tag{
+  padding:2px 5px;border-radius:4px;background:var(--surface);border:1px solid var(--line);
+  font:800 8.5px/1 var(--mono);text-transform:uppercase;color:var(--muted);
+}
+.ov-vlib-item.is-active .ov-vlib-tag{background:var(--green);color:var(--green-ink);border-color:var(--green-deep);}
+.ov-vlib-del{
+  width:20px;height:20px;border-radius:5px;border:1px solid transparent;background:transparent;
+  color:var(--muted);font:800 13px/1 var(--mono);cursor:pointer;display:grid;place-items:center;padding:0;
+}
+.ov-vlib-del:hover{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);}
 .ov-combo-wrap{position:relative;}
 .ov-combo-btn{
   display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;
@@ -4287,11 +4361,34 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           <span>Motion</span>
         </button>
       </div>
-      <div id="ovCustomStages" class="ov-custom-stages" aria-label="Imported short videos"></div>
-      <button id="ovAddVideoBtn" class="ov-nav-icon-btn ov-add-video-btn" type="button" title="Import a short video (plus optional JSON cues) to decode motion beats locally">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/><line x1="9.5" y1="9" x2="9.5" y2="15"/><line x1="6.5" y1="12" x2="12.5" y2="12"/></svg>
-        <span>+ Video</span>
-      </button>
+      <div class="ov-vlib-wrap" id="ovVideoLibWrap">
+        <button id="ovVideosBtn" class="ov-vlib-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ovVideosMenu" title="Decoded Overlay &amp; Motion videos library and decode queue">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg>
+          <span>Videos</span>
+          <span id="ovVideosCount" class="ov-vlib-count">2</span>
+          <span id="ovVideosProgress" class="ov-vlib-prog hidden">0%</span>
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="ovVideosMenu" class="ov-vlib-menu hidden" role="menu" aria-label="Decoded video library">
+          <div class="ov-vlib-head">
+            <span class="ov-vlib-title">Decoded Videos</span>
+            <button id="ovAddVideoBtn" class="ov-nav-icon-btn ov-add-video-btn" type="button" title="Import a short video (plus optional JSON cues) to decode locally">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add video</span>
+            </button>
+          </div>
+          <div class="ov-vlib-import-row">
+            <span class="ov-vlib-title" style="opacity:0.8">Target library</span>
+            <div id="ovImportCatSeg" class="ov-vlib-cat-seg" role="group" aria-label="Import video category">
+              <button type="button" data-import-cat="auto" aria-pressed="true">Auto</button>
+              <button type="button" data-import-cat="overlay" aria-pressed="false">Overlay</button>
+              <button type="button" data-import-cat="motion" aria-pressed="false">Motion</button>
+            </div>
+          </div>
+          <div id="ovDecodeQueue" class="ov-decode-queue hidden" aria-live="polite"></div>
+          <div id="ovVideosList" class="ov-vlib-scroll"></div>
+        </div>
+      </div>
       <button id="ovAddBeatBtn" class="ov-beat-btn hidden" type="button" title="Add a timing element at the current playhead">+ Beat</button>
       <span class="sub" id="stageMeta"></span>
     </div>
@@ -4482,8 +4579,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="video-stage.js?v=20261117k"></script>
-<script src="timeline.js?v=20261117k"></script>
+<script src="video-stage.js?v=20261117l"></script>
+<script src="timeline.js?v=20261117l"></script>
 
 <script>
 (() => {
@@ -4825,7 +4922,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   const ovComboBtn      = $('#ovComboBtn');
   const ovComboBadge    = $('#ovComboBadge');
   const ovComboMenu     = $('#ovComboMenu');
-  const ovCustomStages  = $('#ovCustomStages');
+  const ovVideoLibWrap  = $('#ovVideoLibWrap');
+  const ovVideosBtn     = $('#ovVideosBtn');
+  const ovVideosCount   = $('#ovVideosCount');
+  const ovVideosProgress = $('#ovVideosProgress');
+  const ovVideosMenu    = $('#ovVideosMenu');
+  const ovImportCatSeg  = $('#ovImportCatSeg');
+  const ovDecodeQueue   = $('#ovDecodeQueue');
+  const ovVideosList    = $('#ovVideosList');
   const ovAddVideoBtn   = $('#ovAddVideoBtn');
   const ovVideoInput    = $('#ovVideoInput');
   const ovAddBeatBtn    = $('#ovAddBeatBtn');
@@ -7587,9 +7691,17 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   /* ---------- sound stages ---------- */
 
   const STAGES = {
-    overlay: { key: 'overlay', def: OVERLAYS[0] || null, empty: 'The overlay catalog is not loaded.' },
-    motion: { key: 'motion', def: MOTIONS[0] || null, empty: 'The motion catalog is not loaded.' }
+    overlay: { key: 'overlay', category: 'overlay', def: OVERLAYS[0] || null, empty: 'The overlay catalog is not loaded.' },
+    motion: { key: 'motion', category: 'motion', def: MOTIONS[0] || null, empty: 'The motion catalog is not loaded.' }
   };
+  OVERLAYS.slice(1).forEach((o, i) => {
+    const k = 'overlay-' + (o.id || i + 2);
+    STAGES[k] = { key: k, category: 'overlay', def: o, empty: 'The overlay catalog is not loaded.' };
+  });
+  MOTIONS.slice(1).forEach((m, i) => {
+    const k = 'motion-' + (m.id || i + 2);
+    STAGES[k] = { key: k, category: 'motion', def: m, empty: 'The motion catalog is not loaded.' };
+  });
   const BIN_CATS = [
     { id: 'text', label: 'Text' },
     { id: 'overlay', label: 'Overlay' },
@@ -7679,8 +7791,15 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     });
   }
 
+  function stageCategoryOf(key) {
+    const entry = STAGES[key];
+    if (!entry) return key === 'motion' ? 'motion' : 'overlay';
+    if (entry.category === 'motion' || (entry.def && entry.def.stageCategory === 'motion') || key === 'motion') return 'motion';
+    return 'overlay';
+  }
+
   function stageBinKey(key) {
-    return (STAGES[key] && STAGES[key].isCustom) ? 'overlay' : key;
+    return stageCategoryOf(key);
   }
 
   function customStageKeys() {
@@ -8927,18 +9046,94 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     return starsStore().slice().sort();
   }
 
-  function renderCustomStageTabs() {
-    if (!ovCustomStages) return;
-    const keys = customStageKeys();
-    ovCustomStages.innerHTML = keys.map(k => {
-      const def = STAGES[k] && STAGES[k].def;
-      const title = (def && def.label) || k;
-      const on = k === stageKey ? ' is-on' : '';
-      return '<span class="ov-cstage-pill' + on + '">' +
-        '<button type="button" class="ov-cstage-go" data-cstage="' + esc(k) + '" title="' + esc(title) + '">' + esc(title) + '</button>' +
-        '<button type="button" class="ov-cstage-del" data-cstage-del="' + esc(k) + '" aria-label="Remove ' + esc(title) + '" title="Remove imported video">&times;</button>' +
-      '</span>';
+  let ovImportCat = 'auto';
+  const decodeJobs = [];
+
+  function setVideoLibOpen(open) {
+    if (!ovVideosMenu || !ovVideosBtn) return;
+    const on = !!open;
+    ovVideosMenu.classList.toggle('hidden', !on);
+    ovVideosBtn.setAttribute('aria-expanded', String(on));
+    if (on) {
+      renderDecodeQueue();
+      renderDecodedVideoLibrary();
+    }
+  }
+
+  function renderDecodeQueue() {
+    const active = decodeJobs.filter(j => j.state === 'running');
+    if (ovVideosProgress) {
+      if (active.length) {
+        const cur = active[0];
+        ovVideosProgress.textContent = (active.length > 1 ? active.length + ' · ' : '') + cur.pct + '%';
+        ovVideosProgress.classList.remove('hidden');
+      } else {
+        ovVideosProgress.classList.add('hidden');
+      }
+    }
+    if (!ovDecodeQueue) return;
+    ovDecodeQueue.classList.toggle('hidden', decodeJobs.length === 0);
+    if (!decodeJobs.length) {
+      ovDecodeQueue.innerHTML = '';
+      return;
+    }
+    ovDecodeQueue.innerHTML = decodeJobs.map(job => {
+      const cls = job.state === 'error' ? ' is-error' : '';
+      return '<div class="ov-djob' + cls + '">' +
+        '<div class="ov-djob-top">' +
+          '<span class="ov-djob-name" title="' + esc(job.name) + '">' + esc(job.name) + '</span>' +
+          '<span class="ov-djob-pct">' + (job.state === 'error' ? 'ERR' : job.pct + '%') + '</span>' +
+        '</div>' +
+        '<div class="ov-djob-bar"><div class="ov-djob-fill" style="width:' + Math.max(2, Math.min(100, job.pct)) + '%"></div></div>' +
+        '<div class="ov-djob-meta">' + esc(job.phaseText) + '</div>' +
+      '</div>';
     }).join('');
+  }
+
+  function renderDecodedVideoLibrary() {
+    const allKeys = Object.keys(STAGES).filter(k => STAGES[k] && STAGES[k].def);
+    if (ovVideosCount) ovVideosCount.textContent = String(allKeys.length);
+    if (!ovVideosList) return;
+    const overlayKeys = allKeys.filter(k => stageCategoryOf(k) === 'overlay');
+    const motionKeys = allKeys.filter(k => stageCategoryOf(k) === 'motion');
+
+    const renderGroup = (title, keys) => {
+      if (!keys.length) return '';
+      const rows = keys.map(k => {
+        const entry = STAGES[k];
+        const def = entry.def;
+        const evs = stageEvents(def);
+        const picks = (state[k] && state[k].picks) || {};
+        const sounded = evs.filter(e => picks[e.id]).length;
+        const isActive = k === stageKey;
+        const isCustom = !!entry.isCustom;
+        const badge = isActive ? 'Active' : (isCustom ? (def.sourceKind === 'manifest' ? 'JSON' : 'Decoded') : 'Built-in');
+        const thumbHtml = def.poster
+          ? '<img src="' + esc(def.poster) + '" alt="">'
+          : '<span>' + (stageCategoryOf(k) === 'motion' ? 'M' : 'O') + '</span>';
+        const specs = def.width + '×' + def.height + ' · ' + Number(def.durationSec || 0).toFixed(2) + 's · ' + evs.length + ' beats' + (sounded ? ' · ' + sounded + ' sounded' : '');
+        return '<div class="ov-vlib-item' + (isActive ? ' is-active' : '') + '" data-vlib-key="' + esc(k) + '" role="menuitem">' +
+          '<div class="ov-vlib-thumb">' + thumbHtml + '</div>' +
+          '<div class="ov-vlib-info">' +
+            '<span class="ov-vlib-name">' + esc(def.label || k) + '</span>' +
+            '<span class="ov-vlib-sub">' + esc(specs) + '</span>' +
+          '</div>' +
+          '<div class="ov-vlib-acts">' +
+            '<span class="ov-vlib-tag">' + badge + '</span>' +
+            (isCustom ? '<button type="button" class="ov-vlib-del" data-vlib-del="' + esc(k) + '" aria-label="Remove ' + esc(def.label || k) + '" title="Remove decoded video">&times;</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+      return '<div><div class="ov-vlib-group-head">' + esc(title) + ' (' + keys.length + ')</div><div class="ov-vlib-items">' + rows + '</div></div>';
+    };
+
+    ovVideosList.innerHTML =
+      renderGroup('Overlay Videos', overlayKeys) +
+      renderGroup('Motion Videos', motionKeys);
+  }
+
+  function renderCustomStageTabs() {
+    renderDecodedVideoLibrary();
   }
 
   /* ---------- custom video stage library (IndexedDB) ---------- */
@@ -9016,16 +9211,18 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       records.forEach(rec => {
         if (!rec || !rec.id || !rec.def) return;
         const url = rec.videoBlob ? URL.createObjectURL(rec.videoBlob) : '';
-        const def = Object.assign({}, rec.def, { video: url, isCustom: true });
+        const cat = rec.def.stageCategory === 'motion' ? 'motion' : 'overlay';
+        const def = Object.assign({}, rec.def, { video: url, isCustom: true, stageCategory: cat });
         STAGES[rec.id] = {
           key: rec.id,
+          category: cat,
           def,
           isCustom: true,
           videoBlob: rec.videoBlob || null,
           empty: 'No timing beats detected. Click + Beat at playhead.'
         };
       });
-      renderCustomStageTabs();
+      renderDecodedVideoLibrary();
       if (STAGES[stageKey] && STAGES[stageKey].isCustom) {
         renderStageChrome();
       }
@@ -9052,28 +9249,72 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         toast('Could not parse companion JSON: ' + err.message);
       }
     }
+    const job = {
+      id: randId('job-'),
+      name: videoFile.name,
+      category: ovImportCat,
+      pct: 2,
+      phaseText: 'Opening video metadata…',
+      state: 'running'
+    };
+    decodeJobs.unshift(job);
+    if (decodeJobs.length > 6) decodeJobs.length = 6;
+    renderDecodeQueue();
+    setVideoLibOpen(true);
     toast('Decoding motion beats from ' + videoFile.name + '…');
     try {
-      const res = await window.SFX_VIDEO_STAGE.decodeVideoStage(videoFile, companionJson);
+      const res = await window.SFX_VIDEO_STAGE.decodeVideoStage(videoFile, companionJson, (pct, info) => {
+        job.pct = Math.max(0, Math.min(100, Number(pct) || 0));
+        if (info && info.phase === 'sampling') {
+          job.phaseText = 'Sampling frame ' + info.frame + ' / ' + info.totalFrames + '…';
+        } else if (info && info.phase === 'manifest') {
+          job.phaseText = 'Ingested JSON manifest (' + (info.eventsCount || 0) + ' beats)';
+        } else if (info && info.phase === 'done') {
+          job.phaseText = 'Decoded ' + (info.eventsCount || 0) + ' beats';
+        } else {
+          job.phaseText = 'Reading video metadata…';
+        }
+        renderDecodeQueue();
+      });
       const def = res.stageDef;
       const key = def.id;
+      let resolvedCat = ovImportCat;
+      if (resolvedCat === 'auto') {
+        const camCount = (def.events || []).filter(e => e.motionType === 'camera-push').length;
+        resolvedCat = camCount > (def.events || []).length / 2 ? 'motion' : 'overlay';
+      }
       def.isCustom = true;
+      def.stageCategory = resolvedCat;
+      def.sourceKind = res.sourceKind;
       def.fileName = videoFile.name;
       def.createdAt = new Date().toISOString();
       STAGES[key] = {
         key,
+        category: resolvedCat,
         def,
         isCustom: true,
         videoBlob: videoFile,
         empty: 'No timing beats detected. Click + Beat at playhead.'
       };
       await saveCustomVideoStage(key, def, videoFile);
+      job.pct = 100;
+      job.state = 'done';
+      job.phaseText = 'Saved to ' + (resolvedCat === 'motion' ? 'Motion' : 'Overlay') + ' (' + (def.events ? def.events.length : 0) + ' beats)';
+      renderDecodeQueue();
+      renderDecodedVideoLibrary();
+      setTimeout(() => {
+        const idx = decodeJobs.indexOf(job);
+        if (idx >= 0) { decodeJobs.splice(idx, 1); renderDecodeQueue(); }
+      }, 4500);
       showStage(key);
       const n = def.events ? def.events.length : 0;
       const kindLabel = res.sourceKind === 'manifest' ? 'JSON cue manifest' : (res.sampledFrames + ' sampled frames');
       toast('Loaded ' + def.label + ' · ' + n + ' beat' + (n === 1 ? '' : 's') + ' (' + kindLabel + ')', 3400);
     } catch (err) {
-      toast('Video decode failed: ' + (err && err.message ? err.message : 'unsupported codec'));
+      job.state = 'error';
+      job.phaseText = (err && err.message) ? err.message : 'Decode failed';
+      renderDecodeQueue();
+      toast('Video decode failed: ' + job.phaseText);
     }
   }
 
@@ -9132,13 +9373,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   function renderStageChrome() {
     const def = activeStage();
     const isCustom = !!(STAGES[stageKey] && STAGES[stageKey].isCustom);
-    const isOverlay = stageKey === 'overlay';
-    const isMotion = stageKey === 'motion';
+    const curCat = stageCategoryOf(stageKey);
+    const isOverlay = curCat === 'overlay';
+    const isMotion = curCat === 'motion';
     stageTabOverlay.classList.toggle('is-on', isOverlay);
     stageTabMotion.classList.toggle('is-on', isMotion);
     stageTabOverlay.setAttribute('aria-selected', String(isOverlay));
     stageTabMotion.setAttribute('aria-selected', String(isMotion));
-    renderCustomStageTabs();
+    renderDecodedVideoLibrary();
     if (ovAddBeatBtn) ovAddBeatBtn.classList.toggle('hidden', !isCustom);
     if (!def) {
       stageMeta.textContent = 'NOT LOADED';
@@ -9166,6 +9408,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     applyOvSidebarState();
     applyOvSfxState();
     setComboMenuOpen(false);
+    setVideoLibOpen(false);
     const tl = document.getElementById('sfxTimeline');
     if (tl && ovWork && tl.parentNode !== ovWork) {
       ovWork.appendChild(tl);
@@ -10222,6 +10465,37 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         setComboMenuOpen(!isOpen);
       });
     }
+    if (ovVideosBtn) {
+      ovVideosBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        setComboMenuOpen(false);
+        const isOpen = ovVideosMenu && !ovVideosMenu.classList.contains('hidden');
+        setVideoLibOpen(!isOpen);
+      });
+    }
+    if (ovImportCatSeg) {
+      ovImportCatSeg.addEventListener('click', e => {
+        const btn = e.target.closest('[data-import-cat]');
+        if (!btn) return;
+        ovImportCat = btn.dataset.importCat || 'auto';
+        ovImportCatSeg.querySelectorAll('[data-import-cat]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      });
+    }
+    if (ovVideosList) {
+      ovVideosList.addEventListener('click', e => {
+        const del = e.target.closest('[data-vlib-del]');
+        if (del) {
+          e.stopPropagation();
+          removeCustomVideoStage(del.dataset.vlibDel);
+          return;
+        }
+        const item = e.target.closest('[data-vlib-key]');
+        if (item) {
+          showStage(item.dataset.vlibKey);
+          setVideoLibOpen(false);
+        }
+      });
+    }
     if (ovAddVideoBtn && ovVideoInput) {
       ovAddVideoBtn.addEventListener('click', () => ovVideoInput.click());
       ovVideoInput.addEventListener('change', () => {
@@ -10229,23 +10503,21 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         ovVideoInput.value = '';
       });
     }
-    if (ovCustomStages) {
-      ovCustomStages.addEventListener('click', e => {
-        const del = e.target.closest('[data-cstage-del]');
-        if (del) { removeCustomVideoStage(del.dataset.cstageDel); return; }
-        const go = e.target.closest('[data-cstage]');
-        if (go) showStage(go.dataset.cstage);
-      });
-    }
     if (ovAddBeatBtn) ovAddBeatBtn.addEventListener('click', addCustomBeatAtPlayhead);
     document.addEventListener('click', e => {
       if (ovComboMenu && !ovComboMenu.classList.contains('hidden') && !e.target.closest('#ovComboWrap')) {
         setComboMenuOpen(false);
       }
+      if (ovVideosMenu && !ovVideosMenu.classList.contains('hidden') && !e.target.closest('#ovVideoLibWrap')) {
+        setVideoLibOpen(false);
+      }
     });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && ovComboMenu && !ovComboMenu.classList.contains('hidden')) {
         setComboMenuOpen(false);
+      }
+      if (e.key === 'Escape' && ovVideosMenu && !ovVideosMenu.classList.contains('hidden')) {
+        setVideoLibOpen(false);
       }
     });
     ovReportBtn.addEventListener('click', showReport);

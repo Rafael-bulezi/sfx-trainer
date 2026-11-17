@@ -207,6 +207,10 @@
     const durationSec = Math.max(0.2, Number((video.duration || 5).toFixed(3)));
     const stem = String(videoFile.name || 'custom-clip').replace(/\.[^.]+$/, '');
     const id = 'vid-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const report = (pct, detail) => {
+      if (typeof onProgress === 'function') onProgress(pct, detail || {});
+    };
+    report(5, { phase: 'metadata', frame: 0, totalFrames: 0, durationSec });
 
     // Capture a lightweight poster snapshot
     await seekVideoTo(video, Math.min(0.35, durationSec * 0.2));
@@ -224,6 +228,7 @@
 
     if (companionJson) {
       const stageDef = normalizeStageManifest(companionJson, { id, label: stem, width, height, durationSec, videoUrl, poster });
+      report(100, { phase: 'manifest', frame: 0, totalFrames: 0, durationSec, eventsCount: stageDef.events.length });
       return { stageDef, sampledFrames: 0, sourceKind: 'manifest' };
     }
 
@@ -244,7 +249,8 @@
     for (let i = 0; i < maxSamples; i++) {
       const t = i * stepSec;
       await seekVideoTo(video, t);
-      if (typeof onProgress === 'function') onProgress(Math.round(((i + 1) / maxSamples) * 100));
+      const pct = Math.min(95, Math.max(6, Math.round(((i + 1) / maxSamples) * 95)));
+      report(pct, { phase: 'sampling', frame: i + 1, totalFrames: maxSamples, durationSec });
       ctx.drawImage(video, 0, 0, sampleW, sampleH);
       const img = ctx.getImageData(0, 0, sampleW, sampleH).data;
       const luma = new Float32Array(totalPixels);
@@ -281,6 +287,7 @@
     }
 
     const events = detectEventsFromFrameStats(frameStats, durationSec, width, height);
+    report(100, { phase: 'done', frame: maxSamples, totalFrames: maxSamples, durationSec, eventsCount: events.length });
     const stageDef = {
       id,
       label: stem,
