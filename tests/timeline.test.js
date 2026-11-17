@@ -249,7 +249,39 @@ test('video-stage decoder extracts spike timing/zone and normalizes companion ma
   assert.ok(events.length >= 2, 'detects major spikes');
   assert.strictEqual(events[0].t, 1.0);
   assert.deepStrictEqual(events[0].zone, [173, 307, 799, 1229]);
-  assert.strictEqual(events[1].motionType, 'camera-push');
+  assert.strictEqual(events[1].motionType, 'element-pass');
+
+  // Verify overlay.js fallback handles legacy camera-push and unknown motionTypes safely with non-empty all[]
+  const overlayMod = require(path.join(ROOT, 'overlay.js'));
+  const validIds = new Set(catalog.motionTypes.map(m => m.id));
+  events.forEach(ev => assert.ok(validIds.has(ev.motionType), `valid motionType: ${ev.motionType}`));
+  const legRes = overlayMod.candidates({
+    overlay: { id: 'legacy-test', events: [{ id: 'b1', motionType: 'camera-push' }] },
+    event: { id: 'b1', motionType: 'camera-push' },
+    catalog,
+    ratings: [],
+    limit: 5
+  });
+  assert.ok(Array.isArray(legRes.all) && legRes.all.length > 0, 'legacy camera-push resolves non-empty candidates');
+  const nullRes = overlayMod.candidates({ overlay: null, event: null, catalog });
+  assert.deepStrictEqual(nullRes.all, []);
+
+  // Verify 50s multi-scale rolling local baseline catches localized overlays even beside massive 200 MAD scene cuts
+  const longFrames = [];
+  for (let sec = 0; sec <= 49.5; sec += 0.25) {
+    let mad = 0.5, areaFrac = 0.01, bbox = [0.4, 0.4, 0.6, 0.6], localPeak = 0.6, localAreaFrac = 0.01, localBbox = [0.4, 0.4, 0.6, 0.6];
+    if (Math.abs(sec - 3.0) < 0.01) {
+      mad = 8.0; areaFrac = 0.08; localPeak = 28.0; localAreaFrac = 0.08; localBbox = [0.16, 0.7, 0.84, 0.8];
+    } else if (Math.abs(sec - 9.0) < 0.01 || Math.abs(sec - 31.0) < 0.01) {
+      mad = 210.0; areaFrac = 0.99; bbox = [0, 0, 1, 1]; localPeak = 210.0; localAreaFrac = 0.99; localBbox = [0, 0, 1, 1];
+    } else if (Math.abs(sec - 46.5) < 0.01) {
+      mad = 7.5; areaFrac = 0.09; localPeak = 26.0; localAreaFrac = 0.09; localBbox = [0.3, 0.3, 0.7, 0.5];
+    }
+    longFrames.push({ t: sec, mad, areaFrac, bbox, localPeak, localAreaFrac, localBbox });
+  }
+  const longEvs = vs.detectEventsFromFrameStats(longFrames, 49.79, 1080, 1920);
+  assert.ok(longEvs.some(e => Math.abs(e.t - 3.0) < 0.2 && e.motionType === 'type-rise'), 'catches 3s localized overlay despite 210 MAD cuts');
+  assert.ok(longEvs.some(e => Math.abs(e.t - 46.5) < 0.2 && e.zone[3] < 1400), 'catches 46.5s localized pop near end with tight zone');
 
   const manifest = vs.normalizeStageManifest({
     label: 'R6 Sample',

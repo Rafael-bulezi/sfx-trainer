@@ -39,9 +39,12 @@
     return { sound, n, mean: n ? sum / n : null, fits, notForText };
   }
 
+  const MOTION_TYPE_ALIAS = { 'camera-push': 'element-pass' };
+
   function motionTypeFor(catalog, id) {
     const list = (catalog && catalog.motionTypes) || [];
-    return list.find(t => t.id === id) || null;
+    const mapped = MOTION_TYPE_ALIAS[id] || id;
+    return list.find(t => t.id === mapped) || list.find(t => t.id === 'pop-in') || list[0] || null;
   }
 
   function windowOf(type) {
@@ -71,9 +74,9 @@
     const limit = opts && Number.isFinite(opts.limit) ? opts.limit : 6;
     const exclude = (opts && opts.exclude) || null;
     const excludedByBin = name => !!(exclude && (typeof exclude.has === 'function' ? exclude.has(name) : false));
-    if (!overlay || !event) return { motionType: null, ranked: [], eligible: 0, excluded: 0, binned: 0, pool: 0 };
+    if (!overlay || !event) return { motionType: null, ranked: [], all: [], eligible: 0, excluded: 0, binned: 0, pool: 0 };
     const type = motionTypeFor(catalog, event.motionType);
-    if (!type) return { motionType: null, ranked: [], eligible: 0, excluded: 0, binned: 0, pool: 0 };
+    if (!type) return { motionType: null, ranked: [], all: [], eligible: 0, excluded: 0, binned: 0, pool: 0 };
     const win = windowOf(type);
     const sounds = Object.entries(catalog.sounds || {});
     const rows = [];

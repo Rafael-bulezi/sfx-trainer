@@ -1420,9 +1420,15 @@
   }
 
   function updatePlayheadUI() {
+    const x = state.playheadTime * state.pixelsPerSecond;
     if (state.dom.playhead) {
-      const x = state.playheadTime * state.pixelsPerSecond;
       state.dom.playhead.style.left = x + 'px';
+    }
+    const vp = state.dom.scrollViewport;
+    if (vp && state.isPlaying && vp.clientWidth > 0) {
+      if (x > vp.scrollLeft + vp.clientWidth - 48 || x < vp.scrollLeft) {
+        vp.scrollLeft = Math.max(0, Math.round(x - 120));
+      }
     }
     updateTimeReadout();
   }
@@ -1611,6 +1617,13 @@
     if (wasPlaying) pause(opts);
     state.playheadTime = clamped;
     updatePlayheadUI();
+    const vp = state.dom.scrollViewport;
+    if (vp && vp.clientWidth > 0) {
+      const x = clamped * state.pixelsPerSecond;
+      if (x < vp.scrollLeft || x > vp.scrollLeft + vp.clientWidth - 24) {
+        vp.scrollLeft = Math.max(0, Math.round(x - vp.clientWidth * 0.35));
+      }
+    }
     if (!(opts && opts.fromVideo) && typeof state.onSeekVideo === 'function') {
       state.onSeekVideo(clamped);
     }
@@ -2340,6 +2353,7 @@
       state.clipsBySlot[state.activeSlot] = state.clips;
     }
     const stageKey = opts.stageKey || 'overlay';
+    const prevStageKey = state.stageKey;
     const variantId = opts.variantId || 'default';
     const newSlot = stageKey + ':' + variantId;
 
@@ -2348,6 +2362,15 @@
     state.stageFps = Number.isFinite(Number(opts.fps)) && Number(opts.fps) > 0 ? Math.round(Number(opts.fps)) : DEFAULT_FPS;
     state.stageEvents = Array.isArray(opts.events) ? opts.events.slice() : [];
     state.activeSlot = newSlot;
+
+    if (prevStageKey !== stageKey && state.stageDuration > 12) {
+      const vp = state.dom.scrollViewport;
+      const vpW = (vp && vp.clientWidth > 120) ? vp.clientWidth : 720;
+      const fitPps = Math.max(20, Math.min(100, Math.round(vpW / Math.min(state.stageDuration, 20))));
+      state.pixelsPerSecond = fitPps;
+      if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(ppsToSlider(fitPps));
+      if (vp) vp.scrollLeft = 0;
+    }
 
     const existingList = Array.isArray(state.clipsBySlot[newSlot]) ? state.clipsBySlot[newSlot] : [];
     const picks = opts.picks || {};

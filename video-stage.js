@@ -13,10 +13,39 @@
     return VIDEO_EXT.test(String(name || ''));
   }
 
-  function classifyMotion(areaFrac) {
-    if (areaFrac >= 0.50) return { motionType: 'camera-push', tag: 'Full-frame shift' };
-    if (areaFrac >= 0.14) return { motionType: 'type-rise', tag: 'Graphic entrance' };
-    return { motionType: 'pop-in', tag: 'Localized pop' };
+  function classifyMotion(areaFrac, bbox) {
+    if (areaFrac >= 0.78) return { motionType: 'impact', tag: 'Major cut / impact' };
+    if (areaFrac >= 0.52) return { motionType: 'element-pass', tag: 'Scene cut / transition' };
+    if (areaFrac >= 0.20) return { motionType: 'stack-in', tag: 'Card / graphic entrance' };
+    if (Array.isArray(bbox) && bbox.length === 4) {
+      const bw = Math.max(0.01, Number(bbox[2]) - Number(bbox[0]));
+      const bh = Math.max(0.01, Number(bbox[3]) - Number(bbox[1]));
+      if (bw / bh >= 1.75 && areaFrac >= 0.03) {
+        return { motionType: 'type-rise', tag: 'Text / lower-third' };
+      }
+    }
+    return { motionType: 'pop-in', tag: 'Overlay pop' };
+  }
+
+  function medianOf(nums) {
+    if (!nums.length) return 0;
+    const s = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  function localBaseline(arr, idx, halfWin) {
+    const start = Math.max(0, idx - halfWin);
+    const end = Math.min(arr.length - 1, idx + halfWin);
+    const win = [];
+    for (let k = start; k <= end; k++) {
+      if (k !== idx) win.push(arr[k]);
+    }
+    if (!win.length) win.push(arr[idx]);
+    const med = medianOf(win);
+    const devs = win.map(v => Math.abs(v - med));
+    const madScale = Math.max(1.0, medianOf(devs) * 1.4826);
+    return { med, scale: madScale };
   }
 
   function detectEventsFromFrameStats(frames, durationSec, width, height) {
@@ -31,37 +60,59 @@
         t: 0,
         settle: Math.min(dur, 0.35),
         label: 'Clip start',
-        motionType: 'camera-push',
+        motionType: 'element-pass',
         zone: [Math.round(W * 0.12), Math.round(H * 0.12), Math.round(W * 0.88), Math.round(H * 0.88)],
         note: 'Start of imported video clip (add beats at any frame with + Beat).'
       }];
     }
 
     const mads = list.map(f => Number(f.mad) || 0);
-    const mean = mads.reduce((a, b) => a + b, 0) / mads.length;
-    const variance = mads.reduce((a, v) => a + Math.pow(v - mean, 2), 0) / mads.length;
-    const std = Math.sqrt(variance);
-    const threshold = Math.max(3.5, mean + 1.05 * std);
-    const settleFloor = mean + 0.35 * std;
+    const hasLocal = list.some(f => Number.isFinite(Number(f.localPeak)));
+    const localPeaks = list.map(f => (f.localPeak != null ? Number(f.localPeak) || 0 : Number(f.mad) || 0));
 
     const candidates = [];
     for (let i = 0; i < list.length; i++) {
       const cur = list[i];
-      const prevMad = i > 0 ? (Number(list[i - 1].mad) || 0) : 0;
-      const nextMad = i + 1 < list.length ? (Number(list[i + 1].mad) || 0) : 0;
-      const curMad = Number(cur.mad) || 0;
-      if (curMad >= threshold && curMad >= prevMad && curMad >= nextMad) {
-        candidates.push({ idx: i, t: Number(cur.t) || 0, mad: curMad, areaFrac: Number(cur.areaFrac) || 0, bbox: cur.bbox });
+      const curMad = mads[i];
+      const prevMad = i > 0 ? mads[i - 1] : 0;
+      const nextMad = i + 1 < list.length ? mads[i + 1] : 0;
+      const gb = localBaseline(mads, i, 8);
+      const isGlobalPeak = curMad >= Math.max(6.0, gb.med + 2.2 * gb.scale) && curMad >= prevMad && curMad >= nextMad;
+
+      const curLP = localPeaks[i];
+      const prevLP = i > 0 ? localPeaks[i - 1] : 0;
+      const nextLP = i + 1 < list.length ? localPeaks[i + 1] : 0;
+      const lb = localBaseline(localPeaks, i, 8);
+      const areaFrac = Number(cur.areaFrac) || 0;
+      const isLocalPeak = hasLocal && areaFrac < 0.52 && curLP >= Math.max(9.0, lb.med + 2.0 * lb.scale) && curLP >= prevLP && curLP >= nextLP;
+
+      if (isGlobalPeak || isLocalPeak) {
+        const useLocal = !isGlobalPeak || (cur.localBbox && areaFrac < 0.52);
+        const effBbox = (useLocal && Array.isArray(cur.localBbox)) ? cur.localBbox : cur.bbox;
+        const effArea = (useLocal && cur.localAreaFrac != null) ? Number(cur.localAreaFrac) : areaFrac;
+        const strength = isGlobalPeak ? curMad : curLP;
+        const prom = isGlobalPeak ? (curMad - gb.med) / gb.scale : (curLP - lb.med) / lb.scale;
+        candidates.push({
+          idx: i,
+          t: Number(cur.t) || 0,
+          mad: curMad,
+          strength,
+          prom,
+          areaFrac: effArea,
+          bbox: effBbox,
+          kind: isGlobalPeak && effArea >= 0.52 ? 'cut' : 'overlay'
+        });
       }
     }
 
-    // Enforce >= 0.28s refractory spacing by keeping the stronger peak in each window
+    // Enforce >= 0.32s refractory spacing and scale cap with video length
+    const maxBeats = Math.min(60, Math.max(12, Math.round(dur * 1.1)));
     const selected = [];
-    candidates.sort((a, b) => b.mad - a.mad);
+    candidates.sort((a, b) => b.prom - a.prom || b.strength - a.strength);
     for (const cand of candidates) {
-      if (selected.some(s => Math.abs(s.t - cand.t) < 0.28)) continue;
+      if (selected.some(s => Math.abs(s.t - cand.t) < 0.32)) continue;
       selected.push(cand);
-      if (selected.length >= 16) break;
+      if (selected.length >= maxBeats) break;
     }
     selected.sort((a, b) => a.t - b.t);
 
@@ -71,7 +122,7 @@
         t: 0,
         settle: Math.min(dur, 0.35),
         label: 'Clip start',
-        motionType: 'camera-push',
+        motionType: 'pop-in',
         zone: [Math.round(W * 0.12), Math.round(H * 0.12), Math.round(W * 0.88), Math.round(H * 0.88)],
         note: 'Measured low pixel delta across frames; add custom beats with + Beat.'
       }];
@@ -79,9 +130,11 @@
 
     return selected.map((pk, idx) => {
       const snappedT = Math.max(0, Math.min(dur, Math.round(pk.t * 30) / 30));
+      const baseAt = localBaseline(mads, pk.idx, 8);
+      const settleFloor = Math.max(2.5, baseAt.med + 0.5 * baseAt.scale);
       let settleT = Math.min(dur, snappedT + 0.35);
       for (let j = pk.idx + 1; j < list.length; j++) {
-        if ((Number(list[j].t) || 0) - snappedT >= 0.12 && (Number(list[j].mad) || 0) <= settleFloor) {
+        if ((Number(list[j].t) || 0) - snappedT >= 0.12 && mads[j] <= settleFloor) {
           settleT = Math.min(dur, Math.round((Number(list[j].t) || settleT) * 30) / 30);
           break;
         }
@@ -94,7 +147,7 @@
       const nx1 = Math.max(nx0 + 0.08, Math.min(0.98, Number(b[2]) + pad));
       const ny1 = Math.max(ny0 + 0.08, Math.min(0.98, Number(b[3]) + pad));
 
-      const cls = classifyMotion(pk.areaFrac);
+      const cls = classifyMotion(pk.areaFrac, [nx0, ny0, nx1, ny1]);
       return {
         id: 'beat-' + (idx + 1),
         t: Number(snappedT.toFixed(3)),
@@ -102,8 +155,8 @@
         label: cls.tag + ' #' + (idx + 1),
         motionType: cls.motionType,
         zone: [Math.round(nx0 * W), Math.round(ny0 * H), Math.round(nx1 * W), Math.round(ny1 * H)],
-        measuredDelta: Number(pk.mad.toFixed(2)),
-        note: 'Decoded from video frame delta (' + pk.mad.toFixed(1) + ' MAD, ' + Math.round(pk.areaFrac * 100) + '% area).'
+        measuredDelta: Number(pk.strength.toFixed(2)),
+        note: 'Decoded ' + (pk.kind === 'cut' ? 'scene change' : 'localized element') + ' (' + pk.strength.toFixed(1) + ' MAD, ' + Math.round(pk.areaFrac * 100) + '% area).'
       };
     });
   }
@@ -128,7 +181,7 @@
             t: Number(at),
             settle: Number((c.end_s != null ? c.end_s : at + 0.25).toFixed(3)),
             label: c.anchor || c.label || c.material || ('Cue #' + (idx + 1)),
-            motionType: c.role === 'whoosh' || c.role === 'riser' ? 'camera-push' : (c.role === 'hit' ? 'stack-in' : (c.motionType || 'pop-in')),
+            motionType: c.role === 'whoosh' || c.role === 'riser' ? 'element-pass' : (c.role === 'hit' ? 'stack-in' : (c.motionType === 'camera-push' ? 'element-pass' : (c.motionType || 'pop-in'))),
             zone: Array.isArray(c.zone) && c.zone.length === 4 ? c.zone : [Math.round(W * 0.15), Math.round(H * 0.25), Math.round(W * 0.85), Math.round(H * 0.75)],
             note: c.note || ((c.material ? c.material + ' ' : '') + (c.gain_db != null ? '(' + c.gain_db + ' dB)' : ''))
           };
@@ -139,7 +192,7 @@
         t: Number(ev.t) || 0,
         settle: typeof ev.settle === 'number' ? ev.settle : Number(((Number(ev.t) || 0) + 0.25).toFixed(3)),
         label: ev.label || ('Element #' + (idx + 1)),
-        motionType: ev.motionType || 'pop-in',
+        motionType: ev.motionType === 'camera-push' ? 'element-pass' : (ev.motionType || 'pop-in'),
         zone: Array.isArray(ev.zone) && ev.zone.length === 4 ? ev.zone : [Math.round(W * 0.15), Math.round(H * 0.25), Math.round(W * 0.85), Math.round(H * 0.75)],
         note: ev.note || ''
       }));
@@ -171,7 +224,7 @@
         resolve();
       };
       video.addEventListener('seeked', finish);
-      setTimeout(finish, 400);
+      setTimeout(finish, 220);
       video.currentTime = Math.max(0, Math.min(video.duration || 0, timeSec));
     });
   }
@@ -232,17 +285,21 @@
       return { stageDef, sampledFrames: 0, sourceKind: 'manifest' };
     }
 
-    // Measure actual frame-to-frame luma deltas at low resolution (72px wide, ~10fps)
-    const sampleW = 72;
-    const sampleH = Math.max(24, Math.min(144, Math.round(sampleW * (height / width))));
+    // Measure multi-scale frame-to-frame luma deltas (96px wide, 6x10 spatial grid, ~8fps)
+    const sampleW = 96;
+    const sampleH = Math.max(32, Math.min(192, Math.round(sampleW * (height / width))));
     const canvas = document.createElement('canvas');
     canvas.width = sampleW;
     canvas.height = sampleH;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    const maxSamples = Math.min(150, Math.max(12, Math.round(durationSec * 10)));
+    const maxSamples = Math.min(400, Math.max(20, Math.round(durationSec * 8)));
     const stepSec = durationSec / maxSamples;
+    const gridCols = 6;
+    const gridRows = 10;
+    const numCells = gridCols * gridRows;
     let prevLuma = null;
+    let prevCellMads = new Float32Array(numCells);
     const frameStats = [];
     const totalPixels = sampleW * sampleH;
 
@@ -262,11 +319,18 @@
         let sumDiff = 0;
         let changed = 0;
         let minX = sampleW, minY = sampleH, maxX = 0, maxY = 0;
+        const cellSums = new Float32Array(numCells);
+        const cellCounts = new Uint16Array(numCells);
         for (let y = 0; y < sampleH; y++) {
+          const r = Math.min(gridRows - 1, Math.floor((y * gridRows) / sampleH));
           for (let x = 0; x < sampleW; x++) {
             const p = y * sampleW + x;
             const d = Math.abs(luma[p] - prevLuma[p]);
             sumDiff += d;
+            const c = Math.min(gridCols - 1, Math.floor((x * gridCols) / sampleW));
+            const ci = r * gridCols + c;
+            cellSums[ci] += d;
+            cellCounts[ci]++;
             if (d > 20) {
               changed++;
               if (x < minX) minX = x;
@@ -281,7 +345,34 @@
         const bbox = changed > 4
           ? [minX / sampleW, minY / sampleH, (maxX + 1) / sampleW, (maxY + 1) / sampleH]
           : [0.15, 0.25, 0.85, 0.75];
-        frameStats.push({ t, mad, areaFrac, bbox });
+
+        const cellMads = new Float32Array(numCells);
+        const topVals = [];
+        let cMin = gridCols, rMin = gridRows, cMax = -1, rMax = -1, activeCells = 0;
+        for (let r = 0; r < gridRows; r++) {
+          for (let c = 0; c < gridCols; c++) {
+            const ci = r * gridCols + c;
+            const cm = cellCounts[ci] ? (cellSums[ci] / cellCounts[ci]) : 0;
+            cellMads[ci] = cm;
+            topVals.push(cm);
+            if (cm > 12 && cm > prevCellMads[ci] * 1.45) {
+              activeCells++;
+              if (c < cMin) cMin = c;
+              if (r < rMin) rMin = r;
+              if (c > cMax) cMax = c;
+              if (r > rMax) rMax = r;
+            }
+          }
+        }
+        topVals.sort((a, b) => b - a);
+        const localPeak = ((topVals[0] || 0) + (topVals[1] || 0) + (topVals[2] || 0)) / 3;
+        const localAreaFrac = activeCells > 0 ? activeCells / numCells : areaFrac;
+        const localBbox = activeCells > 0
+          ? [cMin / gridCols, rMin / gridRows, (cMax + 1) / gridCols, (rMax + 1) / gridRows]
+          : bbox;
+
+        prevCellMads = cellMads;
+        frameStats.push({ t, mad, areaFrac, bbox, localPeak, localAreaFrac, localBbox });
       }
       prevLuma = luma;
     }

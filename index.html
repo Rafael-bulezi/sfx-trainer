@@ -2338,6 +2338,50 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   background:#0B0B0B;box-shadow:0 5px 0 var(--line);
 }
 .ov-video{display:block;width:100%;height:100%;object-fit:cover;background:#0B0B0B;}
+.ov-vid-sound{
+  position:absolute;left:10px;bottom:12px;z-index:30;display:inline-flex;align-items:center;
+  height:32px;padding:3px;border-radius:999px;background:rgba(12,18,14,0.78);
+  border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(6px);
+  box-shadow:0 4px 14px rgba(0,0,0,0.42);color:#fff;transition:background 140ms ease,border-color 140ms ease;
+}
+.ov-vid-sound:hover,.ov-vid-sound:focus-within{background:rgba(12,18,14,0.92);border-color:rgba(88,204,2,0.55);}
+.ov-vid-mute-btn{
+  width:24px;height:24px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;
+  background:rgba(255,255,255,0.12);color:#fff;cursor:pointer;flex:none;transition:background 120ms ease,color 120ms ease;
+}
+.ov-vid-mute-btn:hover{background:rgba(255,255,255,0.22);}
+.ov-vid-mute-btn[aria-pressed="true"]{background:var(--green);color:var(--green-ink);}
+.ov-vid-mute-btn .ic-unmuted{display:none;}
+.ov-vid-mute-btn[aria-pressed="true"] .ic-muted{display:none;}
+.ov-vid-mute-btn[aria-pressed="true"] .ic-unmuted{display:block;}
+.ov-vid-vol-pop{
+  display:flex;align-items:center;gap:6px;width:0;opacity:0;overflow:hidden;
+  transition:width 160ms ease,opacity 140ms ease,padding 160ms ease;padding:0;
+}
+.ov-vid-sound:hover .ov-vid-vol-pop,.ov-vid-sound:focus-within .ov-vid-vol-pop{
+  width:112px;opacity:1;padding:0 6px 0 7px;
+}
+.ov-vid-vol-slider{width:70px;height:4px;accent-color:var(--green);cursor:pointer;margin:0;}
+.ov-vid-vol-val{font-size:9.5px;font-weight:700;color:rgba(255,255,255,0.88);min-width:26px;text-align:right;}
+.ov-info-wrap{position:relative;}
+.ov-info-btn{width:30px;padding:0;border-radius:8px;}
+.ov-info-popover{
+  position:absolute;top:calc(100% + 6px);left:0;z-index:116;width:300px;max-width:calc(100vw - 24px);
+  padding:10px 12px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--surface);
+  box-shadow:0 14px 34px rgba(0,0,0,0.3);display:flex;flex-direction:column;gap:8px;
+}
+[data-theme="dark"] .ov-info-popover{background:#122017;border-color:#294131;}
+.ov-info-popover.hidden{display:none !important;}
+.ov-info-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+.ov-info-title{font:800 11px/1.2 var(--body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#ovInfoPopover #stageMeta{font:700 10px/1.4 var(--mono);color:var(--muted);}
+.ov-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.ov-info-stat{
+  display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:7px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.ov-info-stat b{font:800 8.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
+.ov-info-stat span{font:700 11px/1.2 var(--mono);color:var(--ink);}
 .ov-mark{
   position:absolute;border:2px solid #ffd75e;border-radius:7px;
   box-shadow:0 0 0 1.5px rgba(20,18,24,.75),0 0 16px rgba(255,215,94,.5);
@@ -4390,7 +4434,19 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         </div>
       </div>
       <button id="ovAddBeatBtn" class="ov-beat-btn hidden" type="button" title="Add a timing element at the current playhead">+ Beat</button>
-      <span class="sub" id="stageMeta"></span>
+      <div class="ov-info-wrap" id="ovInfoWrap">
+        <button id="ovInfoBtn" class="ov-nav-icon-btn ov-info-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ovInfoPopover" aria-label="Stage and video info" title="Video &amp; timeline info">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+        <div id="ovInfoPopover" class="ov-info-popover hidden" role="dialog" aria-label="Stage details">
+          <div class="ov-info-head">
+            <span id="ovInfoTitle" class="ov-info-title">Stage Info</span>
+            <button id="ovRedecodeBtn" class="ov-mini hidden" type="button" title="Re-run multi-scale motion &amp; overlay decoder on this video">Re-decode</button>
+          </div>
+          <span class="sub" id="stageMeta"></span>
+          <div id="ovInfoGrid" class="ov-info-grid"></div>
+        </div>
+      </div>
     </div>
     <div class="ov-top-right">
       <div class="ov-combo-wrap" id="ovComboWrap">
@@ -4445,6 +4501,16 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
             <div class="ov-mark" id="ovMark" aria-hidden="true"></div>
             <div class="ov-hits" id="ovHits"></div>
             <div class="ov-cues" id="ovCues"></div>
+            <div class="ov-vid-sound" id="ovVideoSoundWrap">
+              <button id="ovVideoMuteBtn" class="ov-vid-mute-btn" type="button" aria-pressed="false" aria-label="Unmute video audio" title="Mute / unmute video audio (V)">
+                <svg class="ic-muted" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                <svg class="ic-unmuted" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+              <div class="ov-vid-vol-pop">
+                <input id="ovVideoVolSlider" class="ov-vid-vol-slider" type="range" min="0" max="100" step="1" value="80" aria-label="Video sound volume">
+                <span id="ovVideoVolVal" class="ov-vid-vol-val mono">80%</span>
+              </div>
+            </div>
           </div>
           <div class="ov-scrub" aria-hidden="true">
             <input id="ovScrub" type="range" min="0" max="7000" step="1" value="0" aria-label="Timeline">
@@ -4579,8 +4645,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="video-stage.js?v=20261117l"></script>
-<script src="timeline.js?v=20261117l"></script>
+<script src="video-stage.js?v=20261117m"></script>
+<script src="timeline.js?v=20261117m"></script>
 
 <script>
 (() => {
@@ -4944,6 +5010,16 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   const stageTabOverlay = $('#stageTabOverlay');
   const stageTabMotion  = $('#stageTabMotion');
   const stageMeta       = $('#stageMeta');
+  const ovInfoWrap      = $('#ovInfoWrap');
+  const ovInfoBtn       = $('#ovInfoBtn');
+  const ovInfoPopover   = $('#ovInfoPopover');
+  const ovInfoTitle     = $('#ovInfoTitle');
+  const ovRedecodeBtn   = $('#ovRedecodeBtn');
+  const ovInfoGrid      = $('#ovInfoGrid');
+  const ovVideoSoundWrap = $('#ovVideoSoundWrap');
+  const ovVideoMuteBtn  = $('#ovVideoMuteBtn');
+  const ovVideoVolSlider = $('#ovVideoVolSlider');
+  const ovVideoVolVal   = $('#ovVideoVolVal');
   const overlayFromReportBtn = $('#overlayFromReportBtn');
   const overlayReport   = $('#overlayReport');
   const overlayReportCount = $('#overlayReportCount');
@@ -7886,6 +7962,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     { id: 'nextEl', label: 'Next element', def: 'ArrowDown' },
     { id: 'undo', label: 'Undo edit', def: 'Ctrl+z' },
     { id: 'redo', label: 'Redo edit', def: 'Ctrl+Shift+z' },
+    { id: 'toggleVideoAudio', label: 'Mute / unmute video audio', def: 'v' },
     { id: 'openSettings', label: 'Open / close Settings', def: '?' }
   ];
 
@@ -8072,12 +8149,70 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         return !!(tl && tl.undo && (tl.undo(), true));
       case 'redo':
         return !!(tl && tl.redo && (tl.redo(), true));
+      case 'toggleVideoAudio':
+        toggleOvVideoMute();
+        return true;
       case 'openSettings':
         if (ovSettingsDialog && !ovSettingsDialog.classList.contains('hidden')) closeOvSettings();
         else openOvSettings();
         return true;
     }
     return false;
+  }
+
+  const OV_VID_MUTED_KEY = 'sfx-trainer-ov-vid-muted';
+  const OV_VID_VOL_KEY = 'sfx-trainer-ov-vid-vol';
+  let ovVideoMuted = (() => {
+    try { return localStorage.getItem(OV_VID_MUTED_KEY) !== '0'; } catch (_) { return true; }
+  })();
+  let ovVideoVolume = (() => {
+    try {
+      const v = Number(localStorage.getItem(OV_VID_VOL_KEY));
+      return Number.isFinite(v) && v >= 0 && v <= 1 ? v : 0.8;
+    } catch (_) { return 0.8; }
+  })();
+
+  function applyOvVideoAudio() {
+    const effectiveMuted = ovVideoMuted || ovVideoVolume <= 0.001;
+    if (ovVideo) {
+      ovVideo.volume = Math.max(0, Math.min(1, ovVideoVolume));
+      ovVideo.muted = effectiveMuted;
+    }
+    const pct = Math.round(ovVideoVolume * 100);
+    if (ovVideoMuteBtn) {
+      ovVideoMuteBtn.setAttribute('aria-pressed', String(!effectiveMuted));
+      ovVideoMuteBtn.setAttribute('aria-label', effectiveMuted ? 'Unmute video audio' : 'Mute video audio');
+    }
+    if (ovVideoVolSlider) ovVideoVolSlider.value = String(pct);
+    if (ovVideoVolVal) ovVideoVolVal.textContent = pct + '%';
+  }
+
+  function toggleOvVideoMute() {
+    if (ovVideoMuted && ovVideoVolume <= 0.01) ovVideoVolume = 0.8;
+    ovVideoMuted = !ovVideoMuted;
+    applyOvVideoAudio();
+    try {
+      localStorage.setItem(OV_VID_MUTED_KEY, ovVideoMuted ? '1' : '0');
+      localStorage.setItem(OV_VID_VOL_KEY, String(ovVideoVolume));
+    } catch (_) {}
+  }
+
+  function setOvVideoVolume(pct) {
+    const vol = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+    ovVideoVolume = vol;
+    ovVideoMuted = vol <= 0.001;
+    applyOvVideoAudio();
+    try {
+      localStorage.setItem(OV_VID_MUTED_KEY, ovVideoMuted ? '1' : '0');
+      localStorage.setItem(OV_VID_VOL_KEY, String(ovVideoVolume));
+    } catch (_) {}
+  }
+
+  function setInfoOpen(open) {
+    if (!ovInfoPopover || !ovInfoBtn) return;
+    const on = !!open;
+    ovInfoPopover.classList.toggle('hidden', !on);
+    ovInfoBtn.setAttribute('aria-expanded', String(on));
   }
 
   function handleOverlayStageKeyDown(e) {
@@ -8406,7 +8541,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     const d = ovDuration();
     if (!ovReady() || !d) { ovHoldPending = true; return; }
     ovPause();
-    const holdT = Math.max(0, d - 0.04);
+    const isCustom = !!(STAGES[stageKey] && STAGES[stageKey].isCustom);
+    const holdT = isCustom ? 0 : Math.max(0, d - 0.04);
     ovVideo.currentTime = holdT;
     ovSyncTime(holdT);
     if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) {
@@ -8470,9 +8606,45 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     renderOvCues();
   }
 
+  function ensureBeatAtTime(timeSec) {
+    const def = activeStage();
+    if (!def) return null;
+    if (!Array.isArray(def.events)) def.events = [];
+    const t = Number(Math.max(0, Math.min(def.durationSec || 7, timeSec || 0)).toFixed(2));
+    const n = def.events.length + 1;
+    const w = def.width || 1080;
+    const h = def.height || 1920;
+    const ev = {
+      id: 'beat-' + randId(''),
+      t,
+      settle: Number(Math.min(def.durationSec || t + 0.18, t + 0.18).toFixed(2)),
+      label: 'Beat ' + n + ' (' + t.toFixed(2) + 's)',
+      motionType: 'pop-in',
+      zone: [Math.round(w * 0.2), Math.round(h * 0.25), Math.round(w * 0.8), Math.round(h * 0.75)],
+      note: 'Added beat at ' + t.toFixed(2) + 's.'
+    };
+    def.events.push(ev);
+    def.events.sort((a, b) => a.t - b.t);
+    ovEventId = ev.id;
+    if (STAGES[stageKey] && STAGES[stageKey].isCustom) {
+      saveCustomVideoStage(stageKey, def);
+    }
+    return ev;
+  }
+
   function assignOverlaySound(eventId, sound) {
-    if (!eventId || !sound) return;
-    stageStore(stageKey).picks[eventId] = sound;
+    if (!sound) return;
+    const def = activeStage();
+    let targetId = eventId;
+    if (!targetId || targetId === '__playhead__' || !def || !(def.events || []).some(e => e.id === targetId)) {
+      const curT = (ovVideo && Number.isFinite(ovVideo.currentTime)) ? ovVideo.currentTime : 0;
+      const created = ensureBeatAtTime(curT);
+      if (!created) return;
+      targetId = created.id;
+      renderOvRail();
+      renderOvHits();
+    }
+    stageStore(stageKey).picks[targetId] = sound;
     persist();
     renderOvCues();
     renderOvTiles();
@@ -8714,17 +8886,22 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       return;
     }
     const evs = stageEvents(def);
-    const ev = def.events.find(e => e.id === ovEventId) || evs[0];
-    if (!ev) return;
-    ovEventId = ev.id;
+    const ev = def.events.find(e => e.id === ovEventId) || evs[0] || {
+      id: '__playhead__',
+      t: (ovVideo && Number.isFinite(ovVideo.currentTime)) ? ovVideo.currentTime : 0,
+      motionType: 'pop-in',
+      label: 'Current frame'
+    };
+    if (ev.id !== '__playhead__') ovEventId = ev.id;
     const binned = binSet(stageBinKey(stageKey));
     const res = OV.candidates({ overlay: def, event: ev, catalog: CATALOG, ratings: state.ratings, limit: SOUNDS.length, exclude: binned });
-    const eligible = new Map(res.all.map((r, i) => [r.sound, i]));
+    const allCand = Array.isArray(res.all) ? res.all : [];
+    const eligible = new Map(allCand.map((r, i) => [r.sound, i]));
     buildKindOptions();
     let rows;
     if (ovKindFilter === 'element') {
-      rows = res.all.slice(0, 14);
-      ovTileCount.textContent = res.eligible + ' FIT';
+      rows = allCand.slice(0, 14);
+      ovTileCount.textContent = (res.eligible || 0) + ' FIT';
     } else {
       const wanted = ovKindFilter;
       rows = Object.entries(CATALOG.sounds || {})
@@ -9208,10 +9385,17 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         req.onerror = () => { db.close(); reject(tx.error); };
       });
       if (!Array.isArray(records) || !records.length) return;
+      const upgradeQueue = [];
       records.forEach(rec => {
         if (!rec || !rec.id || !rec.def) return;
         const url = rec.videoBlob ? URL.createObjectURL(rec.videoBlob) : '';
         const cat = rec.def.stageCategory === 'motion' ? 'motion' : 'overlay';
+        const hadLegacyCam = Array.isArray(rec.def.events) && rec.def.events.some(ev => ev && ev.motionType === 'camera-push');
+        if (Array.isArray(rec.def.events)) {
+          rec.def.events.forEach(ev => {
+            if (ev && ev.motionType === 'camera-push') ev.motionType = 'element-pass';
+          });
+        }
         const def = Object.assign({}, rec.def, { video: url, isCustom: true, stageCategory: cat });
         STAGES[rec.id] = {
           key: rec.id,
@@ -9221,12 +9405,97 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           videoBlob: rec.videoBlob || null,
           empty: 'No timing beats detected. Click + Beat at playhead.'
         };
+        if (rec.videoBlob && !rec.def.decoderVersion && (hadLegacyCam || (Number(rec.def.durationSec) || 0) > 15)) {
+          upgradeQueue.push(rec.id);
+        }
       });
       renderDecodedVideoLibrary();
       if (STAGES[stageKey] && STAGES[stageKey].isCustom) {
         renderStageChrome();
       }
+      for (const upKey of upgradeQueue) {
+        await redecodeCustomStage(upKey, { silent: true });
+      }
     } catch (_) {}
+  }
+
+  async function redecodeCustomStage(key, opts) {
+    const entry = STAGES[key];
+    if (!entry || !entry.isCustom || !entry.videoBlob || !window.SFX_VIDEO_STAGE || !window.SFX_VIDEO_STAGE.decodeVideoStage) {
+      if (!(opts && opts.silent)) toast('Original video blob unavailable for re-decode.');
+      return;
+    }
+    const oldDef = entry.def || {};
+    const job = {
+      id: randId('job-'),
+      name: oldDef.fileName || oldDef.label || key,
+      category: entry.category || 'overlay',
+      pct: 2,
+      phaseText: 'Upgrading to multi-scale 6×10 decoder…',
+      state: 'running'
+    };
+    decodeJobs.unshift(job);
+    if (decodeJobs.length > 6) decodeJobs.length = 6;
+    renderDecodeQueue();
+    if (!(opts && opts.silent)) toast('Re-decoding ' + job.name + ' across full duration…');
+    try {
+      const res = await window.SFX_VIDEO_STAGE.decodeVideoStage(entry.videoBlob, null, (pct, info) => {
+        job.pct = Math.max(0, Math.min(100, Number(pct) || 0));
+        if (info && info.phase === 'sampling') {
+          job.phaseText = 'Multi-scale scan ' + info.frame + ' / ' + info.totalFrames + '…';
+        } else if (info && info.phase === 'done') {
+          job.phaseText = 'Decoded ' + (info.eventsCount || 0) + ' beats across clip';
+        }
+        renderDecodeQueue();
+      });
+      const freshDef = res.stageDef;
+      if (freshDef.video && String(freshDef.video).startsWith('blob:')) {
+        try { URL.revokeObjectURL(freshDef.video); } catch (_) {}
+      }
+      const picks = (state[key] && state[key].picks) || {};
+      const keptSounded = (oldDef.events || []).filter(ev => ev && picks[ev.id]);
+      const merged = (freshDef.events || []).slice();
+      keptSounded.forEach(ev => {
+        if (!merged.some(m => m.id === ev.id)) merged.push(ev);
+      });
+      merged.sort((a, b) => a.t - b.t);
+      const updatedDef = Object.assign({}, oldDef, {
+        width: freshDef.width || oldDef.width,
+        height: freshDef.height || oldDef.height,
+        durationSec: freshDef.durationSec || oldDef.durationSec,
+        poster: freshDef.poster || oldDef.poster || '',
+        source: freshDef.source,
+        sourceKind: res.sourceKind,
+        decoderVersion: 2,
+        events: merged
+      });
+      entry.def = updatedDef;
+      await saveCustomVideoStage(key, updatedDef, entry.videoBlob);
+      job.pct = 100;
+      job.state = 'done';
+      job.phaseText = 'Upgraded · ' + merged.length + ' beats found';
+      renderDecodeQueue();
+      renderDecodedVideoLibrary();
+      setTimeout(() => {
+        const idx = decodeJobs.indexOf(job);
+        if (idx >= 0) { decodeJobs.splice(idx, 1); renderDecodeQueue(); }
+      }, 4000);
+      if (stageKey === key) {
+        ovEventId = merged[0] ? merged[0].id : null;
+        renderStageChrome();
+        renderOvRail();
+        renderOvHits();
+        renderOvVariants();
+        renderOvTiles();
+        renderOvCues();
+        syncTimelineToCurrentStage();
+      }
+      if (!(opts && opts.silent)) toast('Decoded ' + merged.length + ' beats across ' + updatedDef.durationSec.toFixed(1) + 's');
+    } catch (err) {
+      job.state = 'error';
+      job.phaseText = (err && err.message) ? err.message : 'Re-decode failed';
+      renderDecodeQueue();
+    }
   }
 
   async function importVideoStageFiles(fileList) {
@@ -9280,12 +9549,13 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       const key = def.id;
       let resolvedCat = ovImportCat;
       if (resolvedCat === 'auto') {
-        const camCount = (def.events || []).filter(e => e.motionType === 'camera-push').length;
+        const camCount = (def.events || []).filter(e => e.motionType === 'element-pass' || e.motionType === 'impact' || e.motionType === 'camera-push').length;
         resolvedCat = camCount > (def.events || []).length / 2 ? 'motion' : 'overlay';
       }
       def.isCustom = true;
       def.stageCategory = resolvedCat;
       def.sourceKind = res.sourceKind;
+      def.decoderVersion = 2;
       def.fileName = videoFile.name;
       def.createdAt = new Date().toISOString();
       STAGES[key] = {
@@ -9382,8 +9652,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     stageTabMotion.setAttribute('aria-selected', String(isMotion));
     renderDecodedVideoLibrary();
     if (ovAddBeatBtn) ovAddBeatBtn.classList.toggle('hidden', !isCustom);
+    if (ovRedecodeBtn) ovRedecodeBtn.classList.toggle('hidden', !(isCustom && STAGES[stageKey] && STAGES[stageKey].videoBlob));
     if (!def) {
       stageMeta.textContent = 'NOT LOADED';
+      if (ovInfoTitle) ovInfoTitle.textContent = 'Stage Info';
+      if (ovInfoGrid) ovInfoGrid.innerHTML = '';
       return;
     }
     const evs = stageEvents(def);
@@ -9394,6 +9667,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     stageMeta.textContent = def.width + ' × ' + def.height + ' · ' + def.durationSec.toFixed(2) + 's · ' +
       evs.length + ' ELEMENTS · ' + sounded + '/' + evs.length + ' SOUNDED · ' + tlClips + ' CLIPS' +
       (binned ? ' · ' + binned + ' BINNED' : '');
+    if (ovInfoTitle) ovInfoTitle.textContent = def.label || 'Stage Info';
+    if (ovInfoGrid) {
+      ovInfoGrid.innerHTML =
+        '<div class="ov-info-stat"><b>Resolution</b><span>' + def.width + ' × ' + def.height + '</span></div>' +
+        '<div class="ov-info-stat"><b>Duration</b><span>' + def.durationSec.toFixed(2) + 's (' + (def.fps || 30) + 'fps)</span></div>' +
+        '<div class="ov-info-stat"><b>Elements</b><span>' + sounded + ' / ' + evs.length + ' sounded</span></div>' +
+        '<div class="ov-info-stat"><b>Timeline</b><span>' + tlClips + ' clip' + (tlClips === 1 ? '' : 's') + (binned ? ' · ' + binned + ' binned' : '') + '</span></div>';
+    }
     ovFrame.style.setProperty('--ov-ar', (def.width / def.height).toFixed(4));
     ovFrame.style.setProperty('--ov-ratio', def.width + ' / ' + def.height);
     ovScrub.max = String(Math.round(def.durationSec * 1000));
@@ -9409,6 +9690,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     applyOvSfxState();
     setComboMenuOpen(false);
     setVideoLibOpen(false);
+    setInfoOpen(false);
+    applyOvVideoAudio();
     const tl = document.getElementById('sfxTimeline');
     if (tl && ovWork && tl.parentNode !== ovWork) {
       ovWork.appendChild(tl);
@@ -10504,12 +10787,27 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       });
     }
     if (ovAddBeatBtn) ovAddBeatBtn.addEventListener('click', addCustomBeatAtPlayhead);
+    if (ovInfoBtn) {
+      ovInfoBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        setComboMenuOpen(false);
+        setVideoLibOpen(false);
+        const isOpen = ovInfoPopover && !ovInfoPopover.classList.contains('hidden');
+        setInfoOpen(!isOpen);
+      });
+    }
+    if (ovRedecodeBtn) ovRedecodeBtn.addEventListener('click', () => { setInfoOpen(false); setVideoLibOpen(true); redecodeCustomStage(stageKey); });
+    if (ovVideoMuteBtn) ovVideoMuteBtn.addEventListener('click', e => { e.stopPropagation(); toggleOvVideoMute(); });
+    if (ovVideoVolSlider) ovVideoVolSlider.addEventListener('input', () => setOvVideoVolume(ovVideoVolSlider.value));
     document.addEventListener('click', e => {
       if (ovComboMenu && !ovComboMenu.classList.contains('hidden') && !e.target.closest('#ovComboWrap')) {
         setComboMenuOpen(false);
       }
       if (ovVideosMenu && !ovVideosMenu.classList.contains('hidden') && !e.target.closest('#ovVideoLibWrap')) {
         setVideoLibOpen(false);
+      }
+      if (ovInfoPopover && !ovInfoPopover.classList.contains('hidden') && !e.target.closest('#ovInfoWrap')) {
+        setInfoOpen(false);
       }
     });
     document.addEventListener('keydown', e => {
@@ -10518,6 +10816,9 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       }
       if (e.key === 'Escape' && ovVideosMenu && !ovVideosMenu.classList.contains('hidden')) {
         setVideoLibOpen(false);
+      }
+      if (e.key === 'Escape' && ovInfoPopover && !ovInfoPopover.classList.contains('hidden')) {
+        setInfoOpen(false);
       }
     });
     ovReportBtn.addEventListener('click', showReport);
@@ -10595,7 +10896,12 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       ovEndDrag();
       if (!drop.active) { assignOverlaySound(ovEventId, drop.sound); return; }
       if (overTimeline) {
-        const res = window.SFX_TIMELINE.dropTileAtPoint(drop.sound, e.clientX, e.clientY, ovEventId);
+        let dropTargetEv = ovEventId;
+        if (!dropTargetEv || dropTargetEv === '__playhead__') {
+          const created = ensureBeatAtTime((ovVideo && Number.isFinite(ovVideo.currentTime)) ? ovVideo.currentTime : 0);
+          if (created) dropTargetEv = created.id;
+        }
+        const res = window.SFX_TIMELINE.dropTileAtPoint(drop.sound, e.clientX, e.clientY, dropTargetEv);
         if (res) {
           if (res.eventId) {
             stageStore(stageKey).picks[res.eventId] = drop.sound;
@@ -10604,8 +10910,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           }
           persist();
           renderOvRail();
+          renderOvHits();
           renderOvCues();
           renderOvTiles();
+          renderStageChrome();
           renderStageReports();
           previewSound(drop.sound);
           toast('Placed ' + shortSound(drop.sound) + ' at ' + res.startTime.toFixed(2) + 's');
@@ -10783,6 +11091,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   applyOvLayout();
   applyOvSidebarState();
   applyOvSfxState();
+  applyOvVideoAudio();
   initAudio();
   restoreSavedPack();
   restoreSavedVideoStages();
