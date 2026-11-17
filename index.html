@@ -1410,54 +1410,56 @@ kbd{
     radial-gradient(circle at 0 60%,rgba(28,176,246,.07),transparent 30%),
     var(--bg);
 }
-.report-inner{max-width:1080px;margin:0 auto;}
-.report-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.report-inner{max-width:1120px;margin:0 auto;}
+.report-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1.5px solid var(--line);}
 .report-top-end{display:flex;align-items:center;gap:8px;}
-.report-date{font-family:var(--mono);font-size:9px;letter-spacing:.03em;color:var(--muted);}
+.report-date{font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--muted);}
 #reportScreen h1{
-  margin:22px 0 0;
+  margin:14px 0 10px;
   font-family:var(--display);
   font-weight:900;
-  font-size:clamp(42px,6.6vw,78px);
-  line-height:.9;
-  letter-spacing:-.045em;
+  font-size:clamp(24px,3vw,32px);
+  line-height:1.05;
+  letter-spacing:-.03em;
 }
-.report-lede{max-width:70ch;margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.6;}
-.report-lede b{color:var(--ink-soft);font-weight:700;}
+.report-lede{display:none;}
 .stats{
-  display:grid;
-  grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:9px;
-  margin:22px 0 16px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:0 0 14px;
 }
 .stat{
+  flex:1 1 110px;
   min-width:0;
-  padding:12px 12px 11px;
-  border:2px solid var(--line);
-  border-radius:15px;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 12px;
+  border:1.5px solid var(--line);
+  border-radius:11px;
   background:var(--surface);
-  box-shadow:0 4px 0 var(--line);
 }
 .stat b{
-  display:block;
-  margin-bottom:5px;
   font-family:var(--display);
   font-weight:900;
-  font-size:clamp(21px,2.6vw,30px);
+  font-size:18px;
   line-height:1;
   letter-spacing:-.02em;
   white-space:nowrap;
 }
-.stat span{font-family:var(--mono);font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.stat span{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+.report-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px;}
+@media (max-width:860px){.report-two-col{grid-template-columns:1fr;}}
 .type-report{
-  margin:0 0 14px;
-  padding:16px 18px 18px;
-  border:2px solid var(--line);
-  border-radius:20px;
+  margin:0 0 12px;
+  padding:12px 14px;
+  border:1.5px solid var(--line);
+  border-radius:14px;
   background:var(--surface);
-  box-shadow:0 4px 0 var(--line);
 }
-.type-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+.type-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;}
 .type-card{min-width:0;padding:9px 10px;border-radius:11px;background:var(--surface-2);}
 .type-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:6px;}
 .type-card-head span{font-size:10px;font-weight:800;line-height:1.2;color:var(--ink-soft);}
@@ -2272,7 +2274,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-work.is-split .ov-sidebar{
   grid-column:2;grid-row:1;margin:6px 8px 8px 0;
 }
-.ov-work.is-split #sfxTimeline{grid-column:1 / 3;grid-row:2;min-width:0;}
+.ov-work.is-split #sfxTimeline{grid-column:1 / 3;grid-row:2;min-width:0;width:auto;margin:0 8px 8px 10px;}
+.ov-work:not(.is-split) #sfxTimeline{width:auto;margin:0 14px 8px;}
 .ov-work.is-split .ov-stage{
   grid-column:3;grid-row:1 / 3;padding:8px 14px 10px 10px;
   border-left:1px solid var(--line);min-width:0;min-height:0;
@@ -2286,7 +2289,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-work.is-split.is-sfx-collapsed #sfxTimeline{grid-row:2;align-self:end;}
 .ov-sidebar{
   display:flex;flex-direction:column;min-height:0;
-  height:271px;max-height:min(271px, calc(100% - 14px));align-self:start;overflow:hidden;
+  height:78px;max-height:78px;align-self:start;overflow:hidden;
   background:var(--surface);border:2px solid var(--line);border-radius:14px;
   box-shadow:0 3px 10px rgba(0,0,0,0.06);
 }
@@ -2301,7 +2304,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 [data-theme="dark"] .ov-sidebar-head{border-bottom-color:#1c2d21;}
 .ov-rail{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  gap:4px;min-height:0;max-height:249px;overflow-y:auto;overflow-x:hidden;padding:4px 4px;
+  gap:4px;min-height:0;max-height:56px;overflow-y:auto;overflow-x:hidden;padding:4px 4px;
 }
 .ov-num{
   position:relative;flex:none;width:26px;height:26px;border-radius:50%;padding:0;
@@ -2897,8 +2900,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   flex: none;
   width: 100%;
   background: var(--surface);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   z-index: 25;
@@ -2907,8 +2912,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 }
 [data-theme="dark"] .sfx-timeline {
   background: #111813;
-  border-top-color: #1f3326;
-  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.45);
+  border-color: #1e3124;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 .tl-resize-handle {
   height: 7px;
@@ -4201,18 +4206,45 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         <button id="reportCloseBtn" class="end-btn">Close</button>
       </div>
     </div>
-    <h1>Your pairing report.</h1>
-    <p class="report-lede">Learned from your taps. Every score keeps its text reference and audio path, so the recommendation can be traced back to the exact pairing.</p>
+    <h1>Pairing &amp; Stage Report</h1>
 
     <div id="reportStats" class="stats"></div>
 
-    <section class="taste-tags" aria-labelledby="tasteTagsLabel">
-      <div class="label-row">
-        <span id="tasteTagsLabel" class="label">Taste tags</span>
-        <span class="count mono">FROM YOUR RATINGS</span>
-      </div>
-      <div id="reportTags" class="start-status report-tags" aria-live="polite"></div>
-    </section>
+    <div class="report-two-col">
+      <section class="overlays-report" aria-labelledby="overlayReportLabel">
+        <div class="label-row">
+          <span id="overlayReportLabel" class="label">Overlay motion</span>
+          <span id="overlayReportCount" class="count mono"></span>
+        </div>
+        <div id="overlayReport" class="overlay-report"></div>
+      </section>
+
+      <section class="overlays-report" aria-labelledby="motionReportLabel">
+        <div class="label-row">
+          <span id="motionReportLabel" class="label">Full frame motion</span>
+          <span id="motionReportCount" class="count mono"></span>
+        </div>
+        <div id="motionReport" class="overlay-report"></div>
+      </section>
+    </div>
+
+    <div class="report-two-col">
+      <section class="taste-tags" aria-labelledby="tasteTagsLabel">
+        <div class="label-row">
+          <span id="tasteTagsLabel" class="label">Taste tags</span>
+          <span class="count mono">FROM YOUR RATINGS</span>
+        </div>
+        <div id="reportTags" class="start-status report-tags" aria-live="polite"></div>
+      </section>
+
+      <section class="bins-report" aria-labelledby="binReportLabel">
+        <div class="label-row">
+          <span id="binReportLabel" class="label">Binned sounds</span>
+          <span id="binReportCount" class="count mono"></span>
+        </div>
+        <div id="binReport" class="bin-report"></div>
+      </section>
+    </div>
 
     <section class="type-report" aria-labelledby="typeLabel">
       <div class="label-row">
@@ -4220,30 +4252,6 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         <span id="typeCount" class="count mono"></span>
       </div>
       <div id="typeList" class="type-list"></div>
-    </section>
-
-    <section class="overlays-report" aria-labelledby="overlayReportLabel">
-      <div class="label-row">
-        <span id="overlayReportLabel" class="label">Overlay motion</span>
-        <span id="overlayReportCount" class="count mono"></span>
-      </div>
-      <div id="overlayReport" class="overlay-report"></div>
-    </section>
-
-    <section class="overlays-report" aria-labelledby="motionReportLabel">
-      <div class="label-row">
-        <span id="motionReportLabel" class="label">Full frame motion</span>
-        <span id="motionReportCount" class="count mono"></span>
-      </div>
-      <div id="motionReport" class="overlay-report"></div>
-    </section>
-
-    <section class="bins-report" aria-labelledby="binReportLabel">
-      <div class="label-row">
-        <span id="binReportLabel" class="label">Binned sounds</span>
-        <span id="binReportCount" class="count mono"></span>
-      </div>
-      <div id="binReport" class="bin-report"></div>
     </section>
 
     <section class="verdicts">
