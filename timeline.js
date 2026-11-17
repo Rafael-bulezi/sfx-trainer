@@ -30,9 +30,9 @@
   ];
 
   const TRACK_CONFIG = [
-    { id: 0, label: '1', name: 'SFX A', colorDark: '#58CC02', colorLight: '#3E9B00', bgDark: 'rgba(30,56,38,0.7)', bgLight: 'rgba(88,204,2,0.15)', borderDark: 'rgba(88,204,2,0.85)', borderLight: '#58CC02', volume: 0.85, muted: false, visible: true },
-    { id: 1, label: '2', name: 'SFX B', colorDark: '#1CB0F6', colorLight: '#0E86BE', bgDark: 'rgba(18,51,70,0.7)', bgLight: 'rgba(28,176,246,0.15)', borderDark: 'rgba(28,176,246,0.85)', borderLight: '#0E86BE', volume: 0.80, muted: false, visible: true },
-    { id: 2, label: '3', name: 'SFX C', colorDark: '#CE82FF', colorLight: '#8A3FFC', bgDark: 'rgba(46,27,69,0.7)', bgLight: 'rgba(206,130,255,0.15)', borderDark: 'rgba(206,130,255,0.85)', borderLight: '#8A3FFC', volume: 0.75, muted: false, visible: true }
+    { id: 0, label: '1', name: 'SFX A', colorDark: '#6EEB1A', colorLight: '#368700', bgDark: 'rgba(34,76,46,0.9)', bgLight: 'rgba(88,204,2,0.18)', borderDark: '#58CC02', borderLight: '#3E9B00', volume: 0.85, muted: false, visible: true },
+    { id: 1, label: '2', name: 'SFX B', colorDark: '#38BDF8', colorLight: '#0A72A3', bgDark: 'rgba(24,58,86,0.9)', bgLight: 'rgba(28,176,246,0.18)', borderDark: '#1CB0F6', borderLight: '#0E86BE', volume: 0.80, muted: false, visible: true },
+    { id: 2, label: '3', name: 'SFX C', colorDark: '#D896FF', colorLight: '#772CE8', bgDark: 'rgba(62,36,92,0.9)', bgLight: 'rgba(206,130,255,0.18)', borderDark: '#CE82FF', borderLight: '#8A3FFC', volume: 0.75, muted: false, visible: true }
   ];
 
   // Pure WAV parser for Node / offline tests
@@ -121,11 +121,17 @@
   // State
   const state = {
     clips: [],
+    clipsBySlot: {},
+    activeSlot: null,
+    stageKey: 'overlay',
+    stageDuration: 7.0,
+    stageEvents: [],
     tracks: JSON.parse(JSON.stringify(TRACK_CONFIG)),
     playheadTime: 0.0,
-    pixelsPerSecond: 100, // 40 to 240
+    pixelsPerSecond: 100, // 15 to 240
     isCollapsed: false,
     isPlaying: false,
+    isInteracting: false,
     snapEnabled: true,
     selectedClipIndex: -1,
     history: [],
@@ -139,6 +145,11 @@
     timerId: null,
     playbackStartPerfTime: 0,
     playbackStartPlayhead: 0,
+    onSeekVideo: null,
+    onPlayVideo: null,
+    onPauseVideo: null,
+    onClipChange: null,
+    getVideoTime: null,
     dom: {}
   };
 
@@ -162,6 +173,7 @@
       name: entry.label || entry.id || soundId.replace('.wav', ''),
       path: entry.path || ('assets/sfx/' + key),
       duration: entry.duration || 1.0,
+      onsetSec: Number.isFinite(Number(entry.onsetSec)) ? Number(entry.onsetSec) : 0,
       kindLabel: entry.kindLabel || 'SFX'
     };
   }
@@ -175,6 +187,15 @@
     state.redoStack = [];
   }
 
+  function notifyClipChange(type, clip) {
+    if (state.activeSlot) {
+      state.clipsBySlot[state.activeSlot] = state.clips;
+    }
+    if (typeof state.onClipChange === 'function') {
+      state.onClipChange({ type: type || 'edit', clip: clip || null, clips: state.clips.slice() });
+    }
+  }
+
   function undo() {
     if (!state.history.length) return;
     state.redoStack.push(JSON.stringify({
@@ -186,6 +207,7 @@
     state.tracks = prev.tracks;
     persistState();
     renderAll();
+    notifyClipChange('undo', null);
   }
 
   function redo() {
@@ -199,6 +221,61 @@
     state.tracks = next.tracks;
     persistState();
     renderAll();
+    notifyClipChange('redo', null);
+  }
+
+  function hydrateClip(c) {
+    if (c.id && c.id.startsWith('custom-')) {
+      return {
+        id: c.id,
+        name: c.name || 'Custom Audio',
+        path: c.id,
+        originalDuration: typeof c.duration === 'number' ? c.duration : 1.0,
+        duration: typeof c.duration === 'number' ? c.duration : 1.0,
+        startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
+        track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+        trimStart: c.trimStart || 0,
+        trimEnd: c.trimEnd || 0,
+        muted: !!c.muted,
+        isDetailExpanded: !!c.isDetailExpanded,
+        isCustom: true,
+        eventId: c.eventId || null,
+        beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
+      };
+    }
+    const meta = resolveSoundMeta(c.id);
+    return {
+      id: meta.id,
+      name: meta.name,
+      path: meta.path,
+      originalDuration: meta.duration,
+      onsetSec: meta.onsetSec,
+      duration: typeof c.duration === 'number' ? c.duration : meta.duration,
+      startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
+      track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+      trimStart: c.trimStart || 0,
+      trimEnd: c.trimEnd || 0,
+      muted: !!c.muted,
+      isDetailExpanded: !!c.isDetailExpanded,
+      eventId: c.eventId || null,
+      beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
+    };
+  }
+
+  function serializeClip(c) {
+    return {
+      id: c.id,
+      name: c.name,
+      startTime: Math.round(c.startTime * 1000) / 1000,
+      duration: Math.round(c.duration * 1000) / 1000,
+      track: c.track || 0,
+      trimStart: Math.round((c.trimStart || 0) * 1000) / 1000,
+      trimEnd: Math.round((c.trimEnd || 0) * 1000) / 1000,
+      muted: !!c.muted,
+      isDetailExpanded: !!c.isDetailExpanded,
+      eventId: c.eventId || null,
+      beatTime: typeof c.beatTime === 'number' ? Math.round(c.beatTime * 1000) / 1000 : null
+    };
   }
 
   function loadPersistedState() {
@@ -207,45 +284,20 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const data = JSON.parse(raw);
+        if (data.clipsBySlot && typeof data.clipsBySlot === 'object' && !Array.isArray(data.clipsBySlot)) {
+          state.clipsBySlot = {};
+          for (const [k, list] of Object.entries(data.clipsBySlot)) {
+            if (Array.isArray(list)) state.clipsBySlot[k] = list.map(hydrateClip);
+          }
+        }
         if (Array.isArray(data.clips) && data.clips.length) {
-          state.clips = data.clips.map(c => {
-            if (c.id && c.id.startsWith('custom-')) {
-              return {
-                id: c.id,
-                name: c.name || 'Custom Audio',
-                path: c.id,
-                originalDuration: typeof c.duration === 'number' ? c.duration : 1.0,
-                duration: typeof c.duration === 'number' ? c.duration : 1.0,
-                startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
-                track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
-                trimStart: c.trimStart || 0,
-                trimEnd: c.trimEnd || 0,
-                muted: !!c.muted,
-                isDetailExpanded: !!c.isDetailExpanded,
-                isCustom: true
-              };
-            }
-            const meta = resolveSoundMeta(c.id);
-            return {
-              id: meta.id,
-              name: meta.name,
-              path: meta.path,
-              originalDuration: meta.duration,
-              duration: typeof c.duration === 'number' ? c.duration : meta.duration,
-              startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
-              track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
-              trimStart: c.trimStart || 0,
-              trimEnd: c.trimEnd || 0,
-              muted: !!c.muted,
-              isDetailExpanded: !!c.isDetailExpanded
-            };
-          });
+          state.clips = data.clips.map(hydrateClip);
         }
         if (Array.isArray(data.tracks) && data.tracks.length === 3) {
           state.tracks = data.tracks;
         }
         if (typeof data.pixelsPerSecond === 'number') {
-          state.pixelsPerSecond = Math.max(40, Math.min(240, data.pixelsPerSecond));
+          state.pixelsPerSecond = Math.max(15, Math.min(240, data.pixelsPerSecond));
         }
         if (typeof data.isCollapsed === 'boolean') {
           state.isCollapsed = data.isCollapsed;
@@ -258,40 +310,24 @@
       // fallback
     }
 
-    if (!state.clips.length) {
-      state.clips = STARTER_CLIPS.map(c => {
-        const meta = resolveSoundMeta(c.id);
-        return {
-          id: meta.id,
-          name: meta.name,
-          path: meta.path,
-          originalDuration: meta.duration,
-          duration: meta.duration,
-          startTime: c.startTime,
-          track: c.track || 0,
-          trimStart: 0,
-          trimEnd: 0,
-          muted: false,
-          isDetailExpanded: false
-        };
-      });
+    if (!state.clips.length && !state.activeSlot) {
+      state.clips = STARTER_CLIPS.map(c => hydrateClip(c));
     }
   }
 
   function persistState() {
     if (typeof localStorage === 'undefined') return;
     try {
+      if (state.activeSlot) {
+        state.clipsBySlot[state.activeSlot] = state.clips;
+      }
+      const serializedSlots = {};
+      for (const [k, list] of Object.entries(state.clipsBySlot || {})) {
+        if (Array.isArray(list)) serializedSlots[k] = list.map(serializeClip);
+      }
       const payload = {
-        clips: state.clips.map(c => ({
-          id: c.id,
-          startTime: Math.round(c.startTime * 1000) / 1000,
-          duration: Math.round(c.duration * 1000) / 1000,
-          track: c.track || 0,
-          trimStart: Math.round((c.trimStart || 0) * 1000) / 1000,
-          trimEnd: Math.round((c.trimEnd || 0) * 1000) / 1000,
-          muted: !!c.muted,
-          isDetailExpanded: !!c.isDetailExpanded
-        })),
+        clips: state.clips.map(serializeClip),
+        clipsBySlot: serializedSlots,
         tracks: state.tracks,
         pixelsPerSecond: state.pixelsPerSecond,
         isCollapsed: state.isCollapsed,
@@ -344,12 +380,12 @@
   }
 
   function getTotalDuration() {
-    let maxEnd = 7.0; // match 7.00s reference duration
+    let maxEnd = state.stageDuration || 7.0;
     for (const c of state.clips) {
       const end = c.startTime + c.duration;
       if (end > maxEnd) maxEnd = end;
     }
-    return Math.ceil(maxEnd * 2) / 2; // snap to nearest half second
+    return Math.ceil(maxEnd * 2) / 2;
   }
 
   function isCurrentDarkTheme() {
@@ -368,7 +404,39 @@
     return Math.max(vpWidth, contentPixels, 1200);
   }
 
-  // Draw waveform with discrete vertical amplitude bars (CapCut style)
+  // Adaptive ruler intervals matching CapCut zoomed-out 10s/20s/30s/40s steps
+  function getAdaptiveRulerSteps(pps) {
+    const safePps = Math.max(5, Number(pps) || 100);
+    const candidates = [0.5, 1, 2, 5, 10, 20, 30, 60];
+    let majorStep = 60;
+    for (const c of candidates) {
+      if (c * safePps >= 115) {
+        majorStep = c;
+        break;
+      }
+    }
+    const subdivisions = (majorStep === 10 || majorStep === 20 || majorStep === 30) ? 10 : 5;
+    return {
+      majorStep,
+      subdivisions,
+      minorStep: majorStep / subdivisions
+    };
+  }
+
+  function formatRulerLabel(sec) {
+    const s = Math.max(0, sec || 0);
+    const totalSec = Math.floor(s + 1e-6);
+    const frac = Math.max(0, s - totalSec);
+    const frames = Math.round(frac * 30);
+    if (totalSec >= 60) {
+      const m = Math.floor(totalSec / 60);
+      const rem = totalSec % 60;
+      return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+    }
+    return String(totalSec).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+  }
+
+  // Draw waveform with bold discrete vertical bars & peak onset transient indicator
   function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark) {
     if (!canvas) return;
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
@@ -386,19 +454,29 @@
     if (!peaks || !peaks.length) return;
 
     const centerY = h / 2;
-    const maxBarHeight = Math.max(2, (h / 2) - 3);
-    const barWidth = 2;
-    const barGap = 1.5;
+    const maxBarHeight = Math.max(2, (h / 2) - 2);
+    const barWidth = 2.2;
+    const barGap = 1.2;
     const step = barWidth + barGap;
     const numBars = Math.max(1, Math.floor((w - 2) / step));
+
+    let maxPeak = 0;
+    for (let i = 0; i < peaks.length; i++) {
+      if (peaks[i] > maxPeak) maxPeak = peaks[i];
+    }
 
     const trackCfg = TRACK_CONFIG[trackIndex % TRACK_CONFIG.length];
     ctx.fillStyle = isDark ? trackCfg.colorDark : trackCfg.colorLight;
 
+    let transientBar = -1;
     for (let b = 0; b < numBars; b++) {
       const x = 1 + b * step;
       const peakIdx = Math.min(peaks.length - 1, Math.floor((b / numBars) * peaks.length));
-      const amp = Math.max(0.08, Math.min(1, peaks[peakIdx]));
+      const pVal = peaks[peakIdx];
+      if (transientBar < 0 && maxPeak > 0.05 && pVal >= 0.75 * maxPeak) {
+        transientBar = b;
+      }
+      const amp = Math.max(0.08, Math.min(1, pVal));
       const barH = Math.max(2, amp * maxBarHeight);
 
       const topY = centerY - barH;
@@ -413,6 +491,15 @@
       }
       ctx.fill();
     }
+
+    // Draw crisp transient marker line for visual beat calibration
+    if (transientBar >= 0 && numBars > 2) {
+      const tx = 1 + transientBar * step + barWidth / 2;
+      ctx.save();
+      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(17, 24, 20, 0.55)';
+      ctx.fillRect(tx - 0.5, 1, 1, h - 2);
+      ctx.restore();
+    }
   }
 
   function renderRuler(rulerEl, totalDuration, pps) {
@@ -422,12 +509,12 @@
     rulerEl.style.width = renderWidth + 'px';
 
     const renderDuration = renderWidth / pps;
-    const majorStep = pps >= 150 ? 0.5 : 1.0;
-    const minorStep = majorStep / 5;
+    const { majorStep, minorStep } = getAdaptiveRulerSteps(pps);
 
     for (let t = 0; t <= renderDuration + 0.01; t += minorStep) {
       const rounded = Math.round(t * 100) / 100;
-      const isMajor = Math.abs(rounded % majorStep) < 0.01 || Math.abs((rounded % majorStep) - majorStep) < 0.01;
+      const mod = rounded % majorStep;
+      const isMajor = Math.abs(mod) < 0.02 || Math.abs(mod - majorStep) < 0.02;
       const x = rounded * pps;
 
       const tick = document.createElement('div');
@@ -439,9 +526,27 @@
         const lbl = document.createElement('span');
         lbl.className = 'tl-ruler-label';
         lbl.style.left = x + 'px';
-        lbl.textContent = rounded.toFixed(1) + 's';
+        lbl.textContent = formatRulerLabel(rounded);
         rulerEl.appendChild(lbl);
       }
+    }
+
+    // Event beat markers synchronized to video events (1..N)
+    if (Array.isArray(state.stageEvents) && state.stageEvents.length) {
+      state.stageEvents.forEach((ev, idx) => {
+        if (typeof ev.t !== 'number') return;
+        const marker = document.createElement('button');
+        marker.type = 'button';
+        marker.className = 'tl-event-marker';
+        marker.style.left = (ev.t * pps) + 'px';
+        marker.textContent = String(idx + 1);
+        marker.title = (idx + 1) + ' · ' + (ev.label || ev.id) + ' (' + ev.t.toFixed(2) + 's)';
+        marker.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          seek(ev.t);
+        });
+        rulerEl.appendChild(marker);
+      });
     }
   }
 
@@ -639,6 +744,7 @@
         leftHandle.removeEventListener('pointerup', onUp);
         persistState();
         updateTimelineWidth();
+        notifyClipChange('trim', clip);
       }
 
       window.addEventListener('pointermove', onMove);
@@ -689,6 +795,7 @@
         rightHandle.removeEventListener('pointerup', onUp);
         persistState();
         updateTimelineWidth();
+        notifyClipChange('trim', clip);
       }
 
       window.addEventListener('pointermove', onMove);
@@ -710,16 +817,27 @@
       state.isInteracting = true;
       clipEl.setPointerCapture(e.pointerId);
 
+      function snapTime(sec) {
+        if (!state.snapEnabled) return sec;
+        if (Array.isArray(state.stageEvents)) {
+          const onset = clip.onsetSec || 0;
+          for (const ev of state.stageEvents) {
+            if (typeof ev.t === 'number') {
+              const beatAligned = Math.max(0, ev.t - onset);
+              if (Math.abs(sec - beatAligned) < 0.06) return beatAligned;
+              if (Math.abs(sec - ev.t) < 0.06) return ev.t;
+            }
+          }
+        }
+        return Math.round(sec * 20) / 20;
+      }
+
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
         if (Math.abs(deltaX) > 3) hasDragged = true;
         let newStartTime = Math.max(0, initialStartTime + (deltaX / state.pixelsPerSecond));
         document.body.style.cursor = 'move';
-
-        // Snapping magnet
-        if (state.snapEnabled) {
-          newStartTime = Math.round(newStartTime * 20) / 20; // 0.05s snap
-        }
+        newStartTime = snapTime(newStartTime);
 
         clip.startTime = newStartTime;
         clipEl.style.left = (newStartTime * state.pixelsPerSecond) + 'px';
@@ -738,6 +856,7 @@
         if (hasDragged) {
           snapshotHistory();
           persistState();
+          notifyClipChange('move', clip);
         }
       }
 
@@ -821,10 +940,12 @@
       snapshotHistory();
       const newClip = JSON.parse(JSON.stringify(clip));
       newClip.startTime = clip.startTime + clip.duration + 0.1;
+      newClip.eventId = null; // duplicate does not overwrite event pick binding
       state.clips.push(newClip);
       persistState();
       renderAll();
       hidePopover();
+      notifyClipChange('duplicate', newClip);
     };
     popover.querySelector('#tlPopMute').onclick = () => {
       snapshotHistory();
@@ -832,6 +953,7 @@
       persistState();
       renderLanes();
       hidePopover();
+      notifyClipChange('mute', clip);
     };
     popover.querySelector('#tlPopRazor').onclick = () => {
       snapshotHistory();
@@ -875,25 +997,25 @@
     const clip = state.clips[clipIndex];
     if (!clip) return;
     const localSplit = splitTime - clip.startTime;
+    const clipB = JSON.parse(JSON.stringify(clip));
+    clipB.eventId = null;
     if (localSplit <= 0.05 || localSplit >= clip.duration - 0.05) {
       // fallback split in half if playhead is not inside clip
       const half = clip.duration / 2;
-      const clipB = JSON.parse(JSON.stringify(clip));
       clip.duration = half;
       clipB.startTime = clip.startTime + half;
       clipB.duration = half;
-      state.clips.push(clipB);
     } else {
-      const clipB = JSON.parse(JSON.stringify(clip));
       clipB.startTime = splitTime;
       clipB.duration = clip.duration - localSplit;
       clipB.trimStart = (clip.trimStart || 0) + localSplit;
       clip.duration = localSplit;
       clip.trimEnd = (clip.trimEnd || 0) + clipB.duration;
-      state.clips.push(clipB);
     }
+    state.clips.push(clipB);
     persistState();
     renderAll();
+    notifyClipChange('split', clipB);
   }
 
   function updateTimelineWidth() {
@@ -910,9 +1032,19 @@
     updateTimeReadout();
   }
 
+  const SVG_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>';
+  const SVG_PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>';
+
   function updateTimeReadout() {
     if (state.dom.timeReadout) {
-      state.dom.timeReadout.textContent = formatTime(state.playheadTime) + ' / ' + formatTime(getTotalDuration());
+      const curEl = state.dom.timeReadout.querySelector('.tl-time-cur');
+      const totEl = state.dom.timeReadout.querySelector('.tl-time-tot');
+      if (curEl && totEl) {
+        curEl.textContent = formatTime(state.playheadTime);
+        totEl.textContent = formatTime(getTotalDuration());
+      } else {
+        state.dom.timeReadout.textContent = formatTime(state.playheadTime) + ' | ' + formatTime(getTotalDuration());
+      }
     }
     if (state.dom.durChip) {
       state.dom.durChip.textContent = '~ ' + getTotalDuration().toFixed(2) + 's';
@@ -940,7 +1072,6 @@
   }
 
   function renderAll() {
-    const isDark = isCurrentDarkTheme();
     updateTimelineWidth();
     renderLaneHeaders(state.dom.laneHeaders);
     renderLanes();
@@ -948,8 +1079,8 @@
     redrawAllWaveforms();
   }
 
-  // Playback engine
-  async function play() {
+  // Playback engine synchronized with video
+  async function play(opts) {
     const totalDuration = getTotalDuration();
     if (state.playheadTime >= totalDuration - 0.05) {
       state.playheadTime = 0.0;
@@ -972,18 +1103,30 @@
     state.playbackStartPlayhead = startPlayhead;
 
     if (state.dom.playBtn) {
-      state.dom.playBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause';
+      state.dom.playBtn.innerHTML = SVG_PAUSE;
+      state.dom.playBtn.setAttribute('aria-label', 'Pause');
+      state.dom.playBtn.title = 'Pause';
+    }
+
+    if (!(opts && opts.fromVideo) && typeof state.onPlayVideo === 'function') {
+      state.onPlayVideo(startPlayhead);
     }
 
     // Tick function
     function updateTick() {
       if (!state.isPlaying) return;
-      const currentNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const elapsedSec = (currentNow - state.playbackStartPerfTime) / 1000;
-      const current = state.playbackStartPlayhead + elapsedSec;
+      let current;
+      const vTime = typeof state.getVideoTime === 'function' ? state.getVideoTime() : null;
+      if (vTime != null && Number.isFinite(vTime) && startPlayhead < (state.stageDuration || 7)) {
+        current = vTime;
+      } else {
+        const currentNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const elapsedSec = (currentNow - state.playbackStartPerfTime) / 1000;
+        current = state.playbackStartPlayhead + elapsedSec;
+      }
 
       if (current >= totalDuration) {
-        pause();
+        pause(opts);
         state.playheadTime = 0.0;
         updatePlayheadUI();
         return;
@@ -1022,7 +1165,7 @@
 
         try {
           let buf = state.customAudioBuffers.get(clip.path);
-          if (!buf) {
+          if (!buf && clip.path && !clip.path.startsWith('custom-')) {
             buf = await fetchAndDecodeBuffer(clip.path);
           }
           if (!state.isPlaying) return;
@@ -1068,7 +1211,8 @@
     state.activeSources = [];
   }
 
-  function pause() {
+  function pause(opts) {
+    const wasPlaying = state.isPlaying;
     state.isPlaying = false;
     stopAudioSources();
     if (state.timerId) {
@@ -1080,22 +1224,30 @@
       state.animFrameId = null;
     }
     if (state.dom.playBtn) {
-      state.dom.playBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg> Play';
+      state.dom.playBtn.innerHTML = SVG_PLAY;
+      state.dom.playBtn.setAttribute('aria-label', 'Play');
+      state.dom.playBtn.title = 'Play';
+    }
+    if (wasPlaying && !(opts && opts.fromVideo) && typeof state.onPauseVideo === 'function') {
+      state.onPauseVideo();
     }
   }
 
-  function seek(time) {
+  function seek(time, opts) {
     const totalDuration = getTotalDuration();
     const clamped = Math.max(0, Math.min(totalDuration, time));
     const wasPlaying = state.isPlaying;
-    if (wasPlaying) pause();
+    if (wasPlaying) pause(opts);
     state.playheadTime = clamped;
     updatePlayheadUI();
-    if (wasPlaying) play();
+    if (!(opts && opts.fromVideo) && typeof state.onSeekVideo === 'function') {
+      state.onSeekVideo(clamped);
+    }
+    if (wasPlaying) play(opts);
   }
 
   function setZoom(pps) {
-    state.pixelsPerSecond = Math.max(40, Math.min(240, pps));
+    state.pixelsPerSecond = Math.max(15, Math.min(240, pps));
     if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(state.pixelsPerSecond);
     persistState();
     renderAll();
@@ -1114,8 +1266,8 @@
     // Expand toggle icon
     if (state.dom.expandBtn) {
       state.dom.expandBtn.innerHTML = state.isCollapsed
-        ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'
-        : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>';
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>';
       state.dom.expandBtn.title = state.isCollapsed ? 'Expand timeline editor' : 'Collapse to compact strip';
     }
 
@@ -1129,58 +1281,55 @@
     document.body.classList.toggle('timeline-is-expanded', !state.isCollapsed);
   }
 
-  function addClip(soundId, trackIndex, startTime) {
+  function addClip(soundId, trackIndex, startTime, extraMeta) {
     snapshotHistory();
     const meta = resolveSoundMeta(soundId);
     const trk = typeof trackIndex === 'number' ? trackIndex : 0;
     const start = typeof startTime === 'number' ? startTime : state.playheadTime;
-    state.clips.push({
+    const newClip = {
       id: meta.id,
       name: meta.name,
       path: meta.path,
       originalDuration: meta.duration,
+      onsetSec: meta.onsetSec,
       duration: meta.duration,
       startTime: Math.round(start * 20) / 20,
-      track: trk,
+      track: Math.min(2, Math.max(0, trk)),
       trimStart: 0,
       trimEnd: 0,
       muted: false,
-      isDetailExpanded: false
-    });
+      isDetailExpanded: false,
+      eventId: (extraMeta && extraMeta.eventId) || null,
+      beatTime: (extraMeta && typeof extraMeta.beatTime === 'number') ? extraMeta.beatTime : null
+    };
+    state.clips.push(newClip);
     persistState();
     renderAll();
+    notifyClipChange('add', newClip);
+    return newClip;
   }
 
   function removeClip(index) {
     if (index >= 0 && index < state.clips.length) {
       snapshotHistory();
-      state.clips.splice(index, 1);
+      const [removed] = state.clips.splice(index, 1);
       state.selectedClipIndex = -1;
       persistState();
       renderAll();
+      notifyClipChange('delete', removed);
     }
   }
 
   function resetStarter() {
     snapshotHistory();
-    state.clips = STARTER_CLIPS.map(c => {
-      const meta = resolveSoundMeta(c.id);
-      return {
-        id: meta.id,
-        name: meta.name,
-        path: meta.path,
-        originalDuration: meta.duration,
-        duration: meta.duration,
-        startTime: c.startTime,
-        track: c.track || 0,
-        trimStart: 0,
-        trimEnd: 0,
-        muted: false,
-        isDetailExpanded: false
-      };
-    });
+    if (state.stageEvents && state.stageEvents.length) {
+      state.clips = [];
+    } else {
+      state.clips = STARTER_CLIPS.map(c => hydrateClip(c));
+    }
     persistState();
     renderAll();
+    notifyClipChange('reset', null);
   }
 
   // DOM initialization
@@ -1191,49 +1340,52 @@
 
     containerEl.className = 'sfx-timeline' + (state.isCollapsed ? ' is-collapsed' : '');
     containerEl.innerHTML = `
-      <!-- Timeline Header Row: undo redo razor add duration snap zoom expand -->
+      <!-- Timeline Header Row: box-free CapCut-style toolbar strip -->
       <div class="tl-header-row">
         <div class="tl-header-group tl-header-left">
-          <button type="button" class="tl-tool-btn" id="tlUndoBtn" title="Undo">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          <button type="button" class="tl-tool-btn" id="tlUndoBtn" title="Undo" aria-label="Undo">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
           </button>
-          <button type="button" class="tl-tool-btn" id="tlRedoBtn" title="Redo">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          <button type="button" class="tl-tool-btn" id="tlRedoBtn" title="Redo" aria-label="Redo">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
           </button>
-          <button type="button" class="tl-tool-btn" id="tlRazorBtn" title="Razor / Split at playhead">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          <span class="tl-header-sep" aria-hidden="true"></span>
+          <button type="button" class="tl-tool-btn" id="tlRazorBtn" title="Split clip at playhead" aria-label="Split clip">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
           </button>
-          <button type="button" class="tl-tool-btn" id="tlAddBtn" title="Add sound from current pairing or catalog">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <button type="button" class="tl-tool-btn" id="tlAddBtn" title="Add sound from selected event or tile" aria-label="Add clip">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
+          <span class="tl-header-sep" aria-hidden="true"></span>
           <span class="tl-dur-chip mono" id="tlDurChip">~ 7.00s</span>
-          <button type="button" class="tl-tool-btn ${state.snapEnabled ? 'is-active' : ''}" id="tlSnapBtn" title="Toggle magnetic snapping">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="6" y1="7" x2="18" y2="7"/></svg>
+          <button type="button" class="tl-tool-btn ${state.snapEnabled ? 'is-active' : ''}" id="tlSnapBtn" title="Toggle magnetic snapping" aria-label="Toggle snapping">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="6" y1="7" x2="18" y2="7"/></svg>
           </button>
         </div>
 
         <div class="tl-header-group tl-header-center">
-          <button type="button" class="tl-play-pill" id="tlPlayBtn">
-            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg> Play
+          <button type="button" class="tl-play-pill" id="tlPlayBtn" title="Play" aria-label="Play">
+            ${SVG_PLAY}
           </button>
-          <span class="tl-time-readout mono" id="tlTimeReadout">00:00.00 / 00:07.00</span>
+          <span class="tl-time-readout mono" id="tlTimeReadout"><span class="tl-time-cur">00:00.00</span><span class="tl-time-sep">|</span><span class="tl-time-tot">00:07.00</span></span>
         </div>
 
         <div class="tl-header-group tl-header-right">
           <div class="tl-zoom-group">
-            <button type="button" class="tl-tool-btn" id="tlZoomOut" title="Zoom out">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            <button type="button" class="tl-tool-btn" id="tlZoomOut" title="Zoom out" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </button>
-            <input type="range" class="tl-zoom-slider" id="tlZoomSlider" min="40" max="240" step="10" value="${state.pixelsPerSecond}" title="Zoom level">
-            <button type="button" class="tl-tool-btn" id="tlZoomIn" title="Zoom in">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            <input type="range" class="tl-zoom-slider" id="tlZoomSlider" min="15" max="240" step="5" value="${state.pixelsPerSecond}" title="Zoom level">
+            <button type="button" class="tl-tool-btn" id="tlZoomIn" title="Zoom in" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </button>
           </div>
-          <button type="button" class="tl-tool-btn" id="tlResetBtn" title="Reset starter arrangement">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          <span class="tl-header-sep" aria-hidden="true"></span>
+          <button type="button" class="tl-tool-btn" id="tlResetBtn" title="Reset arrangement" aria-label="Reset">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
           </button>
-          <button type="button" class="tl-tool-btn tl-expand-toggle" id="tlExpandBtn" title="Collapse / Expand timeline">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+          <button type="button" class="tl-tool-btn tl-expand-toggle" id="tlExpandBtn" title="Collapse / Expand timeline" aria-label="Toggle timeline">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
           </button>
         </div>
       </div>
@@ -1303,8 +1455,14 @@
       setZoom(parseInt(e.target.value, 10));
     });
 
-    state.dom.zoomIn.addEventListener('click', () => setZoom(state.pixelsPerSecond + 20));
-    state.dom.zoomOut.addEventListener('click', () => setZoom(state.pixelsPerSecond - 20));
+    state.dom.zoomIn.addEventListener('click', () => {
+      const step = state.pixelsPerSecond < 40 ? 10 : 20;
+      setZoom(state.pixelsPerSecond + step);
+    });
+    state.dom.zoomOut.addEventListener('click', () => {
+      const step = state.pixelsPerSecond <= 40 ? 10 : 20;
+      setZoom(state.pixelsPerSecond - step);
+    });
 
     state.dom.snapBtn.addEventListener('click', () => {
       state.snapEnabled = !state.snapEnabled;
@@ -1448,27 +1606,288 @@
     renderAll();
   }
 
-  function initAudioDragAndDrop(viewport) {
-    if (!viewport) return;
+  function getTrackIndexFromY(clientY) {
+    if (!state.dom.lanesContainer) return 0;
+    const lanes = Array.from(state.dom.lanesContainer.querySelectorAll('.tl-lane'));
+    for (const lane of lanes) {
+      const r = lane.getBoundingClientRect();
+      if (clientY >= r.top && clientY <= r.bottom) {
+        return parseInt(lane.dataset.track, 10) || 0;
+      }
+    }
+    if (lanes.length) {
+      const last = lanes[lanes.length - 1];
+      if (clientY > last.getBoundingClientRect().bottom) {
+        return parseInt(last.dataset.track, 10) || 0;
+      }
+    }
+    return 0;
+  }
 
-    function getTrackIndexFromY(clientY) {
-      if (!state.dom.lanesContainer) return 0;
-      const lanes = Array.from(state.dom.lanesContainer.querySelectorAll('.tl-lane'));
-      for (const lane of lanes) {
-        const r = lane.getBoundingClientRect();
-        if (clientY >= r.top && clientY <= r.bottom) {
-          return parseInt(lane.dataset.track, 10) || 0;
+  function getTimeFromClientX(clientX, applySnap, onsetSec) {
+    const rect = state.dom.lanesContainer
+      ? state.dom.lanesContainer.getBoundingClientRect()
+      : (state.dom.canvasWrap ? state.dom.canvasWrap.getBoundingClientRect() : { left: 0 });
+    const dropX = (typeof clientX === 'number' ? clientX : 0) - rect.left;
+    let t = Math.max(0, dropX / state.pixelsPerSecond);
+    if (applySnap) {
+      let snappedToBeat = false;
+      if (Array.isArray(state.stageEvents)) {
+        const onset = Number(onsetSec) || 0;
+        for (const ev of state.stageEvents) {
+          if (typeof ev.t === 'number') {
+            const aligned = Math.max(0, ev.t - onset);
+            if (Math.abs(t - aligned) < 0.08) {
+              t = aligned;
+              snappedToBeat = true;
+              break;
+            }
+            if (Math.abs(t - ev.t) < 0.08) {
+              t = ev.t;
+              snappedToBeat = true;
+              break;
+            }
+          }
         }
       }
-      return 0;
-    }
-
-    function clearDragHighlights() {
-      viewport.classList.remove('is-drag-over');
-      if (state.dom.lanesContainer) {
-        state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => l.classList.remove('is-drop-target'));
+      if (!snappedToBeat) {
+        t = Math.round(t * 20) / 20;
       }
     }
+    return t;
+  }
+
+  function isPointInTimeline(clientX, clientY) {
+    if (state.isCollapsed || !state.dom.container) return false;
+    const target = state.dom.scrollViewport || state.dom.container;
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function clearTileHover() {
+    if (state.dom.scrollViewport) state.dom.scrollViewport.classList.remove('is-drag-over');
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => l.classList.remove('is-drop-target'));
+    }
+    if (state.dom.container) {
+      const hoverInd = state.dom.container.querySelector('#tlHoverIndicator');
+      if (hoverInd) hoverInd.classList.remove('is-visible');
+    }
+  }
+
+  function previewTileHover(clientX, clientY, soundId) {
+    if (!state.dom.scrollViewport) return;
+    state.dom.scrollViewport.classList.add('is-drag-over');
+    const targetTrack = getTrackIndexFromY(clientY);
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => {
+        l.classList.toggle('is-drop-target', parseInt(l.dataset.track, 10) === targetTrack);
+      });
+    }
+    const meta = soundId ? resolveSoundMeta(soundId) : { onsetSec: 0 };
+    const t = getTimeFromClientX(clientX, state.snapEnabled, meta.onsetSec);
+    if (state.dom.container) {
+      const hoverInd = state.dom.container.querySelector('#tlHoverIndicator');
+      const hoverTime = state.dom.container.querySelector('#tlHoverTime');
+      if (hoverInd && hoverTime) {
+        hoverInd.classList.add('is-visible');
+        hoverInd.style.left = (t * state.pixelsPerSecond) + 'px';
+        hoverTime.textContent = formatTime(t);
+      }
+    }
+  }
+
+  function dropTileAtPoint(soundId, clientX, clientY, fallbackEventId) {
+    if (!soundId) return null;
+    clearTileHover();
+    const meta = resolveSoundMeta(soundId);
+    const targetTrack = Math.min(2, Math.max(0, getTrackIndexFromY(clientY)));
+    const startTime = getTimeFromClientX(clientX, state.snapEnabled, meta.onsetSec);
+
+    let targetEvent = null;
+    if (Array.isArray(state.stageEvents) && state.stageEvents.length) {
+      let best = null;
+      let bestDist = Infinity;
+      const landTime = startTime + (meta.onsetSec || 0);
+      for (const ev of state.stageEvents) {
+        const d = Math.abs(ev.t - landTime);
+        if (d < bestDist) {
+          bestDist = d;
+          best = ev;
+        }
+      }
+      if (best && bestDist <= 0.15) {
+        targetEvent = best.id;
+      } else if (fallbackEventId) {
+        targetEvent = fallbackEventId;
+      } else if (best) {
+        targetEvent = best.id;
+      }
+    }
+
+    const evObj = targetEvent && Array.isArray(state.stageEvents)
+      ? state.stageEvents.find(e => e.id === targetEvent)
+      : null;
+
+    snapshotHistory();
+    let clip = null;
+    let clipIdx = targetEvent ? state.clips.findIndex(c => c.eventId === targetEvent) : -1;
+    if (clipIdx >= 0) {
+      clip = Object.assign(state.clips[clipIdx], {
+        id: meta.id,
+        name: meta.name,
+        path: meta.path,
+        originalDuration: meta.duration,
+        onsetSec: meta.onsetSec,
+        duration: meta.duration,
+        startTime: startTime,
+        track: targetTrack,
+        trimStart: 0,
+        trimEnd: 0,
+        muted: false,
+        eventId: targetEvent,
+        beatTime: evObj ? evObj.t : null
+      });
+    } else {
+      clip = {
+        id: meta.id,
+        name: meta.name,
+        path: meta.path,
+        originalDuration: meta.duration,
+        onsetSec: meta.onsetSec,
+        duration: meta.duration,
+        startTime: startTime,
+        track: targetTrack,
+        trimStart: 0,
+        trimEnd: 0,
+        muted: false,
+        isDetailExpanded: false,
+        eventId: targetEvent,
+        beatTime: evObj ? evObj.t : null
+      };
+      state.clips.push(clip);
+      clipIdx = state.clips.length - 1;
+    }
+
+    persistState();
+    renderAll();
+    const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + clipIdx + '"]') : null;
+    selectClip(clipIdx, el);
+    notifyClipChange('drop', clip);
+
+    return {
+      clip,
+      eventId: targetEvent,
+      startTime: clip.startTime,
+      track: targetTrack
+    };
+  }
+
+  function configureStageSync(opts) {
+    if (!opts || typeof opts !== 'object') return;
+    if (typeof opts.onSeekVideo === 'function') state.onSeekVideo = opts.onSeekVideo;
+    if (typeof opts.onPlayVideo === 'function') state.onPlayVideo = opts.onPlayVideo;
+    if (typeof opts.onPauseVideo === 'function') state.onPauseVideo = opts.onPauseVideo;
+    if (typeof opts.onClipChange === 'function') state.onClipChange = opts.onClipChange;
+    if (typeof opts.getVideoTime === 'function') state.getVideoTime = opts.getVideoTime;
+  }
+
+  function syncStageCues(opts) {
+    if (!opts) return;
+    if (state.activeSlot) {
+      state.clipsBySlot[state.activeSlot] = state.clips;
+    }
+    const stageKey = opts.stageKey || 'overlay';
+    const variantId = opts.variantId || 'default';
+    const newSlot = stageKey + ':' + variantId;
+
+    state.stageKey = stageKey;
+    state.stageDuration = Number.isFinite(Number(opts.durationSec)) ? Number(opts.durationSec) : 7.0;
+    state.stageEvents = Array.isArray(opts.events) ? opts.events.slice() : [];
+    state.activeSlot = newSlot;
+
+    const existingList = Array.isArray(state.clipsBySlot[newSlot]) ? state.clipsBySlot[newSlot] : [];
+    const picks = opts.picks || {};
+    const mutedIds = opts.mutedIds instanceof Set ? opts.mutedIds : new Set(Array.isArray(opts.mutedIds) ? opts.mutedIds : []);
+
+    const nextClips = existingList.filter(c => c.isCustom || !c.eventId);
+
+    state.stageEvents.forEach((ev, idx) => {
+      const sound = picks[ev.id];
+      if (!sound) return;
+      const meta = resolveSoundMeta(sound);
+      const prev = existingList.find(c => c.eventId === ev.id);
+      const isMuted = mutedIds.has(ev.id);
+
+      if (prev && prev.id === meta.id) {
+        prev.muted = isMuted || !!prev.userMuted;
+        prev.beatTime = ev.t;
+        prev.onsetSec = meta.onsetSec;
+        nextClips.push(prev);
+      } else {
+        const playAt = Math.max(0, Number((ev.t - (meta.onsetSec || 0)).toFixed(3)));
+        nextClips.push({
+          id: meta.id,
+          name: meta.name,
+          path: meta.path,
+          originalDuration: meta.duration,
+          onsetSec: meta.onsetSec,
+          duration: meta.duration,
+          startTime: playAt,
+          track: prev ? prev.track : (idx % 3),
+          trimStart: 0,
+          trimEnd: 0,
+          muted: isMuted,
+          isDetailExpanded: prev ? !!prev.isDetailExpanded : false,
+          eventId: ev.id,
+          beatTime: ev.t
+        });
+      }
+    });
+
+    nextClips.sort((a, b) => a.startTime - b.startTime || a.track - b.track);
+    state.clips = nextClips;
+    state.clipsBySlot[newSlot] = nextClips;
+    if (state.selectedClipIndex >= state.clips.length) {
+      state.selectedClipIndex = -1;
+      hidePopover();
+    }
+    persistState();
+    renderAll();
+  }
+
+  function getCalibrationData() {
+    const eventsById = new Map((state.stageEvents || []).map(ev => [ev.id, ev]));
+    return state.clips.map(clip => {
+      const ev = clip.eventId ? eventsById.get(clip.eventId) : null;
+      const beatTime = ev ? ev.t : (typeof clip.beatTime === 'number' ? clip.beatTime : null);
+      const onset = Number.isFinite(clip.onsetSec) ? clip.onsetSec : 0;
+      const transientLandSec = Number((clip.startTime + onset).toFixed(3));
+      const offsetFromBeatSec = beatTime != null ? Number((transientLandSec - beatTime).toFixed(3)) : null;
+      const trackCfg = state.tracks[clip.track || 0];
+      return {
+        clipId: clip.id,
+        name: clip.name,
+        eventId: clip.eventId || null,
+        beatTime: beatTime,
+        startTime: Number(clip.startTime.toFixed(3)),
+        duration: Number(clip.duration.toFixed(3)),
+        trimStart: Number((clip.trimStart || 0).toFixed(3)),
+        trimEnd: Number((clip.trimEnd || 0).toFixed(3)),
+        onsetSec: onset,
+        transientLandSec: transientLandSec,
+        offsetFromBeatSec: offsetFromBeatSec,
+        track: clip.track || 0,
+        trackVolume: trackCfg ? trackCfg.volume : 0.8,
+        muted: !!(clip.muted || (trackCfg && trackCfg.muted)),
+        isCustom: !!clip.isCustom
+      };
+    });
+  }
+
+  function initAudioDragAndDrop(viewport) {
+    if (!viewport) return;
 
     viewport.addEventListener('dragenter', (e) => {
       e.preventDefault();
@@ -1478,26 +1897,20 @@
     viewport.addEventListener('dragover', (e) => {
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-      viewport.classList.add('is-drag-over');
-
-      const targetTrack = getTrackIndexFromY(e.clientY);
-      if (state.dom.lanesContainer) {
-        state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => {
-          l.classList.toggle('is-drop-target', parseInt(l.dataset.track, 10) === targetTrack);
-        });
-      }
+      previewTileHover(e.clientX, e.clientY, null);
     });
 
     viewport.addEventListener('dragleave', (e) => {
       if (!viewport.contains(e.relatedTarget)) {
-        clearDragHighlights();
+        clearTileHover();
       }
     });
 
     viewport.addEventListener('drop', async (e) => {
       e.preventDefault();
+      e.stopPropagation();
       const targetTrack = getTrackIndexFromY(e.clientY);
-      clearDragHighlights();
+      clearTileHover();
 
       const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
       const audioFile = files.find(f => (f.type && f.type.startsWith('audio/')) || /\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(f.name));
@@ -1527,12 +1940,7 @@
       state.customAudioBuffers.set(customId, audioBuffer);
       state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
 
-      const rect = state.dom.lanesContainer ? state.dom.lanesContainer.getBoundingClientRect() : { left: 0 };
-      const dropX = (typeof clientX === 'number' ? clientX : 0) - rect.left;
-      let startTime = Math.max(0, dropX / state.pixelsPerSecond);
-      if (state.snapEnabled) {
-        startTime = Math.round(startTime * 20) / 20;
-      }
+      const startTime = getTimeFromClientX(clientX, state.snapEnabled, 0);
 
       const cleanName = (file.name || 'custom-audio').replace(/\.[^/.]+$/, '');
       const newClip = {
@@ -1540,6 +1948,7 @@
         name: cleanName,
         path: customId,
         originalDuration: audioBuffer.duration,
+        onsetSec: 0,
         duration: audioBuffer.duration,
         startTime: startTime,
         track: Math.min(2, Math.max(0, typeof trackIndex === 'number' ? trackIndex : 0)),
@@ -1547,7 +1956,9 @@
         trimEnd: 0,
         muted: false,
         isDetailExpanded: false,
-        isCustom: true
+        isCustom: true,
+        eventId: null,
+        beatTime: null
       };
 
       snapshotHistory();
@@ -1555,6 +1966,7 @@
       persistState();
       renderAll();
       selectClip(state.clips.length - 1);
+      notifyClipChange('add', newClip);
 
       if (typeof window !== 'undefined' && window.showToast) {
         window.showToast('Added audio: ' + cleanName + ' (' + audioBuffer.duration.toFixed(2) + 's)');
@@ -1597,13 +2009,24 @@
       isCollapsed: state.isCollapsed,
       snapEnabled: state.snapEnabled,
       selectedClipIndex: state.selectedClipIndex,
-      totalDuration: getTotalDuration()
+      totalDuration: getTotalDuration(),
+      stageKey: state.stageKey,
+      stageDuration: state.stageDuration
     }),
     getPeaks: (clipOrPath, bins) => typeof clipOrPath === 'string' ? getClipPeaks({ path: clipOrPath }, bins) : getClipPeaks(clipOrPath, bins),
     extractPeaks,
     parseWavPCM,
     formatTime,
+    getAdaptiveRulerSteps,
+    formatRulerLabel,
     getRenderWidth,
-    handleDroppedAudioFile
+    handleDroppedAudioFile,
+    configureStageSync,
+    syncStageCues,
+    isPointInTimeline,
+    previewTileHover,
+    clearTileHover,
+    dropTileAtPoint,
+    getCalibrationData
   };
 });

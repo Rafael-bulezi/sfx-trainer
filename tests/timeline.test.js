@@ -116,3 +116,38 @@ test('handleDroppedAudioFile decodes buffer and adds a valid custom audio clip',
     global.AudioContext = origAudioCtx;
   }
 });
+
+test('getAdaptiveRulerSteps and formatRulerLabel produce 00:00..40:00 CapCut steps when zoomed out', () => {
+  assert.strictEqual(typeof timeline.getAdaptiveRulerSteps, 'function');
+  assert.strictEqual(typeof timeline.formatRulerLabel, 'function');
+
+  const zoomedOut = timeline.getAdaptiveRulerSteps(18);
+  assert.strictEqual(zoomedOut.majorStep, 10, 'majorStep at pps=18 should be 10s');
+  assert.strictEqual(zoomedOut.subdivisions, 10, 'subdivisions for 10s step should be 10 (1s minor ticks)');
+  assert.strictEqual(zoomedOut.minorStep, 1);
+
+  assert.strictEqual(timeline.formatRulerLabel(0), '00:00');
+  assert.strictEqual(timeline.formatRulerLabel(10), '10:00');
+  assert.strictEqual(timeline.formatRulerLabel(20), '20:00');
+  assert.strictEqual(timeline.formatRulerLabel(30), '30:00');
+  assert.strictEqual(timeline.formatRulerLabel(40), '40:00');
+  assert.strictEqual(timeline.formatRulerLabel(0.5), '00:15');
+});
+
+test('dropTileAtPoint places sound clip and getCalibrationData returns timing metrics', () => {
+  assert.strictEqual(typeof timeline.dropTileAtPoint, 'function');
+  assert.strictEqual(typeof timeline.getCalibrationData, 'function');
+
+  timeline.setZoom(100);
+  const res = timeline.dropTileAtPoint('swoosh-quick.wav', 250, 0);
+  assert.ok(res && res.clip, 'dropTileAtPoint returned clip');
+  assert.strictEqual(res.clip.id, 'swoosh-quick.wav');
+  assert.strictEqual(res.startTime, 2.5);
+  assert.strictEqual(res.track, 0);
+
+  const cal = timeline.getCalibrationData();
+  const entry = cal.find(c => c.clipId === 'swoosh-quick.wav' && Math.abs(c.startTime - 2.5) < 0.01);
+  assert.ok(entry, 'calibration entry present');
+  assert.strictEqual(typeof entry.transientLandSec, 'number');
+  assert.strictEqual(typeof entry.duration, 'number');
+});

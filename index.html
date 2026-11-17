@@ -2536,115 +2536,141 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   border-top-color: #1f3326;
 }
 
-/* Header Row: undo redo razor add duration snap zoom expand */
+/* Header Row: box-free CapCut-style strip */
 .tl-header-row {
-  height: 34px;
-  min-height: 34px;
+  height: 38px;
+  min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(8px, 2vw, 16px);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line);
+  background: #FFFFFF;
+  border-bottom: 1px solid #DCE4DD;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   gap: 8px;
 }
 [data-theme="dark"] .tl-header-row {
-  background: #141f17;
-  border-bottom-color: #1f3326;
+  background: #0B120D;
+  border-bottom-color: #1C2D21;
 }
 .tl-header-group {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+}
+.tl-header-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--line);
+  margin: 0 4px;
+  flex: none;
 }
 .tl-tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-soft);
+  border: none;
+  background: transparent;
+  color: #111814;
+  opacity: 0.9;
   cursor: pointer;
-  transition: all 120ms ease;
+  transition: background 120ms ease, color 120ms ease, opacity 120ms ease;
   padding: 0;
 }
 .tl-tool-btn:hover {
-  background: var(--surface-3);
-  color: var(--ink);
-  border-color: var(--line-strong);
+  background: rgba(17, 24, 20, 0.08);
+  color: #111814;
+  opacity: 1;
 }
 [data-theme="dark"] .tl-tool-btn {
-  background: #1b2820;
-  border-color: #2a3e31;
-  color: var(--ink-soft);
+  background: transparent;
+  border: none;
+  color: #F2F7F4;
+  opacity: 0.9;
 }
 [data-theme="dark"] .tl-tool-btn:hover {
-  background: #25392d;
-  color: #fff;
-  border-color: var(--green);
+  background: rgba(242, 247, 244, 0.12);
+  color: #FFFFFF;
+  opacity: 1;
 }
 .tl-tool-btn.is-active {
-  background: var(--green-soft);
-  color: var(--green-deep);
-  border-color: var(--green);
+  background: rgba(88, 204, 2, 0.22);
+  color: var(--green);
+  border: none;
+  opacity: 1;
 }
 [data-theme="dark"] .tl-tool-btn.is-active {
-  background: rgba(88, 204, 2, 0.2);
+  background: rgba(88, 204, 2, 0.22);
   color: var(--green);
-  border-color: var(--green);
+  border: none;
+  opacity: 1;
 }
 .tl-dur-chip {
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 9.5px;
-  font-weight: 700;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 800;
   color: var(--muted);
 }
 [data-theme="dark"] .tl-dur-chip {
-  background: #18241c;
-  border-color: #25392d;
+  background: transparent;
+  border: none;
 }
 .tl-play-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 25px;
-  padding: 0 11px;
-  border-radius: 6px;
-  border: 1px solid var(--green-deep);
-  background: var(--green);
-  color: var(--green-ink);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  box-shadow: 0 2px 0 var(--green-deep);
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: #111814;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   cursor: pointer;
+  transition: transform 100ms ease, filter 120ms ease;
 }
-.tl-play-pill:hover { filter: brightness(1.06); }
-.tl-play-pill:active { transform: translateY(1px); box-shadow: none; }
+[data-theme="dark"] .tl-play-pill {
+  background: #58CC02;
+  color: #09120B;
+  box-shadow: 0 2px 8px rgba(88, 204, 2, 0.35);
+}
+.tl-play-pill:hover { filter: brightness(1.08); }
+.tl-play-pill:active { transform: scale(0.95); }
 .tl-time-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  color: var(--ink);
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  font-size: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 [data-theme="dark"] .tl-time-readout {
-  background: #18241c;
-  border-color: #25392d;
-  color: var(--ink);
+  background: transparent;
+  border: none;
+}
+.tl-time-cur {
+  font-weight: 800;
+  color: #111814;
+}
+[data-theme="dark"] .tl-time-cur {
+  color: #F2F7F4;
+}
+.tl-time-sep {
+  color: var(--muted);
+  opacity: 0.5;
+}
+.tl-time-tot {
+  font-weight: 600;
+  color: var(--muted);
 }
 .tl-zoom-group {
   display: flex;
@@ -2686,7 +2712,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   border-right-color: #1f3326;
 }
 .tl-headers-corner {
-  height: 24px;
+  height: 26px;
   border-bottom: 1px solid var(--line);
   background: var(--surface-2);
 }
@@ -2784,46 +2810,68 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 /* Time Ruler */
 .tl-ruler {
   position: relative;
-  height: 24px;
+  height: 26px;
   min-width: 100%;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   color: var(--muted);
   cursor: pointer;
   user-select: none;
 }
 [data-theme="dark"] .tl-ruler {
-  background: #111a14;
-  border-bottom-color: #1a2a1f;
+  background: #0d140f;
+  border-bottom-color: #1c2d21;
   color: var(--muted);
 }
 .tl-ruler-tick {
   position: absolute;
-  bottom: 0;
+  top: 4px;
   width: 1px;
-  background: var(--line);
+  background: rgba(128, 148, 134, 0.28);
 }
-[data-theme="dark"] .tl-ruler-tick { background: #263c2e; }
+[data-theme="dark"] .tl-ruler-tick { background: rgba(128, 148, 134, 0.26); }
 .tl-ruler-tick.major {
-  height: 11px;
-  background: var(--ink-soft);
+  top: 4px;
+  height: 19px;
+  background: rgba(128, 148, 134, 0.45);
 }
-[data-theme="dark"] .tl-ruler-tick.major { background: #557560; }
+[data-theme="dark"] .tl-ruler-tick.major { background: rgba(154, 178, 161, 0.45); }
 .tl-ruler-tick.minor {
+  top: 4px;
   height: 5px;
 }
 .tl-ruler-label {
   position: absolute;
-  top: 3px;
+  top: 6px;
+  margin-left: 4px;
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 700;
-  transform: translateX(-50%);
+  transform: none;
   color: var(--muted);
   pointer-events: none;
   white-space: nowrap;
+}
+.tl-event-marker {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  background: rgba(88, 204, 2, 0.18);
+  color: var(--green);
+  border: 1px solid rgba(88, 204, 2, 0.55);
+  border-radius: 3px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 800;
+  padding: 0 3px;
+  line-height: 11px;
+  cursor: pointer;
+  z-index: 4;
+}
+.tl-event-marker:hover {
+  background: rgba(88, 204, 2, 0.35);
 }
 
 /* Lanes Container */
@@ -2873,7 +2921,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 }
 .tl-hover-line {
   position: absolute;
-  top: 24px;
+  top: 26px;
   bottom: 0;
   left: 0;
   width: 1px;
@@ -2918,7 +2966,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   height: 44px;
   border-radius: 6px;
   background: var(--clip-bg, rgba(88, 204, 2, 0.15));
-  border: 1.5px solid var(--clip-border, var(--green));
+  border: 2px solid var(--clip-border, var(--green));
   cursor: move; /* 4-arrow cross cursor */
   overflow: hidden;
   display: flex;
@@ -2986,7 +3034,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   align-items: center;
   justify-content: space-between;
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--clip-accent, var(--green));
@@ -3432,8 +3480,6 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     <div class="hint" id="hint">1–0 score · Space replay</div>
   </footer>
 
-  <div id="sfxTimeline" class="sfx-timeline" role="region" aria-label="SFX Timeline"></div>
-
   <div id="critic" class="critic" role="dialog" aria-modal="false" aria-label="Critique" aria-hidden="true" tabindex="-1">
     <div id="criticLine" class="critic-line"></div>
     <div class="critic-shell">
@@ -3768,6 +3814,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       <div id="ovTileList" class="ov-tile-list"></div>
     </aside>
   </div>
+  <div id="sfxTimeline" class="sfx-timeline" role="region" aria-label="SFX Timeline"></div>
   <footer class="ov-foot">
     <div class="ov-foot-tools">
       <button id="ovHideAll" class="ov-tool" type="button" title="Hide every chip on the video">
@@ -3841,7 +3888,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="timeline.js?v=20261116"></script>
+<script src="timeline.js?v=20261117"></script>
 
 <script>
 (() => {
@@ -5286,10 +5333,6 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   function showStart() {
     stopAudio();
     stopOverlayPlayback();
-    const tl = document.getElementById('sfxTimeline');
-    if (tl && trainerScreen && tl.parentElement !== trainerScreen) {
-      trainerScreen.appendChild(tl);
-    }
     startScreen.classList.remove('hidden');
     trainerScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
@@ -5309,10 +5352,6 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 
   function showTrainer() {
     stopOverlayPlayback();
-    const tl = document.getElementById('sfxTimeline');
-    if (tl && trainerScreen && tl.parentElement !== trainerScreen) {
-      trainerScreen.appendChild(tl);
-    }
     startScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
     mapScreen.classList.add('hidden');
@@ -6909,6 +6948,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 
   function showMap() {
     stopAudio();
+    stopOverlayPlayback();
     startScreen.classList.add('hidden');
     trainerScreen.classList.add('hidden');
     reportScreen.classList.add('hidden');
@@ -7060,6 +7100,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     else store.muted.push(id);
     persist();
     renderOvRail();
+    syncTimelineToCurrentStage();
   }
 
   function toggleAllChips() {
@@ -7080,6 +7121,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     store.muted = all ? [] : ids.slice();
     persist();
     renderOvRail();
+    syncTimelineToCurrentStage();
     toast(all ? 'Cue audio back on' : 'All cues muted');
   }
 
@@ -7233,29 +7275,56 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     return ovVideo.duration || (def ? def.durationSec : 7) || 7;
   }
 
-  function ovSeek(sec) {
-    if (!ovReady()) return;
-    const d = ovDuration();
-    ovVideo.currentTime = Math.max(0, Math.min(d, sec));
-    ovSyncTime(ovVideo.currentTime);
+  function syncTimelineToCurrentStage() {
+    if (!window.SFX_TIMELINE || !window.SFX_TIMELINE.syncStageCues) return;
+    const def = activeStage();
+    if (!def) return;
+    const store = stageStore(stageKey);
+    const activeVar = activeVariantOf(store);
+    window.SFX_TIMELINE.syncStageCues({
+      stageKey: stageKey,
+      variantId: activeVar ? activeVar.id : 'default',
+      durationSec: def.durationSec || 7.0,
+      events: stageEvents(def),
+      picks: store.picks || {},
+      mutedIds: new Set(store.muted || [])
+    });
   }
 
-  function ovPause() {
+  function ovSeek(sec, opts) {
+    if (!ovReady()) return;
+    const d = ovDuration();
+    const clamped = Math.max(0, Math.min(d, sec));
+    ovVideo.currentTime = clamped;
+    ovSyncTime(clamped);
+    if (!(opts && opts.fromTimeline) && window.SFX_TIMELINE && window.SFX_TIMELINE.seek) {
+      window.SFX_TIMELINE.seek(clamped, { fromVideo: true });
+    }
+  }
+
+  function ovPause(opts) {
     ovPlaying = false;
     if (ovRaf) { cancelAnimationFrame(ovRaf); ovRaf = 0; }
     if (!ovVideo.paused) ovVideo.pause();
     ovPlayBtn.textContent = 'Play';
+    if (!(opts && opts.fromTimeline) && window.SFX_TIMELINE && window.SFX_TIMELINE.pause) {
+      window.SFX_TIMELINE.pause({ fromVideo: true });
+    }
   }
 
   function ovShowHold() {
     const d = ovDuration();
     if (!ovReady() || !d) { ovHoldPending = true; return; }
     ovPause();
-    ovVideo.currentTime = Math.max(0, d - 0.04);
-    ovSyncTime(ovVideo.currentTime);
+    const holdT = Math.max(0, d - 0.04);
+    ovVideo.currentTime = holdT;
+    ovSyncTime(holdT);
+    if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) {
+      window.SFX_TIMELINE.seek(holdT, { fromVideo: true });
+    }
   }
 
-  function ovPlay() {
+  function ovPlay(opts) {
     if (!ovReady()) return;
     const d = ovDuration();
     if (ovVideo.currentTime >= d - 0.05) {
@@ -7266,8 +7335,12 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     if (sheet) sheet.cues.forEach(c => { if (c.sound && c.playAt <= ovVideo.currentTime + 0.01) ovFired.add(c.eventId); });
     ovPlaying = true;
     ovPlayBtn.textContent = 'Pause';
+    if (!(opts && opts.fromTimeline) && window.SFX_TIMELINE && window.SFX_TIMELINE.play) {
+      window.SFX_TIMELINE.seek(ovVideo.currentTime, { fromVideo: true });
+      window.SFX_TIMELINE.play({ fromVideo: true });
+    }
     const p = ovVideo.play();
-    if (p && typeof p.catch === 'function') p.catch(() => ovPause());
+    if (p && typeof p.catch === 'function') p.catch(() => { if (!document.hidden) ovPause(); });
     ovRaf = requestAnimationFrame(ovLoop);
   }
 
@@ -7275,7 +7348,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     if (!ovPlaying) return;
     const t = ovVideo.currentTime;
     ovSyncTime(t);
-    const sheet = stageCueSheet();
+    const tlPlaying = !!(window.SFX_TIMELINE && window.SFX_TIMELINE.getState && window.SFX_TIMELINE.getState().isPlaying);
+    const sheet = !tlPlaying ? stageCueSheet() : null;
     if (sheet) {
       const muted = new Set(stageStore(stageKey).muted);
       sheet.cues.forEach(c => {
@@ -7312,6 +7386,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     persist();
     renderOvCues();
     renderOvTiles();
+    syncTimelineToCurrentStage();
     renderStageReports();
     previewSound(sound);
   }
@@ -7342,6 +7417,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     renderOvRail();
     renderOvTiles();
     renderOvCues();
+    syncTimelineToCurrentStage();
     renderStageReports();
   }
 
@@ -7650,6 +7726,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         persist();
         renderOvCues();
         renderOvTiles();
+        syncTimelineToCurrentStage();
         renderStageReports();
       });
       ovCues.appendChild(wrap);
@@ -7845,6 +7922,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         };
       }),
       houseCues: buildHouseCues(sheet),
+      timelineCalibration: (key === stageKey && window.SFX_TIMELINE && window.SFX_TIMELINE.getCalibrationData) ? window.SFX_TIMELINE.getCalibrationData() : null,
       variant: activeVariant ? activeVariant.label : null,
       variants: variants
     };
@@ -7923,6 +8001,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       renderOvVariants();
       renderOvTiles();
       renderOvCues();
+      syncTimelineToCurrentStage();
       renderStageReports();
       if (firstLoad || !ovReady()) { ovHoldPending = true; ovSyncTime(0); }
       else ovShowHold();
@@ -8804,16 +8883,19 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       toast('Pack removed from this browser.', 3200);
     });
     const hasFiles = e => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0);
+    const inTimelineTarget = e => !!(e.target && e.target.closest && e.target.closest('#sfxTimeline'));
     let dragDepth = 0;
     window.addEventListener('dragenter', e => {
       if (!hasFiles(e)) return;
       dragDepth += 1;
-      if (dropVeil) dropVeil.classList.remove('hidden');
+      if (dropVeil) dropVeil.classList.toggle('hidden', inTimelineTarget(e));
     });
     window.addEventListener('dragover', e => {
       if (!hasFiles(e)) return;
       e.preventDefault();
-      if (packDrop) packDrop.classList.add('is-over');
+      const overTl = inTimelineTarget(e);
+      if (dropVeil) dropVeil.classList.toggle('hidden', overTl);
+      if (packDrop) packDrop.classList.toggle('is-over', !overTl);
     });
     window.addEventListener('dragleave', e => {
       if (!hasFiles(e)) return;
@@ -8824,6 +8906,12 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     });
     window.addEventListener('drop', e => {
       if (!hasFiles(e)) return;
+      if (inTimelineTarget(e)) {
+        dragDepth = 0;
+        if (dropVeil) dropVeil.classList.add('hidden');
+        if (packDrop) packDrop.classList.remove('is-over');
+        return;
+      }
       e.preventDefault();
       dragDepth = 0;
       if (dropVeil) dropVeil.classList.add('hidden');
@@ -8893,10 +8981,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     ovScrub.addEventListener('input', () => {
       ovPause();
       const t = Number(ovScrub.value) / 1000;
-      if (ovReady()) ovVideo.currentTime = t;
       const sheet = stageCueSheet();
       ovFired = new Set(sheet ? sheet.cues.filter(c => c.sound && c.playAt < t).map(c => c.eventId) : []);
-      ovSyncTime(t);
+      if (ovReady()) {
+        ovSeek(t);
+      } else {
+        ovSyncTime(t);
+        if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) window.SFX_TIMELINE.seek(t, { fromVideo: true });
+      }
     });
     ovVideo.addEventListener('loadedmetadata', () => {
       ovLoaded = true;
@@ -8909,7 +9001,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       ovScrub.max = String(Math.round((ovVideo.duration || 7) * 1000));
     }
     ovVideo.addEventListener('timeupdate', () => { if (!ovPlaying) ovSyncTime(ovVideo.currentTime); });
-    ovVideo.addEventListener('ended', ovPause);
+    ovVideo.addEventListener('ended', () => ovPause());
     ovTiles.addEventListener('click', e => {
       const pick = e.target.closest('[data-ov-pick]');
       if (pick) { togglePick(pick.dataset.ovPick, pick.checked); return; }
@@ -8925,9 +9017,9 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       if (!tile || e.target.closest('.ov-tile-play') || e.target.closest('.ov-bin') ||
         e.target.closest('.ov-star') || e.target.closest('.ov-pick') || e.button !== 0) return;
       ovDrag = { sound: tile.dataset.sound, tile, startX: e.clientX, startY: e.clientY, active: false, ghost: null, pointerId: e.pointerId };
-      tile.setPointerCapture(e.pointerId);
+      try { tile.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    ovTiles.addEventListener('pointermove', e => {
+    window.addEventListener('pointermove', e => {
       if (!ovDrag || e.pointerId !== ovDrag.pointerId) return;
       if (!ovDrag.active) {
         if (Math.hypot(e.clientX - ovDrag.startX, e.clientY - ovDrag.startY) < 7) return;
@@ -8941,18 +9033,60 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       e.preventDefault();
       ovDrag.ghost.style.left = e.clientX + 'px';
       ovDrag.ghost.style.top = e.clientY + 'px';
-      ovMark.classList.toggle('hot', ovPointInFrame(e.clientX, e.clientY));
+      const overVideo = ovPointInFrame(e.clientX, e.clientY);
+      const overTimeline = !!(window.SFX_TIMELINE && window.SFX_TIMELINE.isPointInTimeline && window.SFX_TIMELINE.isPointInTimeline(e.clientX, e.clientY));
+      ovMark.classList.toggle('hot', overVideo);
+      if (overTimeline && window.SFX_TIMELINE.previewTileHover) {
+        window.SFX_TIMELINE.previewTileHover(e.clientX, e.clientY, ovDrag.sound);
+      } else if (window.SFX_TIMELINE && window.SFX_TIMELINE.clearTileHover) {
+        window.SFX_TIMELINE.clearTileHover();
+      }
     });
-    ovTiles.addEventListener('pointerup', e => {
+    window.addEventListener('pointerup', e => {
       if (!ovDrag || e.pointerId !== ovDrag.pointerId) return;
       const drop = ovDrag;
-      const inside = drop.active && ovPointInFrame(e.clientX, e.clientY);
+      const overVideo = drop.active && ovPointInFrame(e.clientX, e.clientY);
+      const overTimeline = drop.active && !!(window.SFX_TIMELINE && window.SFX_TIMELINE.isPointInTimeline && window.SFX_TIMELINE.isPointInTimeline(e.clientX, e.clientY));
+      if (window.SFX_TIMELINE && window.SFX_TIMELINE.clearTileHover) window.SFX_TIMELINE.clearTileHover();
+      try { drop.tile.releasePointerCapture(drop.pointerId); } catch (_) {}
       ovEndDrag();
       if (!drop.active) { assignOverlaySound(ovEventId, drop.sound); return; }
-      if (!inside) { toast('Drop the tile on the video.'); return; }
-      assignOverlaySound(ovEventId, drop.sound);
+      if (overTimeline) {
+        const res = window.SFX_TIMELINE.dropTileAtPoint(drop.sound, e.clientX, e.clientY, ovEventId);
+        if (res) {
+          if (res.eventId) {
+            stageStore(stageKey).picks[res.eventId] = drop.sound;
+            ovEventId = res.eventId;
+            ovSetMark(ovEventId);
+          }
+          persist();
+          renderOvRail();
+          renderOvCues();
+          renderOvTiles();
+          renderStageReports();
+          previewSound(drop.sound);
+          toast('Placed ' + shortSound(drop.sound) + ' at ' + res.startTime.toFixed(2) + 's');
+          return;
+        }
+      }
+      if (overVideo) {
+        const hits = Array.from(ovHits.querySelectorAll('.ov-hit'));
+        const hitBtn = hits.find(btn => {
+          const r = btn.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        });
+        const targetEv = (hitBtn && hitBtn.dataset.event) || ovEventId;
+        selectOverlayElement(targetEv);
+        assignOverlaySound(targetEv, drop.sound);
+        return;
+      }
+      toast('Drop the tile on the video or timeline.');
     });
-    ovTiles.addEventListener('pointercancel', ovEndDrag);
+    window.addEventListener('pointercancel', e => {
+      if (!ovDrag || e.pointerId !== ovDrag.pointerId) return;
+      if (window.SFX_TIMELINE && window.SFX_TIMELINE.clearTileHover) window.SFX_TIMELINE.clearTileHover();
+      ovEndDrag();
+    });
     modeBoard.addEventListener('click', () => setBoardMode('board'));
     modeGraph.addEventListener('click', () => setBoardMode('graph'));
     mapFilters.addEventListener('click', e => {
@@ -9116,7 +9250,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   renderSyncStatus();
   if (pendingRatings().length || sync.reportDirty) scheduleSync();
 
+  window.showToast = toast;
   window.SFX_GET_CURRENT_SOUND = function() {
+    const picks = stageStore(stageKey).picks || {};
+    if (ovEventId && picks[ovEventId]) return picks[ovEventId];
+    if (ovRows && ovRows.length) return ovRows[0];
     const s = state.session;
     return s && s.deck && s.deck[s.index] ? s.deck[s.index].sound : null;
   };
@@ -9124,6 +9262,40 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   if (window.SFX_TIMELINE && window.SFX_TIMELINE.init) {
     const tlContainer = document.getElementById('sfxTimeline');
     if (tlContainer) window.SFX_TIMELINE.init(tlContainer);
+    if (window.SFX_TIMELINE.configureStageSync) {
+      window.SFX_TIMELINE.configureStageSync({
+        onSeekVideo: (t) => {
+          ovPause({ fromTimeline: true });
+          ovSeek(t, { fromTimeline: true });
+        },
+        onPlayVideo: (t) => {
+          if (!ovPlaying) {
+            ovSeek(t, { fromTimeline: true });
+            ovPlay({ fromTimeline: true });
+          }
+        },
+        onPauseVideo: () => {
+          if (ovPlaying) ovPause({ fromTimeline: true });
+        },
+        getVideoTime: () => (ovPlaying && ovReady() && !ovVideo.paused) ? ovVideo.currentTime : null,
+        onClipChange: (info) => {
+          if (info && info.type === 'delete' && info.clip && info.clip.eventId) {
+            const evId = info.clip.eventId;
+            if (!Array.isArray(info.clips) || !info.clips.some(c => c.eventId === evId)) {
+              delete stageStore(stageKey).picks[evId];
+              renderOvCues();
+              renderOvTiles();
+            }
+          } else if (info && info.type === 'reset') {
+            stageStore(stageKey).picks = {};
+            renderOvCues();
+            renderOvTiles();
+          }
+          persist();
+          renderStageReports();
+        }
+      });
+    }
   }
 
   if (state.session) {

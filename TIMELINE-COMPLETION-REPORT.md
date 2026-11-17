@@ -187,5 +187,28 @@ Following user review comparing the timeline against CapCut reference (`media_17
 ℹ fail 0
 ```
 
+---
+
+## 8. CapCut Strip Polish, Adaptive 10s Ruler, Video Sync & Dual Drop Revision
+
+Addressed user feedback comparing the timeline strip against CapCut controls, zoomed-out ruler intervals (`10:00`, `20:00`, `30:00`, `40:00`), screen scope, video synchronization, dual tile drop (video + timeline), and AI calibration:
+
+| Item | Change Implemented | Verified Output |
+|---|---|---|
+| **1. Bold, Box-Free Toolbar Strip & Contrast Clips** | Removed bordered button/chip boxes on `.tl-tool-btn`, `.tl-dur-chip`, and `.tl-time-readout`; upgraded toolbar SVGs to `15px`/`16px` bold stroke (`2.35`), added circular `.tl-play-pill` (`28px × 28px`, `border-radius: 50%`), split timecode (`cur \| tot`), `2px solid` borders, `0.9` opacity dark clip backgrounds, and peak onset transient ticks on waveforms. | `getComputedStyle(tlUndoBtn)` -> `borderStyle: "none"`, `backgroundColor: "rgba(0, 0, 0, 0)"`, `color: "rgb(242, 247, 244)"`; `#tlPlayBtn` -> `28px × 28px`, `borderRadius: "50%"`. Captures: [`strip-dark-synced-100pps.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/strip-dark-synced-100pps.png), [`strip-light-synced-100pps.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/strip-light-synced-100pps.png). |
+| **2. Zoomed-Out 10s/20s/30s Ruler** | Expanded zoom floor to `15..240 px/s` and added `getAdaptiveRulerSteps(pps)` + `formatRulerLabel(sec)`. At zoomed-out `18 px/s`, `majorStep = 10` (`subdivisions = 10`) produces `00:00`, `10:00`, `20:00`, `30:00`, `40:00`, `50:00`, `01:00:00` with 9 minor 1s ticks between labels. | [`strip-dark-zoomed-out-10s.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/strip-dark-zoomed-out-10s.png) and `tests/timeline.test.js` (`ticksBetween0And10: 9`). |
+| **3. No Timeline in Captions or Selection Tabs** | Relocated `#sfxTimeline` exclusively inside `#overlayScreen` (removed from `#trainerScreen` and removed trainer re-parenting). | Verified on Captions (`inTrainer: false`, `width: 0`) and Selection (`inSelection: false`, `width: 0`). |
+| **4. Video <-> Timeline Sync** | Added `configureStageSync`, `syncStageCues`, ruler `.tl-event-marker` badges (`1..8`), bidirectional `ovSeek` / `SFX_TIMELINE.seek` and playback locking, plus `#ovScrub` sync and background-tab playback safeguards. | Element focus seek: `vidTime1: 1.7, tlTime1: 1.7`; `seek(1.70)` -> `vidAtSeek: 1.7`; `play()` advanced `playheadTime` to `2.127s` after 420ms; `pause()` halted both. |
+| **5. Dual Tile Drop (Video OR Timeline)** | Updated `ovTiles` pointer drag handlers to highlight and accept drops on both `#ovFrame` (hitting specific `.ov-hit` zones) and `#sfxTimeline` tracks (`isPointInTimeline`, `previewTileHover`, `dropTileAtPoint`), plus guarded global `#dropVeil` when dropping desktop audio onto `#sfxTimeline`. | Simulated pointer drag of `.ov-tile` onto Track 1 highlighted `.tl-lane.is-drop-target` and toasted `"Placed own-click-crisp at 0.75s"`; video center drag set `#ovMark.hot` and bound Cue dot. |
+| **6. AI Agent Calibration Telemetry** | Added `getCalibrationData()` and exported `timelineCalibration` inside `buildStagePayload()` capturing `eventId`, `beatTime`, `startTime`, `duration`, `trimStart`, `trimEnd`, `onsetSec`, `transientLandSec`, `offsetFromBeatSec`, `track`, `trackVolume`, and `muted`. | Verified `getCalibrationData()` output in `tests/timeline.test.js` and live Chrome session (`calCount: 5` / `3` across multi-track drops). |
+
+### AI Agent Training & Manual Calibration Recommendations
+- Exported `offsetFromBeatSec` (`transientLandSec - beatTime`) lets agent pipelines learn systematic timing preferences (e.g., landing riser/whoosh peaks slightly early vs punchy pops slightly late on impact frames) directly from manual drags on the timeline rather than relying only on catalog `onsetSec`.
+- Next useful calibration aids when ready: per-clip gain sliders (dB trim relative to speechbed loudness) and motion velocity-curve tagging per beat so SFX agents learn energy matching (soft ducked clicks during quiet motion vs punchy impacts on fast camera push).
+
+### Latest Full Test Suite (`node --test tests/*.test.js`):
+- `18` passed, `0` failed (`adaptive.test.js`, `catalog.test.js`, `premium.test.js`, `selection.test.js`, and 9 timeline tests in `tests/timeline.test.js`).
+
+
 
 
