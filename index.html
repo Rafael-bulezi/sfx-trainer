@@ -3086,6 +3086,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .tl-clip.is-narrow .tl-clip-head {
   margin-bottom: 1px;
 }
+.tl-clip-wave-area {
+  position: relative;
+  width: 100%;
+  height: 26px;
+}
+.tl-clip.is-detail-expanded .tl-clip-wave-area {
+  height: 42px;
+}
 .tl-clip-canvas {
   width: 100%;
   height: 26px;
@@ -3094,6 +3102,75 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 }
 .tl-clip.is-detail-expanded .tl-clip-canvas {
   height: 42px;
+}
+/* Direct horizontal dB gain line & handle: shown only when clip is selected (and wide enough) */
+.tl-clip-gain-wrap {
+  position: absolute;
+  inset: 0;
+  cursor: ns-resize;
+  z-index: 6;
+  display: none;
+}
+.tl-clip.is-selected:not(.is-gain-hidden) .tl-clip-gain-wrap {
+  display: block;
+}
+.tl-clip-gain-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+[data-theme="light"] .tl-clip-gain-line {
+  background: rgba(17, 24, 20, 0.78);
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.85);
+}
+.tl-clip-gain-handle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 7px;
+  border-radius: 4px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--clip-accent, var(--green));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+[data-theme="light"] .tl-clip-gain-handle {
+  background: #FFFFFF;
+  border-color: var(--clip-accent, #3E9B00);
+}
+.tl-clip-gain-badge {
+  position: absolute;
+  left: calc(50% + 13px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #142018;
+  color: #58CC02;
+  border: 1px solid rgba(88, 204, 2, 0.65);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms ease;
+}
+[data-theme="light"] .tl-clip-gain-badge {
+  background: #FFFFFF;
+  color: #3E9B00;
+  border-color: #3E9B00;
+}
+.tl-clip.is-adjusting-gain .tl-clip-gain-badge,
+.tl-clip-gain-wrap:hover .tl-clip-gain-badge {
+  opacity: 1;
 }
 .tl-clip-expand-grip {
   position: absolute;
@@ -3165,7 +3242,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   z-index: 100;
   display: none;
   flex-direction: column;
-  min-width: 140px;
+  min-width: 168px;
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -3191,6 +3268,53 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   white-space: nowrap;
 }
 [data-theme="dark"] .tl-popover-title { border-bottom-color: #2b4433; }
+.tl-pop-gain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2px;
+}
+[data-theme="dark"] .tl-pop-gain { border-bottom-color: #2b4433; }
+.tl-pop-gain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tl-pop-gain-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tl-pop-gain-val {
+  border: none;
+  background: transparent;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tl-pop-gain-val.is-modified {
+  color: var(--green);
+  background: rgba(88, 204, 2, 0.14);
+}
+.tl-pop-gain-val:hover {
+  background: var(--surface-2);
+}
+.tl-pop-gain-slider {
+  width: 100%;
+  height: 4px;
+  margin: 2px 0;
+  accent-color: var(--green);
+  cursor: ew-resize;
+}
 .tl-pop-action {
   display: flex;
   align-items: center;
@@ -3913,7 +4037,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="timeline.js?v=20261117f"></script>
+<script src="timeline.js?v=20261117g"></script>
 
 <script>
 (() => {

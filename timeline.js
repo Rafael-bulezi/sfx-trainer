@@ -122,6 +122,30 @@
   const MAX_PPS = 2400;
   const DEFAULT_FPS = 30;
   const FRAME_ZOOM_THRESHOLD = 240;
+  const MIN_GAIN_DB = -24;
+  const MAX_GAIN_DB = 6;
+
+  function clampGainDb(db) {
+    const num = Number(db);
+    if (!Number.isFinite(num)) return 0;
+    const clamped = Math.max(MIN_GAIN_DB, Math.min(MAX_GAIN_DB, num));
+    return Math.round(clamped * 2) / 2;
+  }
+
+  function dbToLinear(db) {
+    return Math.pow(10, (Number(db) || 0) / 20);
+  }
+
+  function formatGainDb(db) {
+    const val = clampGainDb(db);
+    return (val > 0 ? '+' : '') + val.toFixed(1) + ' dB';
+  }
+
+  function gainDbToPercent(db) {
+    const val = clampGainDb(db);
+    const ratio = (MAX_GAIN_DB - val) / (MAX_GAIN_DB - MIN_GAIN_DB);
+    return 8 + ratio * 84;
+  }
 
   function ppsToSlider(pps) {
     const clamped = Math.max(MIN_PPS, Math.min(MAX_PPS, Number(pps) || 100));
@@ -254,6 +278,7 @@
         trimStart: c.trimStart || 0,
         trimEnd: c.trimEnd || 0,
         muted: !!c.muted,
+        gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
         isDetailExpanded: !!c.isDetailExpanded,
         isCustom: true,
         eventId: c.eventId || null,
@@ -273,6 +298,7 @@
       trimStart: c.trimStart || 0,
       trimEnd: c.trimEnd || 0,
       muted: !!c.muted,
+      gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
       isDetailExpanded: !!c.isDetailExpanded,
       eventId: c.eventId || null,
       beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
@@ -289,6 +315,7 @@
       trimStart: Math.round((c.trimStart || 0) * 1000) / 1000,
       trimEnd: Math.round((c.trimEnd || 0) * 1000) / 1000,
       muted: !!c.muted,
+      gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
       isDetailExpanded: !!c.isDetailExpanded,
       eventId: c.eventId || null,
       beatTime: typeof c.beatTime === 'number' ? Math.round(c.beatTime * 1000) / 1000 : null
@@ -501,7 +528,7 @@
   }
 
   // Draw waveform with bold discrete vertical bars & peak onset transient indicator
-  function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark) {
+  function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark, gainDb) {
     if (!canvas) return;
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
     const w = canvas.clientWidth || canvas.width || 100;
@@ -526,6 +553,7 @@
     const barGap = 1.2;
     const step = barWidth + barGap;
     const numBars = Math.max(1, Math.floor((w - 2) / step));
+    const gainScale = dbToLinear(clampGainDb(typeof gainDb === 'number' ? gainDb : 0));
 
     let maxPeak = 0;
     for (let i = 0; i < peaks.length; i++) {
@@ -543,7 +571,7 @@
       if (transientBar < 0 && maxPeak > 0.05 && pVal >= 0.75 * maxPeak) {
         transientBar = b;
       }
-      const amp = Math.max(0.08, Math.min(1, pVal));
+      const amp = Math.max(0.06, Math.min(1, pVal * gainScale));
       const barH = Math.max(2, amp * maxBarHeight);
 
       const topY = centerY - barH;
@@ -716,13 +744,71 @@
     });
   }
 
+  function formatClipMetaText(clip) {
+    const g = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    if (Math.abs(g) < 0.05) return clip.duration.toFixed(2) + 's';
+    return clip.duration.toFixed(2) + 's · ' + (g > 0 ? '+' : '') + g.toFixed(1).replace(/\.0$/, '') + 'dB';
+  }
+
+  function applyClipGainDOM(index, isDark) {
+    const clip = state.clips[index];
+    if (!clip) return;
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+    const themeDark = typeof isDark === 'boolean' ? isDark : isCurrentDarkTheme();
+
+    if (state.dom.lanesContainer) {
+      const clipEl = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + index + '"]');
+      if (clipEl) {
+        clipEl.classList.toggle('has-gain', Math.abs(gainDb) >= 0.05);
+        clipEl.title = clip.name + ' (' + formatGainDb(gainDb) + ')';
+        const durEl = clipEl.querySelector('.tl-clip-dur');
+        if (durEl) durEl.textContent = formatClipMetaText(clip);
+        const lineEl = clipEl.querySelector('.tl-clip-gain-line');
+        if (lineEl) lineEl.style.top = gainDbToPercent(gainDb).toFixed(1) + '%';
+        const badgeEl = clipEl.querySelector('.tl-clip-gain-badge');
+        if (badgeEl) badgeEl.textContent = formatGainDb(gainDb);
+        const canvas = clipEl.querySelector('.tl-clip-canvas');
+        if (canvas && clip.peaks) {
+          drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, themeDark, gainDb);
+        }
+      }
+    }
+
+    if (state.selectedClipIndex === index && state.dom.popover && state.dom.popover.style.display !== 'none') {
+      const slider = state.dom.popover.querySelector('#tlPopGainSlider');
+      const valBtn = state.dom.popover.querySelector('#tlPopGainReset');
+      if (slider) slider.value = String(gainDb);
+      if (valBtn) {
+        valBtn.textContent = formatGainDb(gainDb);
+        valBtn.classList.toggle('is-modified', Math.abs(gainDb) >= 0.05);
+      }
+    }
+  }
+
+  function setClipGain(index, gainDb, opts) {
+    const clip = state.clips[index];
+    if (!clip) return null;
+    if (!(opts && opts.skipHistory)) snapshotHistory();
+    clip.gainDb = clampGainDb(gainDb);
+    applyClipGainDOM(index);
+    if (!(opts && opts.skipPersist)) persistState();
+    if (!(opts && opts.skipNotify)) notifyClipChange('gain', clip);
+    return clip.gainDb;
+  }
+
   function createClipElement(clip, index, trackIdx, isDark) {
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+
     const clipEl = document.createElement('div');
     clipEl.className = 'tl-clip track-' + trackIdx +
       (state.selectedClipIndex === index ? ' is-selected' : '') +
       (clip.isDetailExpanded ? ' is-detail-expanded' : '') +
+      (Math.abs(gainDb) >= 0.05 ? ' has-gain' : '') +
       (clip.muted ? ' is-muted' : '');
     clipEl.dataset.index = String(index);
+    clipEl.title = clip.name + ' (' + formatGainDb(gainDb) + ')';
 
     const pps = state.pixelsPerSecond;
     const leftPx = clip.startTime * pps;
@@ -732,6 +818,9 @@
     clipEl.style.width = widthPx + 'px';
     if (widthPx < 65) {
       clipEl.classList.add('is-narrow');
+    }
+    if (widthPx < 24) {
+      clipEl.classList.add('is-gain-hidden');
     }
 
     const trackCfg = TRACK_CONFIG[trackIdx % TRACK_CONFIG.length];
@@ -746,9 +835,17 @@
       <div class="tl-clip-content">
         <div class="tl-clip-head">
           <span class="tl-clip-label">${clip.name}</span>
-          <span class="tl-clip-dur">${clip.duration.toFixed(2)}s</span>
+          <span class="tl-clip-dur">${formatClipMetaText(clip)}</span>
         </div>
-        <canvas class="tl-clip-canvas"></canvas>
+        <div class="tl-clip-wave-area">
+          <canvas class="tl-clip-canvas"></canvas>
+          <div class="tl-clip-gain-wrap" title="Drag vertically for dB gain (double-click to reset 0 dB)">
+            <div class="tl-clip-gain-line" style="top: ${gainDbToPercent(gainDb).toFixed(1)}%">
+              <span class="tl-clip-gain-handle"></span>
+              <span class="tl-clip-gain-badge">${formatGainDb(gainDb)}</span>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="tl-clip-handle tl-handle-right" title="Trim end">
         <span class="tl-handle-grip"></span>
@@ -764,11 +861,57 @@
     getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(widthPx / 2))))
       .then(peaks => {
         clip.peaks = peaks;
-        drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark);
+        drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark, clip.gainDb);
       })
       .catch(err => {
         console.warn('[SFX-TIMELINE] Could not decode clip peaks:', clip.id, err);
       });
+
+    // Direct vertical dB gain handle interaction on selected clip
+    const gainWrap = clipEl.querySelector('.tl-clip-gain-wrap');
+    if (gainWrap) {
+      gainWrap.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        setClipGain(index, 0);
+      });
+      gainWrap.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        try { gainWrap.setPointerCapture(e.pointerId); } catch (_) {}
+        snapshotHistory();
+        state.isInteracting = true;
+        clipEl.classList.add('is-adjusting-gain');
+        document.body.style.cursor = 'ns-resize';
+
+        const startY = e.clientY;
+        const initialGain = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+
+        function onMove(ev) {
+          const deltaY = ev.clientY - startY;
+          const rawNext = initialGain - (deltaY / 3);
+          const snappedZero = Math.abs(rawNext) < 0.35 ? 0 : rawNext;
+          setClipGain(index, snappedZero, { skipHistory: true, skipPersist: true, skipNotify: true });
+        }
+
+        function onUp() {
+          state.isInteracting = false;
+          clipEl.classList.remove('is-adjusting-gain');
+          document.body.style.cursor = '';
+          try { gainWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          gainWrap.removeEventListener('pointermove', onMove);
+          gainWrap.removeEventListener('pointerup', onUp);
+          persistState();
+          notifyClipChange('gain', clip);
+        }
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        gainWrap.addEventListener('pointermove', onMove);
+        gainWrap.addEventListener('pointerup', onUp);
+      });
+    }
 
     // Detail expand / collapse toggle button
     const expandGrip = clipEl.querySelector('.tl-clip-expand-grip');
@@ -814,10 +957,11 @@
         clipEl.style.left = (clip.startTime * state.pixelsPerSecond) + 'px';
         clipEl.style.width = (clip.duration * state.pixelsPerSecond) + 'px';
         clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
-        clipEl.querySelector('.tl-clip-dur').textContent = clip.duration.toFixed(2) + 's';
+        clipEl.classList.toggle('is-gain-hidden', clip.duration * state.pixelsPerSecond < 24);
+        clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark));
+          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb));
       }
 
       function onUp() {
@@ -870,10 +1014,11 @@
 
         clipEl.style.width = (clip.duration * state.pixelsPerSecond) + 'px';
         clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
-        clipEl.querySelector('.tl-clip-dur').textContent = clip.duration.toFixed(2) + 's';
+        clipEl.classList.toggle('is-gain-hidden', clip.duration * state.pixelsPerSecond < 24);
+        clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark));
+          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb));
       }
 
       function onUp() {
@@ -897,7 +1042,7 @@
 
     // Clip body click and drag
     clipEl.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.tl-clip-handle') || e.target.closest('.tl-clip-expand-grip')) return;
+      if (e.target.closest('.tl-clip-handle') || e.target.closest('.tl-clip-expand-grip') || e.target.closest('.tl-clip-gain-wrap')) return;
       if (e.button !== 0) return;
 
       selectClip(index, clipEl);
@@ -998,8 +1143,18 @@
       state.dom.popover = popover;
     }
 
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+
     popover.innerHTML = `
       <div class="tl-popover-title">${clip.name}</div>
+      <div class="tl-pop-gain">
+        <div class="tl-pop-gain-head">
+          <span class="tl-pop-gain-label">Gain</span>
+          <button type="button" class="tl-pop-gain-val ${Math.abs(gainDb) >= 0.05 ? 'is-modified' : ''}" id="tlPopGainReset" title="Click to reset to 0.0 dB">${formatGainDb(gainDb)}</button>
+        </div>
+        <input type="range" class="tl-pop-gain-slider" id="tlPopGainSlider" min="${MIN_GAIN_DB}" max="${MAX_GAIN_DB}" step="0.5" value="${gainDb}" aria-label="Clip gain in dB">
+      </div>
       <button type="button" class="tl-pop-action" id="tlPopPlay">
         <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
         Play from here
@@ -1023,6 +1178,31 @@
     `;
 
     // Handlers
+    const gainSlider = popover.querySelector('#tlPopGainSlider');
+    const gainResetBtn = popover.querySelector('#tlPopGainReset');
+    let sliderSnapshotTaken = false;
+    if (gainSlider) {
+      gainSlider.addEventListener('pointerdown', () => {
+        sliderSnapshotTaken = false;
+      });
+      gainSlider.addEventListener('input', (e) => {
+        if (!sliderSnapshotTaken) {
+          snapshotHistory();
+          sliderSnapshotTaken = true;
+        }
+        setClipGain(state.selectedClipIndex, parseFloat(e.target.value), { skipHistory: true, skipPersist: true, skipNotify: true });
+      });
+      gainSlider.addEventListener('change', (e) => {
+        setClipGain(state.selectedClipIndex, parseFloat(e.target.value), { skipHistory: true });
+        sliderSnapshotTaken = false;
+      });
+    }
+    if (gainResetBtn) {
+      gainResetBtn.onclick = () => {
+        setClipGain(state.selectedClipIndex, 0);
+      };
+    }
+
     popover.querySelector('#tlPopPlay').onclick = () => {
       seek(clip.startTime);
       play();
@@ -1168,7 +1348,7 @@
       const el = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + idx + '"]');
       if (el && clip.peaks) {
         const canvas = el.querySelector('.tl-clip-canvas');
-        drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isDark);
+        drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isDark, clip.gainDb);
       }
     });
   }
@@ -1292,7 +1472,8 @@
 
           const gainNode = ctx.createGain();
           const trackVol = trackCfg ? trackCfg.volume : 0.8;
-          gainNode.gain.value = trackVol;
+          const clipGainLin = dbToLinear(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+          gainNode.gain.value = trackVol * clipGainLin;
 
           source.connect(gainNode);
           gainNode.connect(ctx.destination);
@@ -1425,6 +1606,7 @@
       trimStart: 0,
       trimEnd: 0,
       muted: false,
+      gainDb: clampGainDb((extraMeta && typeof extraMeta.gainDb === 'number') ? extraMeta.gainDb : 0),
       isDetailExpanded: false,
       eventId: (extraMeta && extraMeta.eventId) || null,
       beatTime: (extraMeta && typeof extraMeta.beatTime === 'number') ? extraMeta.beatTime : null
@@ -1943,6 +2125,7 @@
         trimStart: 0,
         trimEnd: 0,
         muted: false,
+        gainDb: 0,
         eventId: targetEvent,
         beatTime: evObj ? evObj.t : null
       });
@@ -1959,6 +2142,7 @@
         trimStart: 0,
         trimEnd: 0,
         muted: false,
+        gainDb: 0,
         isDetailExpanded: false,
         eventId: targetEvent,
         beatTime: evObj ? evObj.t : null
@@ -2020,6 +2204,7 @@
 
       if (prev && prev.id === meta.id) {
         prev.muted = isMuted || !!prev.userMuted;
+        prev.gainDb = clampGainDb(typeof prev.gainDb === 'number' ? prev.gainDb : 0);
         prev.beatTime = ev.t;
         prev.onsetSec = meta.onsetSec;
         nextClips.push(prev);
@@ -2037,6 +2222,7 @@
           trimStart: 0,
           trimEnd: 0,
           muted: isMuted,
+          gainDb: prev && typeof prev.gainDb === 'number' ? clampGainDb(prev.gainDb) : 0,
           isDetailExpanded: prev ? !!prev.isDetailExpanded : false,
           eventId: ev.id,
           beatTime: ev.t
@@ -2067,7 +2253,9 @@
       const offsetFromBeatSec = beatTime != null ? Number((transientLandSec - beatTime).toFixed(3)) : null;
       const trackCfg = state.tracks[clip.track || 0];
       const trackVol = trackCfg ? trackCfg.volume : 0.8;
-      const gainDb = Number((20 * Math.log10(Math.max(0.01, trackVol))).toFixed(1));
+      const trackGainDb = Number((20 * Math.log10(Math.max(0.01, trackVol))).toFixed(1));
+      const clipGainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+      const netGainDb = Number((trackGainDb + clipGainDb).toFixed(1));
       const startFrame = Math.round(clip.startTime * fps);
       const beatFrame = beatTime != null ? Math.round(beatTime * fps) : null;
       const transientFrame = Math.round(transientLandSec * fps);
@@ -2094,7 +2282,9 @@
         end_s: Number((clip.startTime + clip.duration).toFixed(3)),
         dur_s: Number(clip.duration.toFixed(3)),
         onset_in_clip_s: Number(effectiveOnset.toFixed(4)),
-        gain_db: gainDb,
+        gainDb: clipGainDb,
+        trackGainDb: trackGainDb,
+        gain_db: netGainDb,
         track: clip.track || 0,
         trackVolume: trackVol,
         muted: !!(clip.muted || (trackCfg && trackCfg.muted)),
@@ -2172,6 +2362,7 @@
         trimStart: 0,
         trimEnd: 0,
         muted: false,
+        gainDb: 0,
         isDetailExpanded: false,
         isCustom: true,
         eventId: null,
@@ -2242,6 +2433,9 @@
     getRenderWidth,
     ppsToSlider,
     sliderToPps,
+    setClipGain,
+    clampGainDb,
+    formatGainDb,
     handleDroppedAudioFile,
     configureStageSync,
     syncStageCues,

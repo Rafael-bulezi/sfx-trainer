@@ -190,3 +190,31 @@ test('frame-level zoom scales up to 2400 px/s with 1f/2f/5f/10f 30fps ruler step
   assert.strictEqual(timeline.sliderToPps(0), 15);
   assert.strictEqual(timeline.sliderToPps(100), 2400);
 });
+
+test('per-clip dB gain handle clamps to -24..+6 dB (0.5 dB steps) and updates calibration net dB', () => {
+  assert.strictEqual(typeof timeline.setClipGain, 'function');
+  assert.strictEqual(typeof timeline.clampGainDb, 'function');
+  assert.strictEqual(typeof timeline.formatGainDb, 'function');
+
+  timeline.setZoom(100);
+  const clip = timeline.addClip('bubble-pop.wav', 0, 1.2);
+  const idx = timeline.getState().clips.indexOf(clip);
+  assert.ok(idx >= 0, 'clip index present');
+  assert.strictEqual(clip.gainDb, 0);
+
+  timeline.setClipGain(idx, -9.5);
+  assert.strictEqual(timeline.getState().clips[idx].gainDb, -9.5);
+  assert.strictEqual(timeline.formatGainDb(-9.5), '-9.5 dB');
+
+  // Clamping out-of-range and rounding to 0.5 dB increments
+  assert.strictEqual(timeline.setClipGain(idx, -40), -24);
+  assert.strictEqual(timeline.setClipGain(idx, 12), 6);
+  assert.strictEqual(timeline.formatGainDb(6), '+6.0 dB');
+
+  timeline.setClipGain(idx, -6.5);
+  const cal = timeline.getCalibrationData().find(c => c.clipId === 'bubble-pop.wav' && Math.abs(c.startTime - 1.2) < 0.01);
+  assert.ok(cal, 'calibration entry present');
+  assert.strictEqual(cal.gainDb, -6.5);
+  assert.strictEqual(cal.trackGainDb, -1.4); // track 0 default vol 0.85 => 20*log10(0.85) = -1.4 dB
+  assert.strictEqual(cal.gain_db, -7.9);
+});
