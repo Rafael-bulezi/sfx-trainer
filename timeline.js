@@ -118,6 +118,22 @@
     return peaks;
   }
 
+  const MIN_PPS = 15;
+  const MAX_PPS = 2400;
+  const DEFAULT_FPS = 30;
+  const FRAME_ZOOM_THRESHOLD = 240;
+
+  function ppsToSlider(pps) {
+    const clamped = Math.max(MIN_PPS, Math.min(MAX_PPS, Number(pps) || 100));
+    const u = Math.log(clamped / MIN_PPS) / Math.log(MAX_PPS / MIN_PPS);
+    return Math.round(u * 100);
+  }
+
+  function sliderToPps(val) {
+    const u = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+    return Math.round(MIN_PPS * Math.pow(MAX_PPS / MIN_PPS, u));
+  }
+
   // State
   const state = {
     clips: [],
@@ -125,10 +141,11 @@
     activeSlot: null,
     stageKey: 'overlay',
     stageDuration: 7.0,
+    stageFps: DEFAULT_FPS,
     stageEvents: [],
     tracks: JSON.parse(JSON.stringify(TRACK_CONFIG)),
     playheadTime: 0.0,
-    pixelsPerSecond: 100, // 15 to 240
+    pixelsPerSecond: 100, // MIN_PPS (15) to MAX_PPS (2400)
     isCollapsed: false,
     isPlaying: false,
     isInteracting: false,
@@ -297,7 +314,7 @@
           state.tracks = data.tracks;
         }
         if (typeof data.pixelsPerSecond === 'number') {
-          state.pixelsPerSecond = Math.max(15, Math.min(240, data.pixelsPerSecond));
+          state.pixelsPerSecond = Math.max(MIN_PPS, Math.min(MAX_PPS, data.pixelsPerSecond));
         }
         if (typeof data.isCollapsed === 'boolean') {
           state.isCollapsed = data.isCollapsed;
@@ -379,6 +396,34 @@
     return (m < 10 ? '0' : '') + m + ':' + (rem < 10 ? '0' : '') + rem;
   }
 
+  function getActiveFps(fpsOverride) {
+    return Math.max(1, Math.round(fpsOverride || state.stageFps || DEFAULT_FPS));
+  }
+
+  function isFrameZoom(pps) {
+    const val = typeof pps === 'number' ? pps : state.pixelsPerSecond;
+    return val >= FRAME_ZOOM_THRESHOLD;
+  }
+
+  function formatFrameTime(sec, fps) {
+    const safeFps = getActiveFps(fps);
+    const totalFrames = Math.max(0, Math.round((sec || 0) * safeFps));
+    const frames = totalFrames % safeFps;
+    const totalSec = Math.floor(totalFrames / safeFps);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+  }
+
+  function quantizeTime(sec, fps) {
+    const s = Math.max(0, sec || 0);
+    if (isFrameZoom()) {
+      const safeFps = getActiveFps(fps);
+      return Math.round(s * safeFps) / safeFps;
+    }
+    return Math.round(s * 20) / 20;
+  }
+
   function getTotalDuration() {
     let maxEnd = state.stageDuration || 7.0;
     for (const c of state.clips) {
@@ -404,30 +449,49 @@
     return Math.max(vpWidth, contentPixels, 1200);
   }
 
-  // Adaptive ruler intervals matching CapCut zoomed-out 10s/20s/30s/40s steps
-  function getAdaptiveRulerSteps(pps) {
+  // Adaptive ruler intervals matching CapCut from zoomed-out 10s/20s/30s down to 1f (1/fps)
+  function getAdaptiveRulerSteps(pps, fps) {
     const safePps = Math.max(5, Number(pps) || 100);
-    const candidates = [0.5, 1, 2, 5, 10, 20, 30, 60];
-    let majorStep = 60;
-    for (const c of candidates) {
-      if (c * safePps >= 115) {
-        majorStep = c;
+    const safeFps = getActiveFps(fps);
+    const table = [
+      { majorStep: 1 / safeFps, subdivisions: 1, minPps: 45 * safeFps, isFrameMode: true },
+      { majorStep: 2 / safeFps, subdivisions: 2, minPps: 25 * safeFps, isFrameMode: true },
+      { majorStep: 5 / safeFps, subdivisions: 5, minPps: 12 * safeFps, isFrameMode: true },
+      { majorStep: 10 / safeFps, subdivisions: 5, minPps: 8 * safeFps, isFrameMode: true },
+      { majorStep: 15 / safeFps, subdivisions: 5, minPps: 5.5 * safeFps, isFrameMode: true },
+      { majorStep: 1, subdivisions: 5, minPps: 90, isFrameMode: false },
+      { majorStep: 2, subdivisions: 5, minPps: 50, isFrameMode: false },
+      { majorStep: 5, subdivisions: 5, minPps: 23, isFrameMode: false },
+      { majorStep: 10, subdivisions: 10, minPps: 11.5, isFrameMode: false },
+      { majorStep: 20, subdivisions: 10, minPps: 5.75, isFrameMode: false },
+      { majorStep: 30, subdivisions: 10, minPps: 3.8, isFrameMode: false },
+      { majorStep: 60, subdivisions: 5, minPps: 0, isFrameMode: false }
+    ];
+    let chosen = table[table.length - 1];
+    for (const row of table) {
+      if (safePps >= row.minPps) {
+        chosen = row;
         break;
       }
     }
-    const subdivisions = (majorStep === 10 || majorStep === 20 || majorStep === 30) ? 10 : 5;
     return {
-      majorStep,
-      subdivisions,
-      minorStep: majorStep / subdivisions
+      majorStep: chosen.majorStep,
+      subdivisions: chosen.subdivisions,
+      minorStep: chosen.majorStep / chosen.subdivisions,
+      isFrameMode: chosen.isFrameMode,
+      fps: safeFps
     };
   }
 
-  function formatRulerLabel(sec) {
+  function formatRulerLabel(sec, majorStep, fps) {
+    const safeFps = getActiveFps(fps);
     const s = Math.max(0, sec || 0);
-    const totalSec = Math.floor(s + 1e-6);
-    const frac = Math.max(0, s - totalSec);
-    const frames = Math.round(frac * 30);
+    const totalFrames = Math.round(s * safeFps);
+    const totalSec = Math.floor(totalFrames / safeFps);
+    const frames = totalFrames % safeFps;
+    if (typeof majorStep === 'number' && majorStep < 1 && frames > 0) {
+      return String(frames).padStart(2, '0') + 'f';
+    }
     if (totalSec >= 60) {
       const m = Math.floor(totalSec / 60);
       const rem = totalSec % 60;
@@ -443,12 +507,15 @@
     const w = canvas.clientWidth || canvas.width || 100;
     const h = canvas.clientHeight || canvas.height || 26;
 
-    canvas.width = Math.max(10, Math.floor(w * dpr));
+    const maxCanvasPx = 8192;
+    const rawTargetW = Math.max(10, Math.floor(w * dpr));
+    const scaleX = rawTargetW > maxCanvasPx ? (maxCanvasPx / w) : dpr;
+    canvas.width = Math.max(10, Math.floor(w * scaleX));
     canvas.height = Math.max(10, Math.floor(h * dpr));
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.scale(dpr, dpr);
+    ctx.scale(scaleX, dpr);
     ctx.clearRect(0, 0, w, h);
 
     if (!peaks || !peaks.length) return;
@@ -509,25 +576,30 @@
     rulerEl.style.width = renderWidth + 'px';
 
     const renderDuration = renderWidth / pps;
-    const { majorStep, minorStep } = getAdaptiveRulerSteps(pps);
+    const fps = getActiveFps();
+    const { majorStep, subdivisions, minorStep, isFrameMode } = getAdaptiveRulerSteps(pps, fps);
+    const maxTicks = Math.min(4000, Math.ceil((renderDuration + 1e-6) / minorStep));
+    const frag = document.createDocumentFragment();
 
-    for (let t = 0; t <= renderDuration + 0.01; t += minorStep) {
-      const rounded = Math.round(t * 100) / 100;
-      const mod = rounded % majorStep;
-      const isMajor = Math.abs(mod) < 0.02 || Math.abs(mod - majorStep) < 0.02;
-      const x = rounded * pps;
+    for (let i = 0; i <= maxTicks; i++) {
+      const t = i * minorStep;
+      if (t > renderDuration + 1e-4) break;
+      const isMajor = (i % subdivisions) === 0;
+      const totalFrames = Math.round(t * fps);
+      const isSecondBoundary = isFrameMode && (totalFrames % fps === 0);
+      const x = t * pps;
 
       const tick = document.createElement('div');
-      tick.className = 'tl-ruler-tick ' + (isMajor ? 'major' : 'minor');
+      tick.className = 'tl-ruler-tick ' + (isMajor ? 'major' : 'minor') + (isSecondBoundary ? ' is-sec-mark' : '');
       tick.style.left = x + 'px';
-      rulerEl.appendChild(tick);
+      frag.appendChild(tick);
 
       if (isMajor) {
         const lbl = document.createElement('span');
-        lbl.className = 'tl-ruler-label';
+        lbl.className = 'tl-ruler-label' + (isFrameMode && !isSecondBoundary ? ' is-frame-label' : '');
         lbl.style.left = x + 'px';
-        lbl.textContent = formatRulerLabel(rounded);
-        rulerEl.appendChild(lbl);
+        lbl.textContent = formatRulerLabel(t, majorStep, fps);
+        frag.appendChild(lbl);
       }
     }
 
@@ -540,14 +612,16 @@
         marker.className = 'tl-event-marker';
         marker.style.left = (ev.t * pps) + 'px';
         marker.textContent = String(idx + 1);
-        marker.title = (idx + 1) + ' · ' + (ev.label || ev.id) + ' (' + ev.t.toFixed(2) + 's)';
+        marker.title = (idx + 1) + ' · ' + (ev.label || ev.id) + ' (' + ev.t.toFixed(2) + 's · f' + Math.round(ev.t * fps) + ')';
         marker.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
           seek(ev.t);
         });
-        rulerEl.appendChild(marker);
+        frag.appendChild(marker);
       });
     }
+
+    rulerEl.appendChild(frag);
   }
 
   // Render Lane Headers
@@ -609,6 +683,13 @@
     state.dom.lanesContainer.innerHTML = '';
     const renderWidth = getRenderWidth();
     const isDark = isCurrentDarkTheme();
+    const fps = getActiveFps();
+    const showFrameGrid = state.pixelsPerSecond >= 360;
+    state.dom.lanesContainer.classList.toggle('is-frame-grid', showFrameGrid);
+    if (showFrameGrid) {
+      state.dom.lanesContainer.style.setProperty('--tl-frame-w', (state.pixelsPerSecond / fps).toFixed(3) + 'px');
+      state.dom.lanesContainer.style.setProperty('--tl-sec-w', state.pixelsPerSecond.toFixed(3) + 'px');
+    }
 
     state.tracks.forEach((track, trackIdx) => {
       if (!track.visible) return;
@@ -680,7 +761,7 @@
     const canvas = clipEl.querySelector('.tl-clip-canvas');
 
     // Async decode and draw peaks
-    getClipPeaks(clip, Math.min(160, Math.max(30, Math.floor(widthPx / 2))))
+    getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(widthPx / 2))))
       .then(peaks => {
         clip.peaks = peaks;
         drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark);
@@ -714,23 +795,28 @@
       const initialDur = clip.duration;
       const origDur = clip.originalDuration || initialDur;
       const initialTrimStart = clip.trimStart || 0;
+      const fps = getActiveFps();
+      const minDur = isFrameZoom() ? (1 / fps) : 0.05;
 
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
-        const deltaSec = deltaX / state.pixelsPerSecond;
-        const newTrimStart = Math.max(0, Math.min(origDur - 0.05, initialTrimStart + deltaSec));
+        let deltaSec = deltaX / state.pixelsPerSecond;
+        if (state.snapEnabled && isFrameZoom()) {
+          deltaSec = Math.round(deltaSec * fps) / fps;
+        }
+        const newTrimStart = Math.max(0, Math.min(origDur - minDur, initialTrimStart + deltaSec));
         const appliedTrimChange = newTrimStart - initialTrimStart;
 
         clip.trimStart = newTrimStart;
-        clip.startTime = initialStartTime + appliedTrimChange;
-        clip.duration = Math.max(0.05, initialDur - appliedTrimChange);
+        clip.startTime = Math.max(0, initialStartTime + appliedTrimChange);
+        clip.duration = Math.max(minDur, initialDur - appliedTrimChange);
 
         clipEl.style.left = (clip.startTime * state.pixelsPerSecond) + 'px';
         clipEl.style.width = (clip.duration * state.pixelsPerSecond) + 'px';
         clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
         clipEl.querySelector('.tl-clip-dur').textContent = clip.duration.toFixed(2) + 's';
 
-        getClipPeaks(clip, Math.min(160, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
+        getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
           .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark));
       }
 
@@ -767,12 +853,17 @@
       const initialDur = clip.duration;
       const origDur = clip.originalDuration || initialDur;
       const initialTrimEnd = clip.trimEnd || 0;
+      const fps = getActiveFps();
+      const minDur = isFrameZoom() ? (1 / fps) : 0.05;
 
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
-        const deltaSec = deltaX / state.pixelsPerSecond;
+        let deltaSec = deltaX / state.pixelsPerSecond;
+        if (state.snapEnabled && isFrameZoom()) {
+          deltaSec = Math.round(deltaSec * fps) / fps;
+        }
         const maxAllowedDur = origDur - (clip.trimStart || 0);
-        const newDur = Math.max(0.05, Math.min(maxAllowedDur, initialDur + deltaSec));
+        const newDur = Math.max(minDur, Math.min(maxAllowedDur, initialDur + deltaSec));
 
         clip.duration = newDur;
         clip.trimEnd = Math.max(0, origDur - (clip.trimStart || 0) - newDur);
@@ -781,7 +872,7 @@
         clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
         clipEl.querySelector('.tl-clip-dur').textContent = clip.duration.toFixed(2) + 's';
 
-        getClipPeaks(clip, Math.min(160, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
+        getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
           .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark));
       }
 
@@ -815,21 +906,22 @@
       const initialStartTime = clip.startTime;
       let hasDragged = false;
       state.isInteracting = true;
-      clipEl.setPointerCapture(e.pointerId);
+      try { clipEl.setPointerCapture(e.pointerId); } catch (_) {}
 
       function snapTime(sec) {
         if (!state.snapEnabled) return sec;
+        const magThresh = Math.min(0.06, 12 / state.pixelsPerSecond);
         if (Array.isArray(state.stageEvents)) {
           const onset = clip.onsetSec || 0;
           for (const ev of state.stageEvents) {
             if (typeof ev.t === 'number') {
               const beatAligned = Math.max(0, ev.t - onset);
-              if (Math.abs(sec - beatAligned) < 0.06) return beatAligned;
-              if (Math.abs(sec - ev.t) < 0.06) return ev.t;
+              if (Math.abs(sec - beatAligned) < magThresh) return beatAligned;
+              if (Math.abs(sec - ev.t) < magThresh) return ev.t;
             }
           }
         }
-        return Math.round(sec * 20) / 20;
+        return quantizeTime(sec);
       }
 
       function onMove(ev) {
@@ -1036,18 +1128,28 @@
   const SVG_PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>';
 
   function updateTimeReadout() {
+    const fps = getActiveFps();
+    const frameMode = isFrameZoom();
+    const curText = frameMode ? formatFrameTime(state.playheadTime, fps) : formatTime(state.playheadTime);
+    const totText = frameMode ? formatFrameTime(getTotalDuration(), fps) : formatTime(getTotalDuration());
     if (state.dom.timeReadout) {
       const curEl = state.dom.timeReadout.querySelector('.tl-time-cur');
       const totEl = state.dom.timeReadout.querySelector('.tl-time-tot');
       if (curEl && totEl) {
-        curEl.textContent = formatTime(state.playheadTime);
-        totEl.textContent = formatTime(getTotalDuration());
+        curEl.textContent = curText;
+        totEl.textContent = totText;
       } else {
-        state.dom.timeReadout.textContent = formatTime(state.playheadTime) + ' | ' + formatTime(getTotalDuration());
+        state.dom.timeReadout.textContent = curText + ' | ' + totText;
       }
     }
     if (state.dom.durChip) {
       state.dom.durChip.textContent = '~ ' + getTotalDuration().toFixed(2) + 's';
+    }
+    if (state.dom.zoomSlider) {
+      const pxPerFrame = (state.pixelsPerSecond / fps).toFixed(1);
+      state.dom.zoomSlider.title = frameMode
+        ? ('Zoom: ' + state.pixelsPerSecond + ' px/s (' + pxPerFrame + ' px/f · Frame mode)')
+        : ('Zoom: ' + state.pixelsPerSecond + ' px/s');
     }
   }
 
@@ -1246,11 +1348,36 @@
     if (wasPlaying) play(opts);
   }
 
-  function setZoom(pps) {
-    state.pixelsPerSecond = Math.max(15, Math.min(240, pps));
-    if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(state.pixelsPerSecond);
+  function setZoom(pps, anchorOpt) {
+    const oldPps = state.pixelsPerSecond || 100;
+    const vp = state.dom.scrollViewport;
+    let anchorTime = null;
+    let anchorOffsetPx = null;
+
+    if (anchorOpt && typeof anchorOpt.timeSec === 'number' && typeof anchorOpt.viewportOffsetPx === 'number') {
+      anchorTime = anchorOpt.timeSec;
+      anchorOffsetPx = anchorOpt.viewportOffsetPx;
+    } else if (vp && vp.clientWidth > 0) {
+      const sl = vp.scrollLeft;
+      const vw = vp.clientWidth;
+      const phX = state.playheadTime * oldPps;
+      if (phX >= sl && phX <= sl + vw) {
+        anchorTime = state.playheadTime;
+        anchorOffsetPx = phX - sl;
+      } else {
+        anchorTime = (sl + vw / 2) / oldPps;
+        anchorOffsetPx = vw / 2;
+      }
+    }
+
+    state.pixelsPerSecond = Math.max(MIN_PPS, Math.min(MAX_PPS, Math.round(Number(pps) || 100)));
+    if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(ppsToSlider(state.pixelsPerSecond));
     persistState();
     renderAll();
+
+    if (vp && anchorTime != null && anchorOffsetPx != null && vp.scrollWidth > vp.clientWidth) {
+      vp.scrollLeft = Math.max(0, Math.round(anchorTime * state.pixelsPerSecond - anchorOffsetPx));
+    }
   }
 
   function toggleCollapse() {
@@ -1293,7 +1420,7 @@
       originalDuration: meta.duration,
       onsetSec: meta.onsetSec,
       duration: meta.duration,
-      startTime: Math.round(start * 20) / 20,
+      startTime: Math.round(Math.max(0, start) * 1000) / 1000,
       track: Math.min(2, Math.max(0, trk)),
       trimStart: 0,
       trimEnd: 0,
@@ -1375,7 +1502,7 @@
             <button type="button" class="tl-tool-btn" id="tlZoomOut" title="Zoom out" aria-label="Zoom out">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </button>
-            <input type="range" class="tl-zoom-slider" id="tlZoomSlider" min="15" max="240" step="5" value="${state.pixelsPerSecond}" title="Zoom level">
+            <input type="range" class="tl-zoom-slider" id="tlZoomSlider" min="0" max="100" step="1" value="${ppsToSlider(state.pixelsPerSecond)}" title="Zoom level">
             <button type="button" class="tl-tool-btn" id="tlZoomIn" title="Zoom in" aria-label="Zoom in">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             </button>
@@ -1452,17 +1579,33 @@
     state.dom.expandBtn.addEventListener('click', toggleCollapse);
 
     state.dom.zoomSlider.addEventListener('input', (e) => {
-      setZoom(parseInt(e.target.value, 10));
+      setZoom(sliderToPps(parseInt(e.target.value, 10)));
     });
 
     state.dom.zoomIn.addEventListener('click', () => {
-      const step = state.pixelsPerSecond < 40 ? 10 : 20;
-      setZoom(state.pixelsPerSecond + step);
+      const next = Math.max(state.pixelsPerSecond + 5, Math.round(state.pixelsPerSecond * 1.35));
+      setZoom(next);
     });
     state.dom.zoomOut.addEventListener('click', () => {
-      const step = state.pixelsPerSecond <= 40 ? 10 : 20;
-      setZoom(state.pixelsPerSecond - step);
+      const next = Math.min(state.pixelsPerSecond - 5, Math.round(state.pixelsPerSecond / 1.35));
+      setZoom(next);
     });
+
+    if (state.dom.scrollViewport) {
+      state.dom.scrollViewport.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.altKey) return;
+        e.preventDefault();
+        const vp = state.dom.scrollViewport;
+        const vpRect = vp.getBoundingClientRect();
+        const offsetPx = e.clientX - vpRect.left;
+        const timeAtCursor = Math.max(0, (vp.scrollLeft + offsetPx) / state.pixelsPerSecond);
+        const factor = e.deltaY < 0 ? 1.2 : (1 / 1.2);
+        const nextPps = e.deltaY < 0
+          ? Math.max(state.pixelsPerSecond + 2, Math.round(state.pixelsPerSecond * factor))
+          : Math.min(state.pixelsPerSecond - 2, Math.round(state.pixelsPerSecond * factor));
+        setZoom(nextPps, { timeSec: timeAtCursor, viewportOffsetPx: offsetPx });
+      }, { passive: false });
+    }
 
     state.dom.snapBtn.addEventListener('click', () => {
       state.snapEnabled = !state.snapEnabled;
@@ -1552,7 +1695,47 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') deselectClip();
+      if (e.key === 'Escape') {
+        deselectClip();
+        return;
+      }
+      if (!state.dom.container || state.dom.container.offsetParent === null) return;
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
+
+      const fps = getActiveFps();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === ',' || e.key === '.')) {
+        e.preventDefault();
+        const dir = e.key === '.' ? 1 : -1;
+        const curFrame = Math.round(state.playheadTime * fps);
+        seek(Math.max(0, (curFrame + dir) / fps));
+        return;
+      }
+      if ((e.altKey || e.shiftKey) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        if (state.selectedClipIndex >= 0 && state.clips[state.selectedClipIndex]) {
+          e.preventDefault();
+          const clip = state.clips[state.selectedClipIndex];
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          snapshotHistory();
+          clip.startTime = Math.max(0, Math.round((clip.startTime + dir / fps) * 1000) / 1000);
+          persistState();
+          renderAll();
+          const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + state.selectedClipIndex + '"]') : null;
+          if (el) selectClip(state.selectedClipIndex, el);
+          notifyClipChange('move', clip);
+        } else {
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          const curFrame = Math.round(state.playheadTime * fps);
+          seek(Math.max(0, (curFrame + dir) / fps));
+        }
+      }
     });
 
     // Theme observer
@@ -1583,10 +1766,18 @@
           hoverIndicator.classList.remove('is-visible');
           return;
         }
-        const timeSec = Math.max(0, mouseX / state.pixelsPerSecond);
+        const rawSec = Math.max(0, mouseX / state.pixelsPerSecond);
+        const fps = getActiveFps();
         hoverIndicator.classList.add('is-visible');
-        hoverIndicator.style.left = mouseX + 'px';
-        hoverTime.textContent = formatTime(timeSec);
+        if (isFrameZoom()) {
+          const snappedSec = Math.round(rawSec * fps) / fps;
+          const frameIdx = Math.round(snappedSec * fps);
+          hoverIndicator.style.left = (snappedSec * state.pixelsPerSecond) + 'px';
+          hoverTime.textContent = formatFrameTime(snappedSec, fps) + ' · ' + frameIdx + 'f';
+        } else {
+          hoverIndicator.style.left = mouseX + 'px';
+          hoverTime.textContent = formatTime(rawSec);
+        }
       });
 
       state.dom.canvasWrap.addEventListener('pointerleave', () => {
@@ -1632,17 +1823,18 @@
     let t = Math.max(0, dropX / state.pixelsPerSecond);
     if (applySnap) {
       let snappedToBeat = false;
+      const magThresh = Math.min(0.08, 14 / state.pixelsPerSecond);
       if (Array.isArray(state.stageEvents)) {
         const onset = Number(onsetSec) || 0;
         for (const ev of state.stageEvents) {
           if (typeof ev.t === 'number') {
             const aligned = Math.max(0, ev.t - onset);
-            if (Math.abs(t - aligned) < 0.08) {
+            if (Math.abs(t - aligned) < magThresh) {
               t = aligned;
               snappedToBeat = true;
               break;
             }
-            if (Math.abs(t - ev.t) < 0.08) {
+            if (Math.abs(t - ev.t) < magThresh) {
               t = ev.t;
               snappedToBeat = true;
               break;
@@ -1651,7 +1843,7 @@
         }
       }
       if (!snappedToBeat) {
-        t = Math.round(t * 20) / 20;
+        t = quantizeTime(t);
       }
     }
     return t;
@@ -1693,7 +1885,12 @@
       if (hoverInd && hoverTime) {
         hoverInd.classList.add('is-visible');
         hoverInd.style.left = (t * state.pixelsPerSecond) + 'px';
-        hoverTime.textContent = formatTime(t);
+        if (isFrameZoom()) {
+          const fps = getActiveFps();
+          hoverTime.textContent = formatFrameTime(t, fps) + ' · ' + Math.round(t * fps) + 'f';
+        } else {
+          hoverTime.textContent = formatTime(t);
+        }
       }
     }
   }
@@ -1804,6 +2001,7 @@
 
     state.stageKey = stageKey;
     state.stageDuration = Number.isFinite(Number(opts.durationSec)) ? Number(opts.durationSec) : 7.0;
+    state.stageFps = Number.isFinite(Number(opts.fps)) && Number(opts.fps) > 0 ? Math.round(Number(opts.fps)) : DEFAULT_FPS;
     state.stageEvents = Array.isArray(opts.events) ? opts.events.slice() : [];
     state.activeSlot = newSlot;
 
@@ -1858,28 +2056,47 @@
   }
 
   function getCalibrationData() {
+    const fps = getActiveFps();
     const eventsById = new Map((state.stageEvents || []).map(ev => [ev.id, ev]));
     return state.clips.map(clip => {
       const ev = clip.eventId ? eventsById.get(clip.eventId) : null;
       const beatTime = ev ? ev.t : (typeof clip.beatTime === 'number' ? clip.beatTime : null);
-      const onset = Number.isFinite(clip.onsetSec) ? clip.onsetSec : 0;
-      const transientLandSec = Number((clip.startTime + onset).toFixed(3));
+      const rawOnset = Number.isFinite(clip.onsetSec) ? clip.onsetSec : 0;
+      const effectiveOnset = Math.max(0, rawOnset - (clip.trimStart || 0));
+      const transientLandSec = Number((clip.startTime + effectiveOnset).toFixed(3));
       const offsetFromBeatSec = beatTime != null ? Number((transientLandSec - beatTime).toFixed(3)) : null;
       const trackCfg = state.tracks[clip.track || 0];
+      const trackVol = trackCfg ? trackCfg.volume : 0.8;
+      const gainDb = Number((20 * Math.log10(Math.max(0.01, trackVol))).toFixed(1));
+      const startFrame = Math.round(clip.startTime * fps);
+      const beatFrame = beatTime != null ? Math.round(beatTime * fps) : null;
+      const transientFrame = Math.round(transientLandSec * fps);
+      const offsetFrames = offsetFromBeatSec != null ? Math.round(offsetFromBeatSec * fps) : null;
       return {
         clipId: clip.id,
         name: clip.name,
         eventId: clip.eventId || null,
+        fps: fps,
         beatTime: beatTime,
         startTime: Number(clip.startTime.toFixed(3)),
         duration: Number(clip.duration.toFixed(3)),
         trimStart: Number((clip.trimStart || 0).toFixed(3)),
         trimEnd: Number((clip.trimEnd || 0).toFixed(3)),
-        onsetSec: onset,
+        onsetSec: rawOnset,
         transientLandSec: transientLandSec,
         offsetFromBeatSec: offsetFromBeatSec,
+        startFrame: startFrame,
+        beatFrame: beatFrame,
+        transientFrame: transientFrame,
+        offsetFrames: offsetFrames,
+        at: beatTime != null ? Number(beatTime.toFixed(3)) : transientLandSec,
+        start_s: Number(clip.startTime.toFixed(3)),
+        end_s: Number((clip.startTime + clip.duration).toFixed(3)),
+        dur_s: Number(clip.duration.toFixed(3)),
+        onset_in_clip_s: Number(effectiveOnset.toFixed(4)),
+        gain_db: gainDb,
         track: clip.track || 0,
-        trackVolume: trackCfg ? trackCfg.volume : 0.8,
+        trackVolume: trackVol,
         muted: !!(clip.muted || (trackCfg && trackCfg.muted)),
         isCustom: !!clip.isCustom
       };
@@ -2011,15 +2228,20 @@
       selectedClipIndex: state.selectedClipIndex,
       totalDuration: getTotalDuration(),
       stageKey: state.stageKey,
-      stageDuration: state.stageDuration
+      stageDuration: state.stageDuration,
+      stageFps: state.stageFps,
+      isFrameZoom: isFrameZoom()
     }),
     getPeaks: (clipOrPath, bins) => typeof clipOrPath === 'string' ? getClipPeaks({ path: clipOrPath }, bins) : getClipPeaks(clipOrPath, bins),
     extractPeaks,
     parseWavPCM,
     formatTime,
+    formatFrameTime,
     getAdaptiveRulerSteps,
     formatRulerLabel,
     getRenderWidth,
+    ppsToSlider,
+    sliderToPps,
     handleDroppedAudioFile,
     configureStageSync,
     syncStageCues,

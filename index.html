@@ -2842,6 +2842,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   top: 4px;
   height: 5px;
 }
+.tl-ruler-tick.is-sec-mark {
+  top: 2px;
+  height: 21px;
+  background: rgba(88, 204, 2, 0.72);
+}
+[data-theme="light"] .tl-ruler-tick.is-sec-mark {
+  background: rgba(62, 155, 0, 0.72);
+}
 .tl-ruler-label {
   position: absolute;
   top: 6px;
@@ -2853,6 +2861,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   color: var(--muted);
   pointer-events: none;
   white-space: nowrap;
+}
+.tl-ruler-label.is-frame-label {
+  opacity: 0.76;
+  font-size: 9px;
+  font-weight: 600;
 }
 .tl-event-marker {
   position: absolute;
@@ -2879,6 +2892,18 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   display: flex;
   flex-direction: column;
   min-width: 100%;
+}
+.tl-lanes-container.is-frame-grid .tl-lane {
+  background-image:
+    linear-gradient(to right, rgba(128, 148, 134, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(88, 204, 2, 0.22) 1px, transparent 1px);
+  background-size: var(--tl-frame-w, 20px) 100%, var(--tl-sec-w, 600px) 100%;
+  background-position: 0 0, 0 0;
+}
+[data-theme="light"] .tl-lanes-container.is-frame-grid .tl-lane {
+  background-image:
+    linear-gradient(to right, rgba(17, 24, 20, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(62, 155, 0, 0.24) 1px, transparent 1px);
 }
 .tl-lane {
   position: relative;
@@ -3888,7 +3913,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="timeline.js?v=20261117"></script>
+<script src="timeline.js?v=20261117f"></script>
 
 <script>
 (() => {
@@ -7285,6 +7310,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       stageKey: stageKey,
       variantId: activeVar ? activeVar.id : 'default',
       durationSec: def.durationSec || 7.0,
+      fps: def.fps || 30,
       events: stageEvents(def),
       picks: store.picks || {},
       mutedIds: new Set(store.muted || [])

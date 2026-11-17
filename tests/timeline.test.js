@@ -150,4 +150,43 @@ test('dropTileAtPoint places sound clip and getCalibrationData returns timing me
   assert.ok(entry, 'calibration entry present');
   assert.strictEqual(typeof entry.transientLandSec, 'number');
   assert.strictEqual(typeof entry.duration, 'number');
+  assert.strictEqual(entry.fps, 30);
+  assert.strictEqual(entry.startFrame, 75);
+  assert.strictEqual(entry.start_s, 2.5);
+  assert.strictEqual(typeof entry.onset_in_clip_s, 'number');
+  assert.strictEqual(typeof entry.gain_db, 'number');
+});
+
+test('frame-level zoom scales up to 2400 px/s with 1f/2f/5f/10f 30fps ruler steps and frame labels', () => {
+  assert.strictEqual(typeof timeline.formatFrameTime, 'function');
+  assert.strictEqual(timeline.formatFrameTime(0), '00:00:00');
+  assert.strictEqual(timeline.formatFrameTime(1.5), '00:01:15');
+  assert.strictEqual(timeline.formatFrameTime(65 + 7 / 30), '01:05:07');
+
+  const step10f = timeline.getAdaptiveRulerSteps(270, 30);
+  assert.strictEqual(step10f.isFrameMode, true);
+  assert.ok(Math.abs(step10f.majorStep - 10 / 30) < 1e-6);
+  assert.strictEqual(timeline.formatRulerLabel(10 / 30, step10f.majorStep, 30), '10f');
+
+  const step5f = timeline.getAdaptiveRulerSteps(450, 30);
+  assert.strictEqual(step5f.isFrameMode, true);
+  assert.ok(Math.abs(step5f.majorStep - 5 / 30) < 1e-6);
+  assert.ok(Math.abs(step5f.minorStep - 1 / 30) < 1e-6);
+  assert.strictEqual(timeline.formatRulerLabel(5 / 30, step5f.majorStep, 30), '05f');
+
+  const step1f = timeline.getAdaptiveRulerSteps(1800, 30);
+  assert.strictEqual(step1f.isFrameMode, true);
+  assert.ok(Math.abs(step1f.majorStep - 1 / 30) < 1e-6);
+  assert.strictEqual(timeline.formatRulerLabel(0, step1f.majorStep, 30), '00:00');
+  assert.strictEqual(timeline.formatRulerLabel(1 / 30, step1f.majorStep, 30), '01f');
+  assert.strictEqual(timeline.formatRulerLabel(2 / 30, step1f.majorStep, 30), '02f');
+  assert.strictEqual(timeline.formatRulerLabel(1.0, step1f.majorStep, 30), '01:00');
+
+  timeline.setZoom(1800);
+  assert.strictEqual(timeline.getState().pixelsPerSecond, 1800);
+  assert.strictEqual(timeline.getState().isFrameZoom, true);
+
+  // Slider exponential mapping round-trip
+  assert.strictEqual(timeline.sliderToPps(0), 15);
+  assert.strictEqual(timeline.sliderToPps(100), 2400);
 });

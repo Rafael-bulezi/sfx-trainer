@@ -1,48 +1,25 @@
 # Why this app edits the way it does
 
-Source: two Antigravity conversations, read 2026-11-17. Short quotes only; the
-originals are `c9e684b1-781c-47fd-8a27-fa881f21424f` ("short-style
-reverse-engineer", 1,078 steps) and `9c918878-c105-4d5e-8a12-9110d3994082`
-("Reviewing Joseph Style Brief", 49 steps).
+Primary source: Antigravity conversation `50758fe8-d9c9-4931-acf5-169d25c1c0f6` (`three-things-cobalt-2026-10-28` R5/R6 rebuild & `/learn` proposal, verified against workspace scripts and outputs 2026-11-17). Earlier context notes also drew from `c9e684b1-781c-47fd-8a27-fa881f21424f` ("short-style reverse-engineer") and `9c918878-c105-4d5e-8a12-9110d3994082` ("Reviewing Joseph Style Brief").
 
-## The pipeline these two chats describe
+## The video & SFX pipeline (`50758fe8-d9c9-4931-acf5-169d25c1c0f6`)
 
-The owner does not cut video by hand in Premiere or CapCut. He points an agent at
-a reference reel and at a written brief, and the agent measures the reference
-frame by frame, writes the measurements down, and rebuilds the edit from code.
-In `c9e684b1` the brief is explicit about the standard: design a frame-sampling
-protocol that does not miss transitions, text texture or animation, reproduce
-the known native cut frames as a self-test, then produce `02_STYLE.md` and
-`03_REPLICA.md` where "every number in your report must come from a command you
-paste alongside it" and "never claim a measurement or an artifact you did not
-produce". When the first replica came back at "maybe 25% replicated", the fix
-was more contact sheets and deeper measurement, not a different editor.
+The owner does not cut finished reels by hand in Premiere or CapCut. Instead, Python compositing and DSP scripts assemble the `1080x1920 @ 30fps` (`bt709`, `48 kHz` stereo AAC) master from timed word transcripts (`words.json`), raw cut footage (`base_cut.mp4`, e.g. `1,507` frames / `50.23s`), and visual style specs:
 
-`9c918878` is the same idea applied to taste: 219 reference tiles get catalogued
-field by field (register, device, composition, light, type behaviour) so a build
-can name the exact tile it borrowed structure from, with the rule that the
-reference is "structure only - no pixels, brands, logos, copy or subjects".
+1. **30fps RVM Temporal Matte (`r5/bake_rvm_matte.py` -> `r5/cache/rvm_pha.mp4`):** Streams every frame sequentially through `rvm_mobilenetv3_fp32.onnx` at `540x960`, followed by `1.5 px` alpha choke, `2.5 px` feather, and edge blue-spill decontamination so behind-speaker typography cleanly tucks behind hair and hand motion without frozen PNG seams.
+2. **3-Plane Stage Compositor (`r6/build_r6_master.py`):** Renders condensed variable display type (`archivo.ttf`), behind-head numerals/headlines (Plane 1, `>= 80%` unobstructed visibility), the RVM speaker cutout (Plane 2), and foreground text/3D frosted glass props (Plane 3) using 3-frame 1D directional motion blur + `easeOutExpo` settles (`19` crisp camera hard cuts + `6` tight `5`-frame transitions), keeping 1–2 overlay zones per beat with zero clinical copy or swatch hex labels.
+3. **300-Frame Animation Contact Sheet & Audit (`r6/verify_r6.py`):** Decodes `300` evenly spaced frames (~6 fps) into `contact_sheet_300_r6.jpg` annotated with frame indices, timestamps, and `[role]` SFX tags, alongside quantitative motion/palette metrics (`audit_metrics_r6.json`) and shuffled opaque blind-judge checks.
+4. **Real-Foley Onset-Locked Audio Engine (`r6/build_r6_audio.py` -> `r6/sfx_cues_r6.json`):**
+   - Strictly real recorded foley (`kenyset`, `harrisonniap`, Freesound `sfx-library/downloads`, and `assets/sfx/`): zero procedural DSP chirps, zero multi-second Mixkit loops, zero cues `> 0.80s`, and `0.00%` `> 4.5 kHz` HF fizz.
+   - Each cue is family-filtered (`pop` 130–3500 Hz, `whoosh` 58–2200 Hz with 480 Hz speech pocket carved, `hit` 34–1200 Hz, `riser` 65–2600 Hz), peak-detected on 5 ms RMS windows (`onset_in_clip_s`), and placed so its acoustic transient lands on the visual anchor frame (`start_s = at - onset_in_clip_s`).
+   - Recorded schema per cue in `sfx_cues_r6.json`: `idx`, `at`, `role`, `gain_db`, `speed`, `start_s`, `end_s`, `dur_s`, `onset_in_clip_s`, `attack_ms`, `centroid_hz`, `sub_pct`, `hi_pct`, `anchor`, `material`, `source_file`.
+   - Master broadcast chain targets `-15.50 LUFS` integrated loudness and `-1.50 dBFS` true peak ceiling (`lookahead_limit`), layering EQ'd dialogue (`-280 Hz` de-mud, `+2.2 kHz` presence, `-6.8 kHz` de-ess) over a low-passed (`<= 380–420 Hz`) voice-ducked sub-bed.
 
-In both chats the human lives at the two ends: choosing the reference and
-writing the brief at the start, and judging the render at the end.
+## What that means for SOUNDFIT & this timeline
 
-## What that means for this timeline
+While the visual render pipeline is automated in Python, sound selection and micro-timing ("where does the acoustic transient feel right against the visual frame?") remain hard for AI agents to judge by numbers alone. SOUNDFIT provides:
 
-SOUNDFIT exists because the taste decision - which sound effect belongs under
-this caption, this overlay, this motion - is the part the owner does not want to
-delegate blindly to the model. He wants to hear pairs, keep score, and hand the
-build a report it can read. The strip you are adding is the adjustment surface
-on top of that: a human-sized place to nudge a machine-built edit.
-
-So it is a light editor, not a junior NLE:
-
-- No media pool, no project bin, no keyframes, no in/out points, no export queue.
-- A few lanes of real clips, from the pack the session produced, arranged in
-  time, that the owner can play, trim, move, mute, duplicate and delete.
-- Every adjustment is data first. Whatever the strip knows - which clip, where,
-  how long, whether it is muted - should be written into state that a build can
-  read later, in the same spirit as the report.
-- CapCut is worth studying for how a timeline feels in the hand: selection,
-  trim handles, a popover next to the clip, snapping, a ruler that stays
-  readable. It is not a template to copy, because most of what CapCut carries
-  exists to serve manual media wrangling that this pipeline does not have.
+- **Taste curation & stage pairing** (Captions, Overlay motion, Full frame motion, Selection) that tells future AI builds which real foley files work vs fail.
+- **A light, frame-accurate SFX timeline dock** (`15..2400 px/s`, down to individual `30fps` `1f` frames) scoped only to stage videos (`Overlay motion` and `Full frame motion`) — never shown on Captions or Selection.
+- **Direct R6-compatible calibration export (`timelineCalibration` via `getCalibrationData()`):** Manual placement, trimming, and lane gain tweaks export exact `start_s`, `end_s`, `dur_s`, `at`, `onset_in_clip_s`, `gain_db`, `offsetFromBeatSec`, and `30fps` frame indices (`startFrame`, `beatFrame`, `transientFrame`, `offsetFrames`) so agents can learn systematic human timing and level offsets instead of guessing blindly.
+- **Not a full NLE:** No media pool, no video compositing tracks, no keyframes, no export render queue. CapCut (`docs/refs/capcut/timeline-mechanics.md`) is studied purely for interaction feel (clip selection, trim handles, popover, cursor-anchored frame zoom, magnetic snapping, readable adaptive ruler).

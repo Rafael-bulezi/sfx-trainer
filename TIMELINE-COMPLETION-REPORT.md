@@ -209,6 +209,20 @@ Addressed user feedback comparing the timeline strip against CapCut controls, zo
 ### Latest Full Test Suite (`node --test tests/*.test.js`):
 - `18` passed, `0` failed (`adaptive.test.js`, `catalog.test.js`, `premium.test.js`, `selection.test.js`, and 9 timeline tests in `tests/timeline.test.js`).
 
+---
+
+## 9. Frame-Level Zoom (`1f` at 30fps) & R5/R6 Pipeline Context Update (`50758fe8`)
+
+Following user feedback requesting frame-level zoom and pointing to conversation `50758fe8-d9c9-4931-acf5-169d25c1c0f6` for the actual production video editing & SFX pipeline:
+
+| Item | Implementation Detail | Verified Output |
+|---|---|---|
+| **1. Frame-Level Zoom Range (`15..2400 px/s`)** | Extended zoom ceiling from `240 px/s` up to `2400 px/s` (`80 px/frame` at `30fps`), backed by a normalized `0..100` exponential zoom slider (`ppsToSlider` / `sliderToPps`), geared `1.35×` toolbar zoom buttons, `Ctrl/Alt+Wheel` cursor-anchored zoom, and playhead-anchored viewport scrolling. | `sliderToPps(0) === 15`, `sliderToPps(100) === 2400`, `setZoom(1800)` scrolls `scrollLeft` to `1276px` keeping `0.75s` centered; `Ctrl+Wheel` zooms `1800 -> 1500`. |
+| **2. 30fps Frame Ruler & Grid (`1f`, `2f`, `5f`, `10f`, `15f`)** | Upgraded `getAdaptiveRulerSteps(pps, fps)` and `formatRulerLabel(sec, majorStep, fps)` using an integer tick-index loop and `DocumentFragment`. Zooming in steps smoothly through `15f`, `10f`, `5f`, `2f`, and `1f` (`00:00`, `01f`, `02f`..`29f`, `01:00`), highlights whole-second ticks (`.is-sec-mark`), adds CSS frame column lines (`.is-frame-grid`), switches `#tlTimeReadout` to `MM:SS:FF`, and shows `MM:SS:FF · Nf` in `#tlHoverTime`. | Captures: [`strip-dark-zoomed-in-frames.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/strip-dark-zoomed-in-frames.png) (`900 px/s`, `2f` major / `1f` minor) and [`strip-dark-1f-1800pps.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/strip-dark-1f-1800pps.png) (`1800 px/s`, `1f` major ticks, `00:00:17 \| 00:07:00`, `00:00:19 · 19f`). |
+| **3. Frame-Exact Snapping, Trimming & Keyboard Step** | Scaled magnetic beat snap thresholds by zoom, added `1/fps` frame quantization when `pixelsPerSecond >= 240`, allowed `1f` (`0.0333s`) minimum trim length, raised decoded peak detail cap (`600` bins), and added `,` / `.` playhead 1-frame step + `Alt/Shift + ArrowLeft/ArrowRight` clip 1-frame nudge + `Ctrl+Z` undo/redo on the stage screen. | Verified `.` -> `00:00:24` (`0.8s`), `,` -> `0.7667s`, `Alt+ArrowRight` clip nudge `0.50 -> 0.533s` (`+33ms`), `+60px` left trim at `1800 px/s` -> `0.0333s`. |
+| **4. R5/R6 Pipeline Context (`50758fe8`) & Export** | Rewrote [`docs/refs/ai-editing-context.md`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/ai-editing-context.md) from `three-things-cobalt-2026-10-28` R5/R6 (`bake_rvm_matte.py`, `build_r6_master.py`, `build_r6_audio.py`, `verify_r6.py`, `sfx_cues_r6.json`) and enriched `getCalibrationData()` with `fps`, `startFrame`, `beatFrame`, `transientFrame`, `offsetFrames`, `at`, `start_s`, `end_s`, `dur_s`, `onset_in_clip_s`, and `gain_db`. | Verified `getCalibrationData()` in `tests/timeline.test.js` and Chrome session; `0` page console errors/exceptions; `19` passed, `0` failed in `node --test tests/*.test.js`. |
+
+
 
 
 
