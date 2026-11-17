@@ -2092,10 +2092,16 @@
     // Audio file Drag & Drop support
     initAudioDragAndDrop(state.dom.scrollViewport);
 
-    // Window resize observer to keep ruler and tracks continuously full-width
+    // Window & container resize observer to keep ruler and tracks continuously full-width
     window.addEventListener('resize', () => {
       updateTimelineWidth();
     });
+    if (typeof ResizeObserver === 'function' && state.dom.scrollViewport) {
+      const ro = new ResizeObserver(() => {
+        updateTimelineWidth();
+      });
+      ro.observe(state.dom.scrollViewport);
+    }
 
     applyLaneHeight();
     applyCollapseUI();
