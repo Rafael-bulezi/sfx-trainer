@@ -159,4 +159,33 @@ Independent verification confirmed on a clean build with captures saved in [`doc
 - `verify-stage-expanded-dark.png` & `verify-stage-expanded-light.png`: Dual-theme waveforms rendered (`#3E9B00` light, `#58CC02` dark) with live re-rendering on theme change.
 - Measured values: clip widths exact at 100 px/s (`75`, `8`, `72`, `6`, `32` px); zoom 40–240 rescales clips (30 to 180 px); left trim +20px creates 55px clip and persists across reloads; popover Play from here starts playback at 5.41s; Duplicate increases clips from 6 to 7 with undo restoring 6; 0 console errors; 14/14 tests pass.
 
+---
+
+## 7. Polish Revision & CapCut Alignment (User Feedback Verification)
+
+Following user review comparing the timeline against CapCut reference (`media_1794873561548_fa145060.png`) and identifying initial flaws (`media_1794873429213_25e81a02.png`), the following 5 target enhancements were implemented and verified:
+
+| Requirement | Implementation Detail | Verified Evidence |
+|---|---|---|
+| **1. Continuous Zoomed-Out Canvas** | Removed arbitrary 7.00s cutoff width clamp. `getRenderWidth()` computes `Math.max(vpWidth, contentPixels, 1200)`. Ruler ticks and alternating lane stripes now extend seamlessly across 100% of the viewport width and beyond without black void. | [`docs/refs/verify/desktop-dark-continuous-polish.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/desktop-dark-continuous-polish.png) (ticks up to 12.0s visible across full screen). |
+| **2. 4-Arrow Move Cursor** | Configured `cursor: move` on `.tl-clip`, `.tl-clip:hover`, and dynamically during pointer drag on `document.body.style.cursor = 'move'`. Renders the classic crossed 4-arrow cursor on Windows. | `getComputedStyle(clip).cursor === 'move'` verified via `chrome_run_js`. |
+| **3. Themed Hover "Tool Time" Guideline** | Added `#tlHoverIndicator` with floating `#tlHoverTime` badge and vertical guideline. Dynamically follows theme: deep obsidian `#142018` with neon green text `#58CC02` in dark mode; pure white with grass green `#3E9B00` in light mode. Shows exact position (e.g., `00:03.50`). | [`docs/refs/verify/desktop-light-continuous-hover.png`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/desktop-light-continuous-hover.png) (`hoverLeft: "350px"`, `timeText: "00:03.50"`). |
+| **4. Audio File Drag & Drop** | Implemented `initAudioDragAndDrop(viewport)` supporting `.wav`, `.mp3`, `.ogg`, `.m4a`, `.aac`, `.flac`. Automatically decodes arrayBuffer via WebAudio, detects drop track lane, creates clip at mouse time, renders real peak waveform, schedules WebAudio playback, and displays confirmation toast. | Automated unit test in `tests/timeline.test.js` & live browser drop verification via `chrome_run_js` (`clipName: "my-dropped-sfx"`, `clipTrack: 2`). |
+| **5. CapCut Waveform & Clip Polish** | Replaced flat polygon lines with discrete vertical rounded amplitude bars (`barWidth: 2px, barGap: 1.5px, roundRect`) matching CapCut audio tracks. Repositioned detail expand toggle to subtle top-right button; added `.is-narrow` rule hiding duration on clips <65px to eliminate text truncation collisions (e.g. `0.`). | Verified discrete bars and clean badge playhead scrubber in desktop and mobile screenshots. |
+
+### Unit Test Execution Output:
+```
+✔ timeline module exports expected API methods (5.6288ms)
+✔ real WAV files decode with accurate durations and sample rates (49.0767ms)
+✔ peak extraction produces non-zero real peaks matching audio envelope (4.2934ms)
+✔ peak extraction with trimming recalculates active slice (4.2175ms)
+✔ time formatting works correctly (0.5941ms)
+✔ getRenderWidth extends ruler and tracks continuously across viewport (0.6922ms)
+✔ handleDroppedAudioFile decodes buffer and adds a valid custom audio clip (10.1148ms)
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+```
+
+
 

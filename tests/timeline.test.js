@@ -67,3 +67,52 @@ test('time formatting works correctly', () => {
   assert.strictEqual(timeline.formatTime(1.5), '00:01.50');
   assert.strictEqual(timeline.formatTime(65.2), '01:05.20');
 });
+
+test('getRenderWidth extends ruler and tracks continuously across viewport', () => {
+  assert.strictEqual(typeof timeline.getRenderWidth, 'function');
+  const width = timeline.getRenderWidth();
+  assert.ok(width >= 1200, 'render width is at least 1200px: ' + width);
+});
+
+test('handleDroppedAudioFile decodes buffer and adds a valid custom audio clip', async () => {
+  assert.strictEqual(typeof timeline.handleDroppedAudioFile, 'function');
+
+  // Create a mock audio file object with arrayBuffer()
+  const wavBuf = fs.readFileSync(path.join(ROOT, 'assets/sfx/bubble-pop.wav'));
+  const pcm = timeline.parseWavPCM(wavBuf);
+
+  // Setup minimal global AudioContext mock for node environment
+  const origAudioCtx = global.AudioContext;
+  global.AudioContext = class MockAudioContext {
+    constructor() { this.state = 'running'; }
+    async decodeAudioData(ab) {
+      return {
+        duration: pcm.duration,
+        sampleRate: pcm.sampleRate,
+        numberOfChannels: 1,
+        getChannelData: () => pcm.channelData
+      };
+    }
+  };
+
+  try {
+    const mockFile = {
+      name: 'my-custom-drop.wav',
+      type: 'audio/wav',
+      arrayBuffer: async () => wavBuf.buffer.slice(wavBuf.byteOffset, wavBuf.byteOffset + wavBuf.byteLength)
+    };
+
+    const clip = await timeline.handleDroppedAudioFile(mockFile, 1, 200);
+    assert.ok(clip, 'clip was created');
+    assert.strictEqual(clip.name, 'my-custom-drop');
+    assert.strictEqual(clip.track, 1);
+    assert.ok(clip.duration > 0, 'clip has valid duration');
+    assert.ok(clip.id.startsWith('custom-'), 'clip has custom id');
+    assert.strictEqual(clip.isCustom, true);
+
+    const st = timeline.getState();
+    assert.ok(st.clips.some(c => c.id === clip.id), 'clip exists in timeline state');
+  } finally {
+    global.AudioContext = origAudioCtx;
+  }
+});
