@@ -586,17 +586,42 @@ kbd{
   background:var(--bg);
 }
 .rail{
-  flex:0 0 62px;
-  display:grid;
-  grid-template-columns:1fr auto 1fr;
+  flex:0 0 54px;
+  display:flex;
   align-items:center;
+  justify-content:space-between;
   gap:10px;
-  padding:0 clamp(14px,3vw,28px);
+  padding:0 14px;
+  border-bottom:1px solid var(--line);
 }
-.rail-left{display:flex;align-items:center;gap:9px;justify-self:start;min-width:0;}
-.rail-center{display:flex;align-items:center;justify-content:center;gap:9px;justify-self:center;}
-.rail-right{display:flex;align-items:center;gap:8px;justify-self:end;}
-.rail-right .link{padding:6px 8px;}
+.rail-left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+.rail-right{display:flex;align-items:center;gap:7px;flex:none;}
+.cap-select{
+  height:30px;padding:0 9px;border-radius:8px;border:1.5px solid var(--line);
+  background:var(--surface);color:var(--ink);font:700 11px/1 var(--body);cursor:pointer;
+}
+.cap-work{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(280px,0.95fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  gap:8px 12px;padding:8px 14px 10px;
+}
+.cap-stage-col{grid-column:1;grid-row:1;min-height:0;display:flex;align-items:center;justify-content:center;}
+.cap-stage-col .stage{width:100%;height:100%;min-height:0;padding:0;}
+.cap-stage-col .card{max-width:100%;height:100%;max-height:100%;}
+.cap-tiles{grid-column:2;grid-row:1;min-height:0;}
+#capTimelineSlot{grid-column:1 / 3;grid-row:2;min-width:0;}
+@media (max-width:900px){
+  .cap-work{grid-template-columns:1fr;grid-template-rows:minmax(200px,1fr) minmax(180px,1fr) auto;}
+  .cap-tiles{grid-column:1;grid-row:2;}
+  #capTimelineSlot{grid-column:1;grid-row:3;}
+}
+.ov-send-btn{
+  display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:8px;
+  border:1.5px solid var(--green-deep);background:var(--green);color:var(--green-ink);
+  font:800 11px/1 var(--body);cursor:pointer;
+}
+.ov-send-btn:hover{background:var(--green-hover);}
 .audio-chip{
   display:inline-flex;
   align-items:center;
@@ -4063,7 +4088,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           <span class="mode-sub">Seven beats inside one 3.6s card. One hit per beat.</span>
         </span>
       </button>
-      <button id="selectionBtn" class="mode-card selection" type="button">
+      <button id="selectionBtn" class="mode-card selection hidden" type="button">
         <span class="mode-art" aria-hidden="true">
           <svg viewBox="0 0 560 210" fill="none" preserveAspectRatio="xMidYMid meet">
             <g>
@@ -4140,94 +4165,66 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   <header class="rail">
     <div class="rail-left">
       <span class="brand-chip small">SOUNDFIT</span>
-      <span id="audioStatus" class="audio-chip">AUDIO READY</span>
-    </div>
-    <div class="rail-center">
-      <span id="counter" class="counter-pill">1 / 60</span>
-      <span id="railXp" class="xp-chip"><span class="bolt" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span><b>0 XP</b></span>
+      <select id="capAnimSel" class="cap-select" aria-label="Caption animation"></select>
+      <select id="capStyleSel" class="cap-select" aria-label="Caption typography style"></select>
+      <button id="capNextBtn" type="button" class="ov-nav-icon-btn" style="width:auto;padding:0 10px" title="Next sample caption">Next line</button>
     </div>
     <div class="rail-right">
+      <button id="capSendBtn" type="button" class="ov-send-btn" title="Send caption SFX pairings to pipeline">Send</button>
       <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.1 14.2A8.2 8.2 0 0 1 9.8 3.9a8.3 8.3 0 1 0 10.3 10.3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
-      <button id="endBtn" class="end-btn">End</button>
+      <button id="endBtn" class="end-btn ov-back" type="button" aria-label="Back" title="Back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
   </header>
 
-  <div id="progressEl" class="progress" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressBar"></i></div>
-
-  <section class="stage" id="stage" aria-label="Caption preview. Click to replay.">
-    <div class="card" id="card">
-      <div class="card-top">
-        <span class="card-kicker"><b>Pair</b> <span id="pairNumber">1</span> of <span id="pairTotal">60</span></span>
-        <span class="card-badge">Sound hidden</span>
-      </div>
-      <div class="caption-wrap"><div class="caption" id="caption"></div></div>
-      <div class="card-bottom">
-        <div class="card-meta">
-          <button id="replayBtn" class="replay-btn">Play again</button>
-          <span class="anim-pill" id="animLabel"></span>
-          <span class="anim-pill style-pill" id="styleLabel"></span>
+  <div class="cap-work">
+    <div class="cap-stage-col">
+      <section class="stage" id="stage" aria-label="Caption preview. Click to replay.">
+        <div class="card" id="card">
+          <div class="card-top">
+            <span class="card-kicker"><b id="animLabel">Word pop</b> · <span id="styleLabel">Heavy caps</span></span>
+            <span class="card-badge" id="capDurBadge">0.36s</span>
+          </div>
+          <div class="caption-wrap"><div class="caption" id="caption"></div></div>
+          <div class="card-bottom">
+            <div class="card-meta">
+              <button id="replayBtn" class="replay-btn" type="button">Replay</button>
+              <span class="ref-chip" id="textRef">TEXT</span>
+            </div>
+          </div>
         </div>
-        <div class="ref-line" aria-label="Pairing references">
-          <span class="ref-chip" id="textRef">TEXT</span>
-          <span class="ref-chip">Audio path after score</span>
-        </div>
-      </div>
+      </section>
     </div>
-  </section>
 
-  <footer class="controls">
-    <div class="cue-strip" id="cueStrip" aria-hidden="true"></div>
-    <div class="dots" id="dots" role="group" aria-label="Rate this pairing from 1 to 10"></div>
-    <div class="hint" id="hint">1–0 score · Space replay</div>
-  </footer>
+    <aside class="ov-tiles cap-tiles" id="capTiles" aria-label="Caption sound effects">
+      <div class="ov-tiles-head">
+        <span class="ov-kind-label" style="flex:1">Matching SFX for animation</span>
+        <span id="capTileCount" class="ov-tile-count mono"></span>
+      </div>
+      <div id="capTileList" class="ov-tile-list"></div>
+    </aside>
 
-  <div id="critic" class="critic" role="dialog" aria-modal="false" aria-label="Critique" aria-hidden="true" tabindex="-1">
-    <div id="criticLine" class="critic-line"></div>
-    <div class="critic-shell">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="critic-head">
-        <div class="critic-title">
-          <span id="criticScore" class="critic-score">0 / 10</span>
-          <span class="critic-q">Did it fit?</span>
-          <span id="criticSound" class="critic-sound"></span>
-        </div>
-        <div class="critic-head-actions">
-          <button id="criticBinBtn" class="bin-chip" type="button" title="Bin or remove this sound">Bin sound</button>
-          <button id="criticBackBtn" class="link critic-back">Back</button>
-        </div>
-      </div>
-      <div class="critic-refs">
-        <span id="criticTextRef" class="ref-chip">TEXT</span>
-        <span id="criticStyleRef" class="ref-chip type">TYPE</span>
-        <span id="criticAudioRef" class="ref-chip audio">AUDIO</span>
-      </div>
-      <div class="critic-evidence"><span class="ev-dot" aria-hidden="true"></span><span id="criticEvidenceText"></span></div>
-      <div class="critic-scorebar">
-        <span class="critic-label">Your score <span class="tag-hint">1–0 to change</span></span>
-        <div id="criticScores" class="cdots" role="group" aria-label="Change your score from 1 to 10"></div>
-      </div>
-      <div class="verdict-grid">
-        <button id="fitsBtn" class="verdict fits" aria-pressed="false">It fits <kbd>E</kbd></button>
-        <button id="nfBtn" class="verdict not-text" aria-pressed="false">Not for text <kbd>N</kbd></button>
-      </div>
-      <div id="likesBlock" class="tag-block hidden">
-        <div class="flaws-label">What worked <span class="tag-hint">pick any</span></div>
-        <div id="likes" class="flaws likes"></div>
-      </div>
-      <div id="flawsBlock" class="tag-block">
-        <div class="flaws-label">What's off <span class="tag-hint">pick any</span></div>
-        <div id="flaws" class="flaws"></div>
-      </div>
-      <div class="critic-note">
-        <label for="noteInput">Note <span class="tag-hint">optional</span></label>
-        <textarea id="noteInput" maxlength="180" rows="2" autocomplete="off" placeholder="Why did it work or fail here?"></textarea>
-      </div>
-      <div class="critic-save-row">
-        <button id="saveBtn" class="save-rating">Save rating <kbd>Space</kbd></button>
-      </div>
+    <div id="capTimelineSlot"></div>
+  </div>
+
+  <div id="legacyTrainerMounts" class="hidden" aria-hidden="true">
+    <span id="audioStatus"></span><span id="counter"></span><span id="railXp"><b>0</b></span>
+    <div id="progressEl"><i id="progressBar"></i></div>
+    <span id="pairNumber">1</span><span id="pairTotal">60</span>
+    <div id="cueStrip"></div><div id="dots"></div><div id="hint"></div>
+    <div id="critic" class="critic" role="dialog" aria-modal="false" aria-label="Critique" aria-hidden="true" tabindex="-1">
+      <div id="criticLine"></div><span id="criticScore"></span><span id="criticSound"></span>
+      <button id="criticBinBtn">Bin sound</button><button id="criticBackBtn"></button>
+      <span id="criticTextRef"></span><span id="criticStyleRef"></span><span id="criticAudioRef"></span>
+      <span id="criticEvidenceText"></span><div id="criticScores"></div>
+      <button id="fitsBtn"></button><button id="nfBtn"></button>
+      <div id="likesBlock"><div id="likes"></div></div>
+      <div id="flawsBlock"><div id="flaws"></div></div>
+      <textarea id="noteInput"></textarea><button id="saveBtn"></button>
     </div>
   </div>
 </main>
@@ -4479,6 +4476,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           </div>
         </div>
       </div>
+      <button id="ovSendBtn" type="button" class="ov-send-btn" title="Send curated SFX reference to pipeline">Send</button>
       <button id="ovSettingsBtn" type="button" class="ov-nav-icon-btn ov-settings-btn" aria-haspopup="dialog" aria-controls="ovSettingsDialog" aria-label="Stage settings and keyboard controls" title="Settings &amp; Keyboard controls (?)">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.08H21a2 2 0 0 1 0 4h-.09c-.65.06-1.16.48-1.51 1Z"/></svg>
       </button>
@@ -4549,7 +4547,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       </button>
     </div>
     <div class="ov-foot-actions">
-      <button id="ovReportBtn" class="btn" type="button">Report</button>
+      <button id="ovReportBtn" class="btn hidden" type="button">Report</button>
       <button id="ovPlayBtn" class="btn primary" type="button">Play</button>
     </div>
   </footer>
@@ -4972,6 +4970,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   const ovSelectCount   = $('#ovSelectCount');
   const ovBinSelected   = $('#ovBinSelected');
   const ovReportBtn     = $('#ovReportBtn');
+  const ovSendBtn       = $('#ovSendBtn');
   const ovPlayBtn       = $('#ovPlayBtn');
   const ovHideAll       = $('#ovHideAll');
   const ovMuteAll       = $('#ovMuteAll');
@@ -6142,10 +6141,92 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     newRoundBtn.textContent = 'Start a new ' + (plan.kind === 'sweep' ? 'sweep' : 'round');
   }
 
+  let capIdx = 0;
+  let capAnimId = (ANIMATIONS[0] && ANIMATIONS[0].id) || 'word-pop';
+  let capStyleId = (STYLES[0] && STYLES[0].id) || 'caps';
+  const CAP_PICKS = {};
+
+  function renderCaptionStage() {
+    const cap = CAPTIONS[capIdx % Math.max(1, CAPTIONS.length)] || { id: 'cap-01', raw: 'THIS CHANGED [[EVERYTHING]]', plain: 'THIS CHANGED EVERYTHING' };
+    const anim = animationMeta(capAnimId);
+    const st = STYLES.find(s => s.id === capStyleId) || STYLES[0] || { id: 'caps', label: 'Heavy caps' };
+    const durBadge = document.getElementById('capDurBadge');
+    if (animLabel) animLabel.textContent = anim.label;
+    if (styleLabel) styleLabel.textContent = st.label;
+    if (durBadge) durBadge.textContent = ((anim.durationMs || 420) / 1000).toFixed(2) + 's';
+    const tref = textRefFor(cap.raw, anim.id, st.id);
+    if (textRefEl) textRefEl.innerHTML = '<b>TEXT</b> ' + esc(tref.captionId) + ' · ' + esc(anim.id) + ' · ' + esc(tref.styleId);
+    renderCaption({ caption: cap.raw, animation: anim.id, style: st.id });
+    renderCaptionTiles();
+    syncCaptionTimeline();
+  }
+
+  function renderCaptionTiles() {
+    const listEl = document.getElementById('capTileList');
+    const countEl = document.getElementById('capTileCount');
+    if (!listEl) return;
+    const binned = binSet('text');
+    const anim = animationMeta(capAnimId);
+    const wantedKinds = anim.family === 'impact' ? ['impact', 'transition', 'punctuation']
+      : (anim.family === 'type' ? ['punctuation', 'confirmation'] : ['punctuation', 'transition', 'confirmation']);
+    const candidates = SOUNDS.filter(n => !binned.has(n)).sort((a, b) => {
+      const ka = (CATALOG.sounds[a] && CATALOG.sounds[a].kind) || '';
+      const kb = (CATALOG.sounds[b] && CATALOG.sounds[b].kind) || '';
+      const ia = wantedKinds.indexOf(ka);
+      const ib = wantedKinds.indexOf(kb);
+      const ra = ia < 0 ? 99 : ia;
+      const rb = ib < 0 ? 99 : ib;
+      if (ra !== rb) return ra - rb;
+      return (isStarred(b) ? 1 : 0) - (isStarred(a) ? 1 : 0) || a.localeCompare(b);
+    }).slice(0, 18);
+    if (countEl) countEl.textContent = candidates.length + ' FIT';
+    const curPick = CAP_PICKS[capAnimId] || '';
+    listEl.innerHTML = candidates.map(name => {
+      const s = CATALOG.sounds[name] || {};
+      const starred = isStarred(name);
+      const assigned = curPick === name;
+      return '<div class="ov-tile' + (assigned ? ' assigned' : '') + '" data-cap-sound="' + esc(name) + '">' +
+        '<button type="button" class="ov-tile-play" data-cap-play="' + esc(name) + '" aria-label="Play ' + esc(shortSound(name)) + '"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>' +
+        '<div class="ov-tile-body" role="button" tabindex="0" data-cap-bind="' + esc(name) + '">' +
+          '<span class="ov-tile-name">' + esc(shortSound(name)) + '</span>' +
+          '<span class="ov-tile-kind"><span class="ov-tile-kind-txt">' + esc(s.kindLabel || KIND_LABEL[s.kind] || '') + (assigned ? ' · on' : '') + '</span><span class="ov-tile-dur">' + Number(s.duration || 0).toFixed(2) + 's</span></span>' +
+        '</div>' +
+        '<button type="button" class="ov-star' + (starred ? ' on' : '') + '" data-cap-star="' + esc(name) + '" aria-pressed="' + String(starred) + '"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9z"/></svg></button>' +
+        '<button type="button" class="ov-bin" data-cap-bin="' + esc(name) + '"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function syncCaptionTimeline() {
+    if (!window.SFX_TIMELINE || !window.SFX_TIMELINE.syncStageCues) return;
+    const anim = animationMeta(capAnimId);
+    const dur = Math.max(3.5, Number(((anim.durationMs || 420) / 1000 + 2.0).toFixed(2)));
+    const picks = {};
+    if (CAP_PICKS[capAnimId]) picks['cap-anim'] = CAP_PICKS[capAnimId];
+    window.SFX_TIMELINE.syncStageCues({
+      stageKey: 'caption:' + capAnimId,
+      variantId: capStyleId,
+      durationSec: dur,
+      fps: 30,
+      events: [{ id: 'cap-anim', t: 0.15, settle: Number((0.15 + (anim.durationMs || 420) / 1000).toFixed(2)), label: anim.label, motionType: 'type-rise' }],
+      picks,
+      mutedIds: new Set()
+    });
+  }
+
+  function sendReferenceDirect(sourceLabel) {
+    syncAll({ announce: false, forceReport: true });
+    const text = JSON.stringify(buildReferenceLibraryPayload(), null, 2);
+    const done = () => toast('Sent ' + sourceLabel + ' SFX reference to pipeline.');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => done());
+    } else {
+      done();
+    }
+  }
+
   function openTextMode() {
-    const s = state.session;
-    if (s && !s.ended) resumeSession();
-    else beginSession();
+    showTrainer();
   }
 
   function showStart() {
@@ -6157,10 +6238,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     mapScreen.classList.add('hidden');
     overlayScreen.classList.add('hidden');
     selectionScreen.classList.add('hidden');
-    const s = state.session;
-    const inProgress = !!(s && !s.ended);
-    newRoundBtn.classList.toggle('hidden', !inProgress);
-    reportBtn.classList.toggle('hidden', !state.ratings.length);
+    newRoundBtn.classList.add('hidden');
+    reportBtn.classList.add('hidden');
     const comboCount = boardPairs().length;
     mapBtn.classList.toggle('hidden', !comboCount);
     renderXp();
@@ -6177,8 +6256,22 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     selectionScreen.classList.add('hidden');
     trainerScreen.classList.remove('hidden');
     trainerScreen.classList.remove('critiquing');
-    renderXp();
-    syncAudioStatus();
+    const animSel = document.getElementById('capAnimSel');
+    const styleSel = document.getElementById('capStyleSel');
+    if (animSel && !animSel.options.length) {
+      animSel.innerHTML = ANIMATIONS.map(a => '<option value="' + esc(a.id) + '">' + esc(a.label) + '</option>').join('');
+      animSel.value = capAnimId;
+    }
+    if (styleSel && !styleSel.options.length) {
+      styleSel.innerHTML = STYLES.map(s => '<option value="' + esc(s.id) + '">' + esc(s.label) + '</option>').join('');
+      styleSel.value = capStyleId;
+    }
+    const tl = document.getElementById('sfxTimeline');
+    const capSlot = document.getElementById('capTimelineSlot');
+    if (tl && capSlot && tl.parentNode !== capSlot) {
+      capSlot.appendChild(tl);
+    }
+    renderCaptionStage();
   }
 
   function showReport() {
@@ -11119,7 +11212,34 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         setInfoOpen(false);
       }
     });
-    ovReportBtn.addEventListener('click', showReport);
+    if (ovSendBtn) ovSendBtn.addEventListener('click', () => sendReferenceDirect(stageCategoryOf(stageKey)));
+    const capSendBtn = document.getElementById('capSendBtn');
+    if (capSendBtn) capSendBtn.addEventListener('click', () => sendReferenceDirect('caption'));
+    const capAnimSel = document.getElementById('capAnimSel');
+    if (capAnimSel) capAnimSel.addEventListener('change', () => { capAnimId = capAnimSel.value; renderCaptionStage(); });
+    const capStyleSel = document.getElementById('capStyleSel');
+    if (capStyleSel) capStyleSel.addEventListener('change', () => { capStyleId = capStyleSel.value; renderCaptionStage(); });
+    const capNextBtn = document.getElementById('capNextBtn');
+    if (capNextBtn) capNextBtn.addEventListener('click', () => { capIdx = (capIdx + 1) % Math.max(1, CAPTIONS.length); renderCaptionStage(); });
+    const capTileList = document.getElementById('capTileList');
+    if (capTileList) {
+      capTileList.addEventListener('click', e => {
+        const play = e.target.closest('[data-cap-play]');
+        if (play) { previewSound(play.dataset.capPlay); return; }
+        const star = e.target.closest('[data-cap-star]');
+        if (star) { toggleStar(star.dataset.capStar); renderCaptionTiles(); return; }
+        const bin = e.target.closest('[data-cap-bin]');
+        if (bin) { openBinDialog(bin.dataset.capBin, 'text'); return; }
+        const bind = e.target.closest('[data-cap-bind]');
+        if (bind) {
+          CAP_PICKS[capAnimId] = bind.dataset.capBind;
+          renderCaptionTiles();
+          syncCaptionTimeline();
+          previewSound(bind.dataset.capBind);
+        }
+      });
+    }
+    ovReportBtn.addEventListener('click', () => sendReferenceDirect(stageCategoryOf(stageKey)));
     ovScrub.addEventListener('input', () => {
       ovPause();
       const t = Number(ovScrub.value) / 1000;
@@ -11447,6 +11567,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           ovSeek(t, { fromTimeline: true });
         },
         onPlayVideo: (t) => {
+          if (!trainerScreen.classList.contains('hidden')) {
+            const cap = CAPTIONS[capIdx % Math.max(1, CAPTIONS.length)];
+            if (cap && t < 0.3) triggerCaption({ caption: cap.raw, animation: capAnimId, style: capStyleId });
+            return;
+          }
           if (!ovPlaying) {
             ovSeek(t, { fromTimeline: true });
             ovPlay({ fromTimeline: true });
