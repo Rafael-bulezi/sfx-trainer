@@ -145,6 +145,18 @@ Studied directly from live captures in [`docs/refs/capcut/`](file:///C:/Users/ra
 | **2. Empty Canvas Click (Deselect & Seek)** | **Matched** | Clicking empty timeline canvas (`.tl-lanes-container`, `.tl-lane`, or `.tl-canvas-wrap` outside clips) clears clip selection (`.is-selected` removed, handles hidden, popover closed, `selectedClipIndex = -1`) **AND** immediately seeks playhead to the click position in one gesture (`newPlayhead: 3.5s`). |
 | **3. Edge Grips on Selected Clip Only** | **Matched** | Edge handles are cleanly hidden on unselected clips (`.tl-clip:not(.is-selected) .tl-clip-handle { display: none; }`). Upon clip selection, thin vertical rounded bars appear on both ends (`.tl-clip.is-selected .tl-clip-handle { display: flex; }`) and drag-trim start or end without stretching. |
 | **4. Ruler Seeking & Timecode Readout** | **Matched** | Clicking ruler deselects any active clip and seeks instantly (`playheadAfterRuler: 2.2s`), updating the live current/total timecode readout (`#tlTimeReadout`: `"00:02.20 / 00:07.00"`). |
-| **5. Zoom in Px/s & Adaptive Detail Shedding** | **Matched** | Zoom slider controls pixels per second (40–240 px/s). Minor ticks and secondary labels drop out progressively at narrower zoom levels (tick intervals expand from 0.2s up to 2.0s, labels from 0.5s up to 5.0s) rather than colliding or shrinking fonts. |
+| **5. Zoom in Px/s & Adaptive Detail Shedding** | **Matched** | Zoom slider controls pixels per second (40–240 px/s). Minor ticks and secondary labels drop out progressively at narrower zoom levels (tick intervals expand from 0.2s up to 2.0s, labels from 0.5s up to 5.0s) rather than colliding or shrinking fonts. On narrow mobile viewports (<600px), `.tl-zoom-group` is hidden via CSS (`65f815a`) ensuring the timeline header fits exactly within 390px without overflowing (`scrollWidth: 390 = 390`) with transport and expand/collapse remaining fully reachable. |
 | **6. Compact Lane Headers with Full Controls** | **Matched** | Each track header carries a track number badge (`.tl-lane-num`), visibility eye toggle (`.tl-eye-btn`), mute speaker toggle (`.tl-spk-btn`), volume slider (`.tl-lane-vol`), and live level meter (`.tl-level-meter`). |
+
+---
+
+## 6. Independent Verification & Verification Captures
+
+Independent verification confirmed on a clean build with captures saved in [`docs/refs/verify/`](file:///C:/Users/rafae/Documents/2-Areas/video%20edting%20knowledge/tools/sfx-trainer/docs/refs/verify/):
+- `verify-mobile-390-dark.png` & `verify-mobile-390-light.png`: Dock pinned (`685 + 215 = 900`), all 10 visible vote buttons hit themselves, header fits within 390px.
+- `verify-mobile-390-collapsed.png`: Collapsed state (`35px`) with `.ov-foot` returning; expanded state (`215px`) with `.ov-foot` hidden.
+- `verify-popover-light.png`: Popover anchored beside selected clip (`148x158`), Escape and ruler click both fully deselect with ruler seeking.
+- `verify-stage-expanded-dark.png` & `verify-stage-expanded-light.png`: Dual-theme waveforms rendered (`#3E9B00` light, `#58CC02` dark) with live re-rendering on theme change.
+- Measured values: clip widths exact at 100 px/s (`75`, `8`, `72`, `6`, `32` px); zoom 40–240 rescales clips (30 to 180 px); left trim +20px creates 55px clip and persists across reloads; popover Play from here starts playback at 5.41s; Duplicate increases clips from 6 to 7 with undo restoring 6; 0 console errors; 14/14 tests pass.
+
 
