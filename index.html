@@ -2251,61 +2251,73 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-back svg{width:16px;height:16px;}
 .ov-work{flex:1;min-height:0;display:flex;flex-direction:column;}
 .ov-body{
-  flex:1;min-height:0;display:grid;grid-template-columns:62px minmax(0,1fr) minmax(240px,310px);
-  gap:14px;padding:6px 14px 6px 0;transition:grid-template-columns 160ms ease;
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 66px minmax(240px,310px);
+  gap:12px;padding:6px 14px 6px 14px;transition:grid-template-columns 160ms ease;
 }
-.ov-work:not(.is-split) .ov-sidebar{grid-column:1;grid-row:1;}
-.ov-work:not(.is-split) .ov-stage{grid-column:2;grid-row:1;}
+.ov-work:not(.is-split) .ov-stage{grid-column:1;grid-row:1;}
+.ov-work:not(.is-split) .ov-sidebar{grid-column:2;grid-row:1;}
 .ov-work:not(.is-split) .ov-tiles{grid-column:3;grid-row:1;}
-.ov-body.is-sidebar-collapsed{grid-template-columns:0px minmax(0,1fr) minmax(240px,310px);gap:10px;}
-.ov-body.is-sfx-collapsed{grid-template-columns:62px minmax(0,1fr) 0px;}
-.ov-body.is-sidebar-collapsed.is-sfx-collapsed{grid-template-columns:0px minmax(0,1fr) 0px;gap:10px;}
+.ov-body.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr) 0px minmax(240px,310px);gap:10px;}
+.ov-body.is-sfx-collapsed{grid-template-columns:minmax(0,1fr) 66px 0px;}
+.ov-body.is-sidebar-collapsed.is-sfx-collapsed{grid-template-columns:minmax(0,1fr) 0px 0px;gap:10px;}
 .ov-body.is-sfx-collapsed .ov-tiles{opacity:0;pointer-events:none;border-color:transparent;}
 .ov-work.is-split{
   flex:1;min-height:0;display:grid;
-  grid-template-columns:62px minmax(0,1fr) clamp(290px,32vw,480px);
+  grid-template-columns:minmax(0,1fr) 66px clamp(290px,32vw,480px);
   grid-template-rows:minmax(0,1fr) auto;
   transition:grid-template-columns 160ms ease;
 }
 .ov-work.is-split .ov-body{display:contents;}
+.ov-work.is-split .ov-tiles{grid-column:1;grid-row:1;margin:6px 8px 8px 10px;min-height:0;}
 .ov-work.is-split .ov-sidebar{
-  grid-column:1;grid-row:1;border-bottom:1px solid var(--line);border-bottom-right-radius:0;
+  grid-column:2;grid-row:1;margin:6px 8px 8px 0;
 }
-[data-theme="dark"] .ov-work.is-split .ov-sidebar{border-bottom-color:#1c2d21;}
-.ov-work.is-split .ov-tiles{grid-column:2;grid-row:1;margin:6px 10px 8px 8px;min-height:0;}
 .ov-work.is-split #sfxTimeline{grid-column:1 / 3;grid-row:2;min-width:0;}
 .ov-work.is-split .ov-stage{
   grid-column:3;grid-row:1 / 3;padding:8px 14px 10px 10px;
   border-left:1px solid var(--line);min-width:0;min-height:0;
 }
 [data-theme="dark"] .ov-work.is-split .ov-stage{border-left-color:#1c2d21;}
-.ov-work.is-split.is-sidebar-collapsed{grid-template-columns:0px minmax(0,1fr) clamp(290px,32vw,480px);}
-.ov-work.is-split.is-sidebar-collapsed .ov-sidebar{opacity:0;pointer-events:none;border-right-color:transparent;}
-.ov-work.is-split.is-sfx-collapsed{grid-template-columns:62px minmax(340px,1fr) clamp(320px,42vw,560px);}
-.ov-work.is-split.is-sfx-collapsed.is-sidebar-collapsed{grid-template-columns:0px minmax(360px,1fr) clamp(340px,45vw,600px);}
+.ov-work.is-split.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr) 0px clamp(290px,32vw,480px);}
+.ov-work.is-split.is-sidebar-collapsed .ov-sidebar{opacity:0;pointer-events:none;border-color:transparent;margin:0;}
+.ov-work.is-split.is-sfx-collapsed{grid-template-columns:minmax(340px,1fr) 66px clamp(320px,42vw,560px);}
+.ov-work.is-split.is-sfx-collapsed.is-sidebar-collapsed{grid-template-columns:minmax(360px,1fr) 0px clamp(340px,45vw,600px);}
 .ov-work.is-split.is-sfx-collapsed .ov-tiles{display:none;}
-.ov-work.is-split.is-sfx-collapsed #sfxTimeline{grid-row:1 / 3;align-self:end;}
+.ov-work.is-split.is-sfx-collapsed #sfxTimeline{grid-row:2;align-self:end;}
 .ov-sidebar{
-  display:flex;flex-direction:column;min-height:0;overflow:hidden;
-  background:var(--surface);border-right:1px solid var(--line);border-top-right-radius:10px;border-bottom-right-radius:10px;
+  display:flex;flex-direction:column;min-height:0;
+  height:271px;max-height:min(271px, calc(100% - 14px));align-self:start;overflow:hidden;
+  background:var(--surface);border:2px solid var(--line);border-radius:14px;
+  box-shadow:0 3px 10px rgba(0,0,0,0.06);
 }
-[data-theme="dark"] .ov-sidebar{background:#101b14;border-right-color:#1e3124;}
-.ov-body.is-sidebar-collapsed .ov-sidebar{opacity:0;pointer-events:none;border-right-color:transparent;}
+[data-theme="dark"] .ov-sidebar{background:#101b14;border-color:#1e3124;box-shadow:0 4px 14px rgba(0,0,0,0.28);}
+.ov-body.is-sidebar-collapsed .ov-sidebar{opacity:0;pointer-events:none;border-color:transparent;}
 .ov-sidebar-head{
-  flex:none;height:24px;display:flex;align-items:center;justify-content:center;
-  border-bottom:1px solid var(--line);font:800 8px/1 var(--mono);letter-spacing:0.08em;
-  text-transform:uppercase;color:var(--muted);opacity:0.8;
+  flex:none;height:18px;display:flex;align-items:center;justify-content:center;
+  border-bottom:1.5px solid var(--line);background:var(--surface-2);
+  font:800 7.5px/1 var(--mono);letter-spacing:0.08em;
+  text-transform:uppercase;color:var(--muted);opacity:0.9;
 }
 [data-theme="dark"] .ov-sidebar-head{border-bottom-color:#1c2d21;}
-.ov-rail{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 4px;}
+.ov-rail{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:4px;min-height:0;max-height:249px;overflow-y:auto;overflow-x:hidden;padding:4px 4px;
+}
 .ov-num{
-  flex:none;width:36px;height:36px;border-radius:50%;padding:0;
+  position:relative;flex:none;width:26px;height:26px;border-radius:50%;padding:0;
   border:2px solid var(--line-strong);background:var(--surface);color:var(--ink-soft);
-  font:800 13px/1 var(--mono);display:grid;place-items:center;cursor:pointer;
-  box-shadow:0 2px 0 var(--line);transition:transform .12s ease,background .12s,border-color .12s,color .12s;
+  font:800 11px/1 var(--mono);display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 1.5px 0 var(--line);transition:transform .12s ease,background .12s,border-color .12s,color .12s;
 }
 .ov-num:hover{border-color:var(--ink);color:var(--ink);transform:translateY(-1px);}
-.ov-num[aria-pressed="true"]{background:var(--green);border-color:var(--green-deep);color:var(--green-ink);box-shadow:0 2px 0 var(--green-deep);}
+.ov-el.has-sfx .ov-num{border-color:var(--green);color:var(--green-deep);}
+[data-theme="dark"] .ov-el.has-sfx .ov-num{color:var(--green);}
+.ov-el.has-sfx .ov-num::after{
+  content:"";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;
+  background:var(--green);border:1.5px solid var(--surface);
+}
+.ov-el.is-onscreen:not(.is-selected) .ov-num{box-shadow:0 0 0 2px rgba(88,204,2,0.28),0 1.5px 0 var(--line);}
+.ov-num[aria-pressed="true"]{background:var(--green);border-color:var(--green-deep);color:var(--green-ink) !important;box-shadow:0 1.5px 0 var(--green-deep);}
 .ov-beat-btn{
   flex:none;height:24px;padding:0 8px;border:1.5px solid var(--line-strong);border-radius:7px;
   background:var(--surface);color:var(--ink-soft);font:800 9.5px/1 var(--mono);cursor:pointer;
@@ -2318,14 +2330,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 }
 .stage-tab:hover{border-color:var(--line-strong);color:var(--ink);}
 .stage-tab.is-on{background:var(--ink);border-color:var(--ink);color:var(--bg);}
-.ov-el{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ov-el{flex:none;height:45px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
 .ov-el-toggles{display:flex;gap:3px;}
 .ov-el-toggle{
-  width:20px;height:20px;border-radius:6px;padding:0;border:1.5px solid var(--line);
+  width:18px;height:16px;border-radius:5px;padding:0;border:1.5px solid var(--line);
   background:var(--surface);color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;
 }
 .ov-el-toggle:hover{border-color:var(--ink);color:var(--ink);}
-.ov-el-toggle svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ov-el-toggle svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .ov-el-toggle .ic-off{display:none;}
 .ov-el-toggle[aria-pressed="false"]{color:var(--red-deep);border-color:var(--red);background:var(--red-soft);}
 .ov-el-toggle[aria-pressed="false"] .ic-on{display:none;}
@@ -2399,6 +2411,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   transition:border-color .12s,background .12s;
 }
 .ov-hit:hover,.ov-hit:focus-visible{border-color:rgba(255,255,255,.8);background:rgba(255,255,255,.09);outline:none;}
+.ov-hit.is-offscreen,.ov-cue.is-offscreen{display:none !important;}
+.ov-hit.is-fullframe:not([aria-pressed="true"]){border-color:transparent;pointer-events:none;}
 .ov-cues{position:absolute;inset:0;pointer-events:none;}
 .ov-cue{
   position:absolute;display:inline-flex;align-items:center;gap:2px;padding:3px;
@@ -8460,17 +8474,120 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     toast(shortSound(sound) + ' restored');
   }
 
+  let lastSyncBucket = -1;
+  let lastSyncStage = '';
+  let lastSyncEventId = '';
+
+  function computeStageEventWindows(def) {
+    const map = new Map();
+    if (!def) return map;
+    const evs = stageEvents(def);
+    const dur = Number(def.durationSec) || 7;
+    const isLongOrCustom = !!(def.isCustom || dur > 8);
+    const w = def.width || 1080;
+    const h = def.height || 1920;
+    evs.forEach((ev, idx) => {
+      const t0 = Number(ev.t) || 0;
+      const settle = ev.settle != null ? Number(ev.settle) : t0 + 0.18;
+      let start = Math.max(0, t0 - (isLongOrCustom ? 0.3 : 0.2));
+      let end = isLongOrCustom
+        ? Math.min(dur, Math.max(settle + 1.8, t0 + 2.0))
+        : dur + 0.25;
+      if (isLongOrCustom) {
+        for (let j = idx + 1; j < evs.length; j++) {
+          const nxt = evs[j];
+          const nt = Number(nxt.t) || 0;
+          if (nt <= t0 + 0.35) continue;
+          if (nxt.motionType === 'impact' && nt < end) {
+            end = Math.max(t0 + 0.5, nt - 0.04);
+            break;
+          }
+        }
+      }
+      let areaFrac = 0;
+      if (Array.isArray(ev.zone) && ev.zone.length === 4) {
+        areaFrac = Math.max(0, (ev.zone[2] - ev.zone[0]) * (ev.zone[3] - ev.zone[1])) / (w * h);
+      }
+      const isFullFrame = isLongOrCustom && (ev.motionType === 'impact' || areaFrac >= 0.78);
+      map.set(ev.id, { start, end, beat: t0, isFullFrame, isLongOrCustom });
+    });
+    return map;
+  }
+
+  let ovLastSyncSec = 0;
+
+  function syncOnscreenStageElements(t, force) {
+    const sec = Number.isFinite(t) ? t : (Number.isFinite(ovLastSyncSec) ? ovLastSyncSec : ((ovVideo && Number.isFinite(ovVideo.currentTime)) ? ovVideo.currentTime : 0));
+    ovLastSyncSec = sec;
+    const bucket = Math.round(sec * 12);
+    if (!force && bucket === lastSyncBucket && stageKey === lastSyncStage && ovEventId === lastSyncEventId) return;
+    lastSyncBucket = bucket;
+    lastSyncStage = stageKey;
+    lastSyncEventId = ovEventId;
+
+    if (ovHits) {
+      const children = ovHits.children;
+      for (let i = 0; i < children.length; i++) {
+        const btn = children[i];
+        const isSel = btn.dataset.event === ovEventId;
+        const inWin = sec >= (btn._tStart || 0) && sec <= (btn._tEnd || 0);
+        const nearSel = isSel && (!btn._isLong || Math.abs(sec - (btn._tBeat || 0)) <= 2.2);
+        const visible = inWin || nearSel;
+        btn.classList.toggle('is-offscreen', !visible);
+      }
+    }
+    if (ovCues) {
+      const children = ovCues.children;
+      for (let i = 0; i < children.length; i++) {
+        const wrap = children[i];
+        const isSel = wrap.dataset.event === ovEventId;
+        const inWin = sec >= (wrap._tStart || 0) && sec <= (wrap._tEnd || 0);
+        const nearSel = isSel && (!wrap._isLong || Math.abs(sec - (wrap._tBeat || 0)) <= 2.2);
+        wrap.classList.toggle('is-offscreen', !(inWin || nearSel));
+      }
+    }
+    if (ovRail) {
+      const cells = ovRail.children;
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const inWin = sec >= (cell._tStart || 0) && sec <= (cell._tEnd || 0);
+        cell.classList.toggle('is-onscreen', inWin);
+      }
+    }
+    if (ovMark && ovMark._hasZone) {
+      if (ovMark._isLong) {
+        const inMarkWin = (sec >= (ovMark._tStart || 0) - 0.25 && sec <= (ovMark._tEnd || 0) + 0.35) ||
+          Math.abs(sec - (ovMark._tBeat || 0)) <= 2.2;
+        ovMark.hidden = !inMarkWin;
+      } else {
+        ovMark.hidden = false;
+      }
+    }
+  }
+
   function ovSetMark(eventId) {
     const def = activeStage();
     const ev = def && (def.events || []).find(e => e.id === eventId);
     const zone = ev && ev.zone;
-    if (!zone) { ovMark.hidden = true; return; }
+    if (!zone) {
+      ovMark._hasZone = false;
+      ovMark.hidden = true;
+      return;
+    }
+    const winMap = computeStageEventWindows(def);
+    const win = winMap.get(eventId) || { start: 0, end: 9999, beat: ev.t || 0, isLongOrCustom: false };
     const [x0, y0, x1, y1] = zone;
+    ovMark._hasZone = true;
+    ovMark._tStart = win.start;
+    ovMark._tEnd = win.end;
+    ovMark._tBeat = win.beat;
+    ovMark._isLong = win.isLongOrCustom;
     ovMark.hidden = false;
     ovMark.style.left = (x0 / def.width * 100).toFixed(2) + '%';
     ovMark.style.top = (y0 / def.height * 100).toFixed(2) + '%';
     ovMark.style.width = ((x1 - x0) / def.width * 100).toFixed(2) + '%';
     ovMark.style.height = ((y1 - y0) / def.height * 100).toFixed(2) + '%';
+    syncOnscreenStageElements(ovLastSyncSec, true);
   }
 
   function ovWhere(zone, def) {
@@ -8487,8 +8604,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   function ovSyncTime(t) {
-    ovScrub.value = String(Math.round(t * 1000));
-    ovClock.textContent = t.toFixed(2) + 's';
+    ovLastSyncSec = Number.isFinite(t) ? t : 0;
+    ovScrub.value = String(Math.round(ovLastSyncSec * 1000));
+    ovClock.textContent = ovLastSyncSec.toFixed(2) + 's';
+    syncOnscreenStageElements(ovLastSyncSec, false);
   }
 
   function ovReady() { return ovLoaded || ovVideo.readyState >= 1; }
@@ -8517,14 +8636,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   function ovSeek(sec, opts) {
-    if (!ovReady()) return;
     const d = ovDuration();
     const clamped = Math.max(0, Math.min(d, sec));
-    ovVideo.currentTime = clamped;
     ovSyncTime(clamped);
     if (!(opts && opts.fromTimeline) && window.SFX_TIMELINE && window.SFX_TIMELINE.seek) {
       window.SFX_TIMELINE.seek(clamped, { fromVideo: true });
     }
+    if (!ovReady()) return;
+    ovVideo.currentTime = clamped;
   }
 
   function ovPause(opts) {
@@ -8599,7 +8718,12 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 
   function selectOverlayElement(id) {
     ovEventId = id;
-    Array.from(ovRail.querySelectorAll('.ov-num')).forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.event === id)));
+    Array.from(ovRail.children).forEach(cell => {
+      const match = cell.dataset.event === id;
+      cell.classList.toggle('is-selected', match);
+      const btn = cell.querySelector('.ov-num');
+      if (btn) btn.setAttribute('aria-pressed', String(match));
+    });
     Array.from(ovHits.children).forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.event === id)));
     ovSetMark(id);
     renderOvTiles();
@@ -8641,11 +8765,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       const created = ensureBeatAtTime(curT);
       if (!created) return;
       targetId = created.id;
-      renderOvRail();
       renderOvHits();
     }
     stageStore(stageKey).picks[targetId] = sound;
     persist();
+    renderOvRail();
     renderOvCues();
     renderOvTiles();
     syncTimelineToCurrentStage();
@@ -8772,14 +8896,22 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     const def = activeStage();
     ovRail.innerHTML = '';
     if (!def) { syncStageToggles(); return; }
+    const winMap = computeStageEventWindows(def);
+    const picks = stageStore(stageKey).picks || {};
     stageEvents(def).forEach((ev, i) => {
       const hidden = chipsHidden(ev.id);
       const muted = cueMuted(ev.id);
+      const assigned = picks[ev.id];
+      const win = winMap.get(ev.id) || { start: 0, end: 9999, beat: ev.t || 0, isLongOrCustom: false };
       const cell = document.createElement('div');
-      cell.className = 'ov-el';
+      cell.className = 'ov-el' + (assigned ? ' has-sfx' : '') + (ev.id === ovEventId ? ' is-selected' : '');
       cell.dataset.event = ev.id;
+      cell._tStart = win.start;
+      cell._tEnd = win.end;
+      cell._tBeat = win.beat;
+      const tip = (i + 1) + ' · ' + ev.label + (assigned ? ' · SFX: ' + shortSound(assigned) : '');
       cell.innerHTML =
-        '<button type="button" class="ov-num" data-event="' + ev.id + '" title="' + esc(ev.label) + '" aria-label="' + (i + 1) + ' · ' + esc(ev.label) + '" aria-pressed="' + String(ev.id === ovEventId) + '">' + (i + 1) + '</button>' +
+        '<button type="button" class="ov-num" data-event="' + ev.id + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '" aria-pressed="' + String(ev.id === ovEventId) + '">' + (i + 1) + '</button>' +
         '<div class="ov-el-toggles">' +
           '<button type="button" class="ov-el-toggle" data-ov-eye="' + ev.id + '" aria-pressed="' + String(!hidden) + '" aria-label="Chip on ' + esc(ev.label) + '" title="' + (hidden ? 'Show chip' : 'Hide chip') + '">' + ICON_EYE + '</button>' +
           '<button type="button" class="ov-el-toggle" data-ov-mute="' + ev.id + '" aria-pressed="' + String(!muted) + '" aria-label="Cue on ' + esc(ev.label) + '" title="' + (muted ? 'Unmute cue' : 'Mute cue') + '">' + ICON_SOUND + '</button>' +
@@ -8790,6 +8922,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       ovRail.appendChild(cell);
     });
     syncStageToggles();
+    syncOnscreenStageElements(ovVideo ? ovVideo.currentTime : 0, true);
   }
 
   function syncStageToggles() {
@@ -8815,14 +8948,20 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     ovHits.innerHTML = '';
     const def = activeStage();
     if (!def) return;
+    const winMap = computeStageEventWindows(def);
     stageEvents(def).forEach(ev => {
       const zone = ev.zone;
       if (!zone) return;
+      const win = winMap.get(ev.id) || { start: 0, end: 9999, beat: ev.t || 0, isFullFrame: false, isLongOrCustom: false };
       const [x0, y0, x1, y1] = zone;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'ov-hit';
+      btn.className = 'ov-hit' + (win.isFullFrame ? ' is-fullframe' : '');
       btn.dataset.event = ev.id;
+      btn._tStart = win.start;
+      btn._tEnd = win.end;
+      btn._tBeat = win.beat;
+      btn._isLong = win.isLongOrCustom;
       btn.style.left = (x0 / def.width * 100).toFixed(2) + '%';
       btn.style.top = (y0 / def.height * 100).toFixed(2) + '%';
       btn.style.width = ((x1 - x0) / def.width * 100).toFixed(2) + '%';
@@ -8833,6 +8972,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       btn.addEventListener('click', () => focusStageElement(ev));
       ovHits.appendChild(btn);
     });
+    syncOnscreenStageElements(ovVideo ? ovVideo.currentTime : 0, true);
   }
 
   function buildKindOptions() {
@@ -8980,13 +9120,19 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     if (!def) return;
     const store = stageStore(stageKey);
     const picks = store.picks;
+    const winMap = computeStageEventWindows(def);
     stageEvents(def).forEach(ev => {
       const sound = picks[ev.id];
       const zone = ev.zone;
       if (!sound || !zone || store.hiddenChips.indexOf(ev.id) >= 0) return;
+      const win = winMap.get(ev.id) || { start: 0, end: 9999, beat: ev.t || 0, isLongOrCustom: false };
       const wrap = document.createElement('div');
       wrap.className = 'ov-cue' + (ev.id === ovEventId ? ' sel' : '');
       wrap.dataset.event = ev.id;
+      wrap._tStart = win.start;
+      wrap._tEnd = win.end;
+      wrap._tBeat = win.beat;
+      wrap._isLong = win.isLongOrCustom;
       wrap.style.left = (((zone[0] + zone[2]) / 2) / def.width * 100).toFixed(2) + '%';
       wrap.style.top = (((zone[1] + zone[3]) / 2) / def.height * 100).toFixed(2) + '%';
       wrap.innerHTML =
@@ -9002,6 +9148,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         e.stopPropagation();
         delete stageStore(stageKey).picks[ev.id];
         persist();
+        renderOvRail();
         renderOvCues();
         renderOvTiles();
         syncTimelineToCurrentStage();
@@ -9009,6 +9156,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       });
       ovCues.appendChild(wrap);
     });
+    syncOnscreenStageElements(ovVideo ? ovVideo.currentTime : 0, true);
   }
 
   function renderStageReport(key) {
