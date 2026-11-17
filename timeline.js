@@ -460,6 +460,9 @@
   }
 
   function getTotalDuration() {
+    if (String(state.stageKey || '').startsWith('caption:') && state.stageDuration > 0) {
+      return Number(state.stageDuration);
+    }
     let maxEnd = state.stageDuration || 7.0;
     for (const c of state.clips) {
       const end = c.startTime + c.duration;

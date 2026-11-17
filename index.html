@@ -4658,7 +4658,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="overlay.js?v=20261117m"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
-<script src="timeline.js?v=20261117m"></script>
+<script src="timeline.js?v=20261118b"></script>
 
 <script>
 (() => {
@@ -6142,23 +6142,66 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   let capIdx = 0;
-  let capAnimId = (ANIMATIONS[0] && ANIMATIONS[0].id) || 'word-pop';
-  let capStyleId = (STYLES[0] && STYLES[0].id) || 'caps';
-  const CAP_PICKS = {};
+  function captionStore() {
+    if (!state.captionStage || typeof state.captionStage !== 'object') {
+      state.captionStage = { animId: (ANIMATIONS[0] && ANIMATIONS[0].id) || 'word-pop', styleId: (STYLES[0] && STYLES[0].id) || 'caps', picks: {} };
+    }
+    if (!state.captionStage.picks || typeof state.captionStage.picks !== 'object') state.captionStage.picks = {};
+    return state.captionStage;
+  }
+  let capAnimId = captionStore().animId || (ANIMATIONS[0] && ANIMATIONS[0].id) || 'word-pop';
+  let capStyleId = captionStore().styleId || (STYLES[0] && STYLES[0].id) || 'caps';
+  const CAP_OFFSET = 0.15;
+
+  function measureCaptionEndSec() {
+    const anim = animationMeta(capAnimId);
+    let maxMs = anim.durationMs || 420;
+    if (captionEl && typeof captionEl.getAnimations === 'function') {
+      captionEl.getAnimations({ subtree: true }).forEach(a => {
+        const tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
+        if (tm && Number.isFinite(tm.delay) && Number.isFinite(tm.duration)) {
+          maxMs = Math.max(maxMs, tm.delay + tm.duration);
+        }
+      });
+    }
+    return Number((CAP_OFFSET + maxMs / 1000).toFixed(2));
+  }
+
+  function syncCaptionAnimationToTime(tSec, isPlaying) {
+    if (!captionEl || typeof captionEl.getAnimations !== 'function') return;
+    const anims = captionEl.getAnimations({ subtree: true });
+    if (!anims.length) return;
+    const localMs = tSec != null ? Math.max(0, (tSec - CAP_OFFSET) * 1000) : null;
+    anims.forEach(a => {
+      if (localMs != null) {
+        try { a.currentTime = localMs; } catch (_) {}
+      }
+      if (isPlaying) {
+        try { a.play(); } catch (_) {}
+      } else {
+        try { a.pause(); } catch (_) {}
+      }
+    });
+  }
 
   function renderCaptionStage() {
     const cap = CAPTIONS[capIdx % Math.max(1, CAPTIONS.length)] || { id: 'cap-01', raw: 'THIS CHANGED [[EVERYTHING]]', plain: 'THIS CHANGED EVERYTHING' };
     const anim = animationMeta(capAnimId);
     const st = STYLES.find(s => s.id === capStyleId) || STYLES[0] || { id: 'caps', label: 'Heavy caps' };
-    const durBadge = document.getElementById('capDurBadge');
+    const cs = captionStore();
+    cs.animId = capAnimId;
+    cs.styleId = capStyleId;
     if (animLabel) animLabel.textContent = anim.label;
     if (styleLabel) styleLabel.textContent = st.label;
-    if (durBadge) durBadge.textContent = ((anim.durationMs || 420) / 1000).toFixed(2) + 's';
     const tref = textRefFor(cap.raw, anim.id, st.id);
     if (textRefEl) textRefEl.innerHTML = '<b>TEXT</b> ' + esc(tref.captionId) + ' · ' + esc(anim.id) + ' · ' + esc(tref.styleId);
     renderCaption({ caption: cap.raw, animation: anim.id, style: st.id });
+    const endSec = measureCaptionEndSec();
+    const durBadge = document.getElementById('capDurBadge');
+    if (durBadge) durBadge.textContent = (endSec - CAP_OFFSET).toFixed(2) + 's · max ' + (endSec + 0.5).toFixed(2) + 's';
+    syncCaptionAnimationToTime(0, false);
     renderCaptionTiles();
-    syncCaptionTimeline();
+    syncCaptionTimeline(endSec);
   }
 
   function renderCaptionTiles() {
@@ -6180,7 +6223,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       return (isStarred(b) ? 1 : 0) - (isStarred(a) ? 1 : 0) || a.localeCompare(b);
     }).slice(0, 18);
     if (countEl) countEl.textContent = candidates.length + ' FIT';
-    const curPick = CAP_PICKS[capAnimId] || '';
+    const curPick = captionStore().picks[capAnimId] || '';
     listEl.innerHTML = candidates.map(name => {
       const s = CATALOG.sounds[name] || {};
       const starred = isStarred(name);
@@ -6197,18 +6240,20 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     }).join('');
   }
 
-  function syncCaptionTimeline() {
+  function syncCaptionTimeline(measuredEndSec) {
     if (!window.SFX_TIMELINE || !window.SFX_TIMELINE.syncStageCues) return;
     const anim = animationMeta(capAnimId);
-    const dur = Math.max(3.5, Number(((anim.durationMs || 420) / 1000 + 2.0).toFixed(2)));
+    const animEnd = Number.isFinite(measuredEndSec) ? measuredEndSec : measureCaptionEndSec();
+    const trackerMax = Number(Math.max(1.0, animEnd + 0.5).toFixed(2));
     const picks = {};
-    if (CAP_PICKS[capAnimId]) picks['cap-anim'] = CAP_PICKS[capAnimId];
+    const curSound = captionStore().picks[capAnimId];
+    if (curSound) picks['cap-anim'] = curSound;
     window.SFX_TIMELINE.syncStageCues({
       stageKey: 'caption:' + capAnimId,
       variantId: capStyleId,
-      durationSec: dur,
+      durationSec: trackerMax,
       fps: 30,
-      events: [{ id: 'cap-anim', t: 0.15, settle: Number((0.15 + (anim.durationMs || 420) / 1000).toFixed(2)), label: anim.label, motionType: 'type-rise' }],
+      events: [{ id: 'cap-anim', t: CAP_OFFSET, settle: animEnd, label: anim.label, motionType: 'type-rise' }],
       picks,
       mutedIds: new Set()
     });
@@ -6503,6 +6548,16 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   function replayCard() {
+    if (!trainerScreen.classList.contains('hidden')) {
+      triggerCaption();
+      if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek && window.SFX_TIMELINE.play) {
+        window.SFX_TIMELINE.seek(0);
+        window.SFX_TIMELINE.play();
+      } else {
+        syncCaptionAnimationToTime(0, true);
+      }
+      return;
+    }
     if (committing) return;
     triggerCaption();
     playCurrent();
@@ -9375,6 +9430,50 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         variants: payload ? payload.variants : []
       };
     });
+    const capRefs = [];
+    const capPicks = captionStore().picks || {};
+    Object.keys(capPicks).forEach(animId => {
+      const sound = capPicks[animId];
+      if (!sound) return;
+      soundedCues++;
+      const anim = animationMeta(animId);
+      const sMeta = (CATALOG.sounds || {})[sound] || {};
+      const onset = Number(sMeta.onsetSec || 0);
+      capRefs.push({
+        id: 'caption-' + animId,
+        stageKey: 'caption:' + animId,
+        label: 'Caption · ' + anim.label,
+        category: 'caption',
+        spatialMode: capStyleId,
+        animationFamily: anim.family || 'word',
+        circumstance: 'Kinetic caption animation (' + anim.id + ', style ' + capStyleId + ')',
+        durationSec: Number((CAP_OFFSET + (anim.durationMs || 420) / 1000 + 0.5).toFixed(2)),
+        fps: 30,
+        resolution: 'caption-stage',
+        suggestedSplits: [],
+        activeVariant: capStyleId,
+        cues: [{
+          eventId: 'cap-anim',
+          label: anim.label,
+          motionType: 'type-rise',
+          shape: 'rect',
+          zone: null,
+          circumstanceNote: anim.note || '',
+          t: CAP_OFFSET,
+          settle: Number((CAP_OFFSET + (anim.durationMs || 420) / 1000).toFixed(2)),
+          sound,
+          role: HOUSE_ROLE[sMeta.kind] || 'punctuation',
+          path: 'tools/sfx-trainer/' + (sMeta.path || ''),
+          onset_in_clip_s: onset,
+          start_s: Number(Math.max(0, CAP_OFFSET - onset).toFixed(3)),
+          offsetFromBeatSec: 0,
+          offsetFrames: 0,
+          gain_db: 0
+        }],
+        variants: []
+      });
+    });
+    const allRefs = references.concat(capRefs);
     const bins = buildBinsPayload();
     const removed = buildRemovedPayload();
     const starred = buildStarsPayload();
@@ -9384,14 +9483,14 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       targetLibrarySize: 100,
       exportedAt: new Date().toISOString(),
       summary: {
-        referenceCount: references.length,
+        referenceCount: allRefs.length,
         soundedCues,
         starredCount: starred.length,
         binnedCount
       },
       favorites: { starred },
       negatives: { binned: bins, removed },
-      references
+      references: allRefs
     };
   }
 
@@ -11232,7 +11331,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         if (bin) { openBinDialog(bin.dataset.capBin, 'text'); return; }
         const bind = e.target.closest('[data-cap-bind]');
         if (bind) {
-          CAP_PICKS[capAnimId] = bind.dataset.capBind;
+          captionStore().picks[capAnimId] = bind.dataset.capBind;
+          persist();
           renderCaptionTiles();
           syncCaptionTimeline();
           previewSound(bind.dataset.capBind);
@@ -11563,13 +11663,22 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     if (window.SFX_TIMELINE.configureStageSync) {
       window.SFX_TIMELINE.configureStageSync({
         onSeekVideo: (t) => {
+          if (!trainerScreen.classList.contains('hidden')) {
+            syncCaptionAnimationToTime(t, false);
+            return;
+          }
           ovPause({ fromTimeline: true });
           ovSeek(t, { fromTimeline: true });
         },
         onPlayVideo: (t) => {
           if (!trainerScreen.classList.contains('hidden')) {
-            const cap = CAPTIONS[capIdx % Math.max(1, CAPTIONS.length)];
-            if (cap && t < 0.3) triggerCaption({ caption: cap.raw, animation: capAnimId, style: capStyleId });
+            const st = window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+            const maxDur = (st && st.durationSec) || measureCaptionEndSec() + 0.5;
+            if (t >= maxDur - 0.05) {
+              if (window.SFX_TIMELINE.seek) window.SFX_TIMELINE.seek(0, { fromVideo: true });
+              t = 0;
+            }
+            syncCaptionAnimationToTime(t, true);
             return;
           }
           if (!ovPlaying) {
@@ -11578,6 +11687,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           }
         },
         onPauseVideo: () => {
+          if (!trainerScreen.classList.contains('hidden')) {
+            syncCaptionAnimationToTime(null, false);
+            return;
+          }
           if (ovPlaying) ovPause({ fromTimeline: true });
         },
         getVideoTime: () => (ovPlaying && ovReady() && !ovVideo.paused) ? ovVideo.currentTime : null,
