@@ -652,29 +652,75 @@
     rulerEl.appendChild(frag);
   }
 
+  const SVG_GRIP = '<svg viewBox="0 0 8 14" width="7" height="12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2.5" r="1.15"/><circle cx="6" cy="2.5" r="1.15"/><circle cx="2" cy="7" r="1.15"/><circle cx="6" cy="7" r="1.15"/><circle cx="2" cy="11.5" r="1.15"/><circle cx="6" cy="11.5" r="1.15"/></svg>';
+  const SVG_EYE_ON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SVG_EYE_OFF = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const SVG_SPK_ON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const SVG_SPK_OFF = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+
+  function updateLevelMeters(playheadSec) {
+    if (!state.dom.laneHeaders) return;
+    const isPlaying = state.isPlaying;
+    state.tracks.forEach((track, idx) => {
+      const header = state.dom.laneHeaders.querySelector('.tl-lane-header[data-track-index="' + idx + '"]');
+      if (!header) return;
+      const fillL = header.querySelector('.tl-meter-l .tl-meter-fill');
+      const fillR = header.querySelector('.tl-meter-r .tl-meter-fill');
+      if (!fillL || !fillR) return;
+
+      if (!isPlaying || track.muted || !track.visible) {
+        fillL.style.height = '0%';
+        fillR.style.height = '0%';
+        return;
+      }
+
+      let peakVal = 0;
+      for (const clip of state.clips) {
+        if ((clip.track || 0) !== idx || clip.muted) continue;
+        if (playheadSec < clip.startTime || playheadSec > clip.startTime + clip.duration) continue;
+        const linGain = dbToLinear(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+        if (clip.peaks && clip.peaks.length) {
+          const frac = Math.max(0, Math.min(0.999, (playheadSec - clip.startTime) / Math.max(0.001, clip.duration)));
+          const bin = Math.floor(frac * clip.peaks.length);
+          peakVal = Math.max(peakVal, (clip.peaks[bin] || 0) * track.volume * linGain);
+        }
+      }
+      const pctL = Math.min(100, Math.round(peakVal * 100));
+      const pctR = Math.min(100, Math.round(peakVal * 94));
+      fillL.style.height = pctL + '%';
+      fillR.style.height = pctR + '%';
+    });
+  }
+
   // Render Lane Headers
   function renderLaneHeaders(laneHeadersEl) {
     if (!laneHeadersEl) return;
     laneHeadersEl.innerHTML = '';
+    const isDark = isCurrentDarkTheme();
 
     state.tracks.forEach((track, idx) => {
       const header = document.createElement('div');
-      header.className = 'tl-lane-header';
+      header.className = 'tl-lane-header' + (!track.visible ? ' is-hidden-lane' : '') + (track.muted ? ' is-muted-lane' : '');
       header.dataset.trackIndex = String(idx);
+      const trackCfg = TRACK_CONFIG[idx % TRACK_CONFIG.length];
+      const accent = isDark ? trackCfg.colorDark : trackCfg.colorLight;
+      const volPct = Math.round(track.volume * 100);
+      header.style.setProperty('--lane-accent', accent);
+      header.style.setProperty('--vol-pct', volPct + '%');
 
       header.innerHTML = `
-        <span class="tl-lane-handle" title="Drag track handle">::</span>
+        <span class="tl-lane-handle" title="Track ${track.label}">${SVG_GRIP}</span>
         <span class="tl-lane-num" title="Track ${track.label}">${track.label}</span>
-        <button type="button" class="tl-lane-btn tl-eye-btn ${track.visible ? 'on' : 'off'}" title="Toggle lane visibility">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <button type="button" class="tl-lane-btn tl-eye-btn ${track.visible ? 'on' : 'off'}" title="${track.visible ? 'Hide lane' : 'Show lane'}">
+          ${track.visible ? SVG_EYE_ON : SVG_EYE_OFF}
         </button>
-        <button type="button" class="tl-lane-btn tl-spk-btn ${track.muted ? 'muted' : 'on'}" title="Mute/unmute lane">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <button type="button" class="tl-lane-btn tl-spk-btn ${track.muted ? 'muted' : 'on'}" title="${track.muted ? 'Unmute lane' : 'Mute lane'}">
+          ${track.muted ? SVG_SPK_OFF : SVG_SPK_ON}
         </button>
-        <input type="range" class="tl-lane-vol" min="0" max="1" step="0.05" value="${track.volume}" title="Volume ${Math.round(track.volume * 100)}%">
-        <div class="tl-level-meter" title="Level meter">
-          <span class="tl-meter-bar tl-meter-l"></span>
-          <span class="tl-meter-bar tl-meter-r"></span>
+        <input type="range" class="tl-lane-vol" min="0" max="1" step="0.05" value="${track.volume}" title="Volume ${volPct}%">
+        <div class="tl-level-meter" title="Track level">
+          <span class="tl-meter-bar tl-meter-l"><span class="tl-meter-fill"></span></span>
+          <span class="tl-meter-bar tl-meter-r"><span class="tl-meter-fill"></span></span>
         </div>
       `;
 
@@ -683,6 +729,9 @@
       eyeBtn.addEventListener('click', () => {
         track.visible = !track.visible;
         eyeBtn.className = 'tl-lane-btn tl-eye-btn ' + (track.visible ? 'on' : 'off');
+        eyeBtn.innerHTML = track.visible ? SVG_EYE_ON : SVG_EYE_OFF;
+        eyeBtn.title = track.visible ? 'Hide lane' : 'Show lane';
+        header.classList.toggle('is-hidden-lane', !track.visible);
         persistState();
         renderLanes();
       });
@@ -691,13 +740,18 @@
       spkBtn.addEventListener('click', () => {
         track.muted = !track.muted;
         spkBtn.className = 'tl-lane-btn tl-spk-btn ' + (track.muted ? 'muted' : 'on');
+        spkBtn.innerHTML = track.muted ? SVG_SPK_OFF : SVG_SPK_ON;
+        spkBtn.title = track.muted ? 'Unmute lane' : 'Mute lane';
+        header.classList.toggle('is-muted-lane', track.muted);
         persistState();
       });
 
       const volInput = header.querySelector('.tl-lane-vol');
       volInput.addEventListener('input', (e) => {
         track.volume = parseFloat(e.target.value);
-        volInput.title = 'Volume ' + Math.round(track.volume * 100) + '%';
+        const pct = Math.round(track.volume * 100);
+        volInput.title = 'Volume ' + pct + '%';
+        header.style.setProperty('--vol-pct', pct + '%');
         persistState();
       });
 
@@ -1416,6 +1470,7 @@
 
       state.playheadTime = current;
       updatePlayheadUI();
+      updateLevelMeters(current);
     }
 
     function loop() {
@@ -1511,6 +1566,7 @@
       state.dom.playBtn.setAttribute('aria-label', 'Play');
       state.dom.playBtn.title = 'Play';
     }
+    updateLevelMeters(state.playheadTime);
     if (wasPlaying && !(opts && opts.fromVideo) && typeof state.onPauseVideo === 'function') {
       state.onPauseVideo();
     }
@@ -1704,7 +1760,7 @@
         <div class="tl-editor-grid">
           <!-- Fixed Lane Headers on the Left -->
           <div class="tl-headers-column" id="tlHeadersColumn">
-            <div class="tl-headers-corner"></div>
+            <div class="tl-headers-corner"><span class="tl-headers-title">TRACKS</span></div>
             <div class="tl-lane-headers" id="tlLaneHeaders"></div>
           </div>
 
