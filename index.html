@@ -2289,7 +2289,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-work.is-split.is-sfx-collapsed #sfxTimeline{grid-row:2;align-self:end;}
 .ov-sidebar{
   display:flex;flex-direction:column;min-height:0;
-  height:78px;max-height:78px;align-self:start;overflow:hidden;
+  height:320px;max-height:min(320px, calc(100% - 14px));align-self:start;overflow:hidden;
   background:var(--surface);border:2px solid var(--line);border-radius:14px;
   box-shadow:0 3px 10px rgba(0,0,0,0.06);
 }
@@ -2304,7 +2304,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 [data-theme="dark"] .ov-sidebar-head{border-bottom-color:#1c2d21;}
 .ov-rail{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  gap:4px;min-height:0;max-height:56px;overflow-y:auto;overflow-x:hidden;padding:4px 4px;
+  gap:4px;min-height:0;max-height:298px;overflow-y:auto;overflow-x:hidden;padding:4px 4px;
 }
 .ov-num{
   position:relative;flex:none;width:26px;height:26px;border-radius:50%;padding:0;
