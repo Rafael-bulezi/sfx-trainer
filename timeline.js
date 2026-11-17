@@ -1270,35 +1270,10 @@
       play();
       hidePopover();
     };
-    popover.querySelector('#tlPopDup').onclick = () => {
-      snapshotHistory();
-      const newClip = JSON.parse(JSON.stringify(clip));
-      newClip.startTime = clip.startTime + clip.duration + 0.1;
-      newClip.eventId = null; // duplicate does not overwrite event pick binding
-      state.clips.push(newClip);
-      persistState();
-      renderAll();
-      hidePopover();
-      notifyClipChange('duplicate', newClip);
-    };
-    popover.querySelector('#tlPopMute').onclick = () => {
-      snapshotHistory();
-      clip.muted = !clip.muted;
-      persistState();
-      renderLanes();
-      hidePopover();
-      notifyClipChange('mute', clip);
-    };
-    popover.querySelector('#tlPopRazor').onclick = () => {
-      snapshotHistory();
-      splitClipAtTime(state.selectedClipIndex, state.playheadTime);
-      hidePopover();
-    };
-    popover.querySelector('#tlPopDelete').onclick = () => {
-      snapshotHistory();
-      removeClip(state.selectedClipIndex);
-      hidePopover();
-    };
+    popover.querySelector('#tlPopDup').onclick = duplicateSelectedClip;
+    popover.querySelector('#tlPopMute').onclick = toggleMuteSelectedClip;
+    popover.querySelector('#tlPopRazor').onclick = splitSelectedClip;
+    popover.querySelector('#tlPopDelete').onclick = deleteSelectedClip;
 
     popover.style.display = 'flex';
     positionPopover(clipEl);
@@ -1325,6 +1300,55 @@
     if (state.dom.popover) {
       state.dom.popover.style.display = 'none';
     }
+  }
+
+  function deleteSelectedClip() {
+    if (state.selectedClipIndex < 0 || !state.clips[state.selectedClipIndex]) return false;
+    snapshotHistory();
+    removeClip(state.selectedClipIndex);
+    hidePopover();
+    return true;
+  }
+
+  function duplicateSelectedClip() {
+    const clip = state.clips[state.selectedClipIndex];
+    if (!clip) return false;
+    snapshotHistory();
+    const newClip = JSON.parse(JSON.stringify(clip));
+    newClip.startTime = clip.startTime + clip.duration + 0.1;
+    newClip.eventId = null;
+    state.clips.push(newClip);
+    persistState();
+    renderAll();
+    hidePopover();
+    notifyClipChange('duplicate', newClip);
+    return true;
+  }
+
+  function toggleMuteSelectedClip() {
+    const clip = state.clips[state.selectedClipIndex];
+    if (!clip) return false;
+    snapshotHistory();
+    clip.muted = !clip.muted;
+    persistState();
+    renderAll();
+    notifyClipChange('mute', clip);
+    return true;
+  }
+
+  function splitSelectedClip() {
+    if (state.selectedClipIndex < 0 || !state.clips[state.selectedClipIndex]) return false;
+    snapshotHistory();
+    splitClipAtTime(state.selectedClipIndex, state.playheadTime);
+    hidePopover();
+    return true;
+  }
+
+  function toggleSnap() {
+    state.snapEnabled = !state.snapEnabled;
+    if (state.dom.snapBtn) state.dom.snapBtn.classList.toggle('is-active', state.snapEnabled);
+    persistState();
+    return state.snapEnabled;
   }
 
   function splitClipAtTime(clipIndex, splitTime) {
@@ -1999,6 +2023,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      if (e._sfxHandled) return;
       if (e.key === 'Escape') {
         deselectClip();
         return;
@@ -2008,6 +2033,12 @@
       if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
 
       const fps = getActiveFps();
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (deleteSelectedClip()) {
+          e.preventDefault();
+          return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo();
@@ -2527,8 +2558,15 @@
     setZoom,
     setLaneHeight,
     toggleCollapse,
+    toggleSnap,
+    undo,
+    redo,
     addClip,
     removeClip,
+    deleteSelected: deleteSelectedClip,
+    duplicateSelected: duplicateSelectedClip,
+    toggleMuteSelected: toggleMuteSelectedClip,
+    splitSelected: splitSelectedClip,
     resetStarter,
     splitClipAtTime,
     selectClip: (idx) => {

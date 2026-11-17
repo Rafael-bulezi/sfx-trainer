@@ -2451,6 +2451,86 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .bin-all:has(input:checked){border-color:var(--red);background:var(--red-soft);}
 .bin-all:has(input:checked) b{color:var(--red-deep);}
 .bin-cat.is-locked{opacity:.5;}
+.ov-settings-btn{width:32px;height:32px;min-width:32px;padding:0;border-radius:9px;}
+.ov-settings-dialog{
+  position:fixed;inset:0;z-index:135;display:grid;place-items:center;padding:16px;
+  background:rgba(10,18,13,.56);backdrop-filter:blur(3px);
+}
+.ov-settings-dialog.hidden{display:none !important;}
+.ov-settings-shell{
+  width:min(580px,100%);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;
+  border:2px solid var(--line-strong);border-radius:16px;background:var(--surface);
+  box-shadow:0 18px 48px rgba(0,0,0,.38);overflow:hidden;
+}
+[data-theme="dark"] .ov-settings-shell{background:#121f17;border-color:#263f2f;}
+.ov-settings-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);
+}
+[data-theme="dark"] .ov-settings-head{background:#0d1711;border-bottom-color:#1e3124;}
+.ov-settings-head h2{margin:0;font-family:var(--display);font-weight:900;font-size:17px;letter-spacing:-.01em;}
+.ov-settings-close{
+  width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);
+  color:var(--ink-soft);display:grid;place-items:center;font:800 15px/1 var(--mono);cursor:pointer;padding:0;
+}
+.ov-settings-close:hover{border-color:var(--ink);color:var(--ink);}
+.ov-settings-body{
+  flex:1;min-height:0;overflow-y:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:16px;
+}
+.ov-settings-sec{display:flex;flex-direction:column;gap:10px;}
+.ov-settings-sec-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ov-settings-label{
+  font:800 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+}
+.ov-set-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+@media (max-width:540px){.ov-set-grid{grid-template-columns:1fr;}}
+.ov-set-card{
+  display:flex;flex-direction:column;gap:7px;padding:10px 11px;
+  border:1.5px solid var(--line);border-radius:11px;background:var(--surface-2);
+}
+[data-theme="dark"] .ov-set-card{background:#0e1912;border-color:#1f3326;}
+.ov-set-card-title{font:700 11px/1.2 var(--body);color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;}
+.ov-seg{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:3px;
+  border-radius:8px;background:var(--surface);border:1px solid var(--line);
+}
+.ov-seg-btn{
+  height:26px;border-radius:6px;border:0;background:transparent;color:var(--muted);
+  font:700 11px/1 var(--body);cursor:pointer;
+}
+.ov-seg-btn[aria-pressed="true"]{background:var(--green);color:var(--green-ink);font-weight:800;}
+.ov-toggle-row{display:flex;flex-wrap:wrap;gap:6px;}
+.ov-pill-chk{
+  height:27px;padding:0 9px;border-radius:7px;border:1.5px solid var(--line);background:var(--surface);
+  color:var(--ink-soft);font:700 10.5px/1 var(--mono);cursor:pointer;
+}
+.ov-pill-chk[aria-pressed="true"]{border-color:var(--green);background:var(--green-soft);color:var(--green-deep);}
+[data-theme="dark"] .ov-pill-chk[aria-pressed="true"]{color:var(--green);}
+.ov-height-row{display:flex;align-items:center;gap:10px;}
+.ov-height-row input[type="range"]{flex:1;accent-color:var(--green);cursor:pointer;}
+.ov-kb-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;
+}
+@media (max-width:540px){.ov-kb-list{grid-template-columns:1fr;}}
+.ov-kb-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
+}
+[data-theme="dark"] .ov-kb-row{background:#0e1912;border-color:#1c2d21;}
+.ov-kb-name{font:600 11px/1.25 var(--body);color:var(--ink-soft);}
+.ov-kb-key{
+  flex:none;min-width:62px;height:24px;padding:0 8px;border-radius:6px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  font:700 10px/1 var(--mono);cursor:pointer;white-space:nowrap;
+}
+.ov-kb-key:hover{border-color:var(--ink);}
+.ov-kb-key.is-recording{
+  border-color:var(--green);color:var(--green-deep);background:var(--green-soft);
+  box-shadow:0 0 0 2px rgba(88,204,2,.28);
+}
+[data-theme="dark"] .ov-kb-key.is-recording{color:var(--green);}
 .bin-sub{margin:10px 0 2px;font:800 8.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);}
 .bin-sub:first-child{margin-top:0;}
 .bin-tag.delete{background:var(--red-deep);color:#fff;}
@@ -4232,9 +4312,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           </div>
         </div>
       </div>
-      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme">
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.1 14.2A8.2 8.2 0 0 1 9.8 3.9a8.3 8.3 0 1 0 10.3 10.3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <button id="ovSettingsBtn" type="button" class="ov-nav-icon-btn ov-settings-btn" aria-haspopup="dialog" aria-controls="ovSettingsDialog" aria-label="Stage settings and keyboard controls" title="Settings &amp; Keyboard controls (?)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.08H21a2 2 0 0 1 0 4h-.09c-.65.06-1.16.48-1.51 1Z"/></svg>
       </button>
       <button id="overlayCloseBtn" class="end-btn ov-back" type="button" aria-label="Back" title="Back">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -4341,6 +4420,56 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     </div>
   </div>
 </div>
+<div id="ovSettingsDialog" class="ov-settings-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="ovSettingsTitle">
+  <div class="ov-settings-shell">
+    <div class="ov-settings-head">
+      <h2 id="ovSettingsTitle">Stage Settings &amp; Controls</h2>
+      <button id="ovSettingsClose" class="ov-settings-close" type="button" aria-label="Close settings">&times;</button>
+    </div>
+    <div class="ov-settings-body">
+      <div class="ov-settings-sec">
+        <div class="ov-settings-label">Appearance &amp; Workspace</div>
+        <div class="ov-set-grid">
+          <div class="ov-set-card">
+            <div class="ov-set-card-title"><span>Color Theme</span></div>
+            <div class="ov-seg" role="group" aria-label="Color theme">
+              <button id="ovSetThemeLight" class="ov-seg-btn" type="button" aria-pressed="false">Light</button>
+              <button id="ovSetThemeDark" class="ov-seg-btn" type="button" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="ov-set-card">
+            <div class="ov-set-card-title"><span>Workspace Layout</span></div>
+            <div class="ov-seg" role="group" aria-label="Workspace layout">
+              <button id="ovSetLayoutSplit" class="ov-seg-btn" type="button" aria-pressed="false">Split Video</button>
+              <button id="ovSetLayoutClassic" class="ov-seg-btn" type="button" aria-pressed="false">Classic Bottom</button>
+            </div>
+          </div>
+          <div class="ov-set-card">
+            <div class="ov-set-card-title"><span>Panels &amp; Snapping</span></div>
+            <div class="ov-toggle-row">
+              <button id="ovSetSidebarChk" class="ov-pill-chk" type="button" aria-pressed="true">Elements</button>
+              <button id="ovSetSfxChk" class="ov-pill-chk" type="button" aria-pressed="true">SFX Grid</button>
+              <button id="ovSetSnapChk" class="ov-pill-chk" type="button" aria-pressed="true">Snap</button>
+            </div>
+          </div>
+          <div class="ov-set-card">
+            <div class="ov-set-card-title"><span>Track Height</span><span id="ovSetHeightVal" class="mono">52px</span></div>
+            <div class="ov-height-row">
+              <input id="ovSetHeightSlider" type="range" min="36" max="110" step="2" value="52" aria-label="Track height in pixels">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ov-settings-sec">
+        <div class="ov-settings-sec-top">
+          <span class="ov-settings-label">Keyboard Controls (click any shortcut to rebind)</span>
+          <button id="ovKeyResetBtn" class="ov-mini" type="button">Reset defaults</button>
+        </div>
+        <div id="ovKeyList" class="ov-kb-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
 <input id="packInput" class="hidden" type="file" accept="audio/*" multiple>
 <input id="packDirInput" class="hidden" type="file" accept="audio/*" multiple webkitdirectory>
 <input id="ovVideoInput" class="hidden" type="file" accept="video/*,.json,application/json" multiple>
@@ -4353,8 +4482,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261027b"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="video-stage.js?v=20261117j"></script>
-<script src="timeline.js?v=20261117j"></script>
+<script src="video-stage.js?v=20261117k"></script>
+<script src="timeline.js?v=20261117k"></script>
 
 <script>
 (() => {
@@ -4678,6 +4807,20 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   const ovSfxBtn        = $('#ovSfxBtn');
   const ovLayoutBtn     = $('#ovLayoutBtn');
   const ovLayoutLabel   = $('#ovLayoutLabel');
+  const ovSettingsBtn   = $('#ovSettingsBtn');
+  const ovSettingsDialog = $('#ovSettingsDialog');
+  const ovSettingsClose = $('#ovSettingsClose');
+  const ovSetThemeLight = $('#ovSetThemeLight');
+  const ovSetThemeDark  = $('#ovSetThemeDark');
+  const ovSetLayoutSplit = $('#ovSetLayoutSplit');
+  const ovSetLayoutClassic = $('#ovSetLayoutClassic');
+  const ovSetSidebarChk = $('#ovSetSidebarChk');
+  const ovSetSfxChk     = $('#ovSetSfxChk');
+  const ovSetSnapChk    = $('#ovSetSnapChk');
+  const ovSetHeightSlider = $('#ovSetHeightSlider');
+  const ovSetHeightVal  = $('#ovSetHeightVal');
+  const ovKeyResetBtn   = $('#ovKeyResetBtn');
+  const ovKeyList       = $('#ovKeyList');
   const ovComboWrap     = $('#ovComboWrap');
   const ovComboBtn      = $('#ovComboBtn');
   const ovComboBadge    = $('#ovComboBadge');
@@ -5285,6 +5428,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       btn.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
       btn.setAttribute('aria-pressed', String(t === 'dark'));
     });
+    if (typeof syncOvSettingsUi === 'function') syncOvSettingsUi();
   }
 
   function toggleTheme() {
@@ -7601,6 +7745,276 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     try { localStorage.setItem(OV_LAYOUT_KEY, ovLayoutMode); } catch (_) {}
   }
 
+  /* ---------- stage settings lightbox & customizable keyboard controls ---------- */
+
+  const OV_KEYBINDS_KEY = 'sfx-trainer-ov-keybinds';
+  const OV_KEYBIND_DEFS = [
+    { id: 'playPause', label: 'Play / pause timeline', def: 'Space' },
+    { id: 'deleteClip', label: 'Delete selected clip', def: 'Backspace' },
+    { id: 'zoomOut', label: 'Shrink / zoom out timeline', def: 'Ctrl+-' },
+    { id: 'zoomIn', label: 'Expand / zoom in timeline', def: 'Ctrl+=' },
+    { id: 'zoomReset', label: 'Reset zoom (100 px/s)', def: 'Ctrl+0' },
+    { id: 'splitClip', label: 'Split clip at playhead', def: 's' },
+    { id: 'dupClip', label: 'Duplicate selected clip', def: 'd' },
+    { id: 'muteClip', label: 'Mute / unmute clip', def: 'm' },
+    { id: 'frameBack', label: 'Step 1 frame back', def: ',' },
+    { id: 'frameFwd', label: 'Step 1 frame forward', def: '.' },
+    { id: 'seekBack', label: 'Seek back 0.5s', def: 'ArrowLeft' },
+    { id: 'seekFwd', label: 'Seek forward 0.5s', def: 'ArrowRight' },
+    { id: 'heightDown', label: 'Lower track height', def: '[' },
+    { id: 'heightUp', label: 'Raise track height', def: ']' },
+    { id: 'prevEl', label: 'Previous element', def: 'ArrowUp' },
+    { id: 'nextEl', label: 'Next element', def: 'ArrowDown' },
+    { id: 'undo', label: 'Undo edit', def: 'Ctrl+z' },
+    { id: 'redo', label: 'Redo edit', def: 'Ctrl+Shift+z' },
+    { id: 'openSettings', label: 'Open / close Settings', def: '?' }
+  ];
+
+  let ovKeybinds = (() => {
+    const out = {};
+    OV_KEYBIND_DEFS.forEach(d => { out[d.id] = d.def; });
+    try {
+      const saved = JSON.parse(localStorage.getItem(OV_KEYBINDS_KEY) || '{}');
+      if (saved && typeof saved === 'object') {
+        OV_KEYBIND_DEFS.forEach(d => {
+          if (typeof saved[d.id] === 'string' && saved[d.id]) out[d.id] = saved[d.id];
+        });
+      }
+    } catch (_) {}
+    return out;
+  })();
+
+  let recordingKbAction = null;
+
+  function saveOvKeybinds() {
+    try { localStorage.setItem(OV_KEYBINDS_KEY, JSON.stringify(ovKeybinds)); } catch (_) {}
+  }
+
+  function normalizeKeyCombo(e) {
+    let k = e.key || '';
+    if (k === 'Control' || k === 'Shift' || k === 'Alt' || k === 'Meta') return '';
+    if (k === ' ' || e.code === 'Space') k = 'Space';
+    const hasCtrl = !!(e.ctrlKey || e.metaKey);
+    const hasAlt = !!e.altKey;
+    if ((hasCtrl || hasAlt) && (k === '+' || e.code === 'NumpadAdd')) k = '=';
+    if ((hasCtrl || hasAlt) && (k === '_' || e.code === 'NumpadSubtract')) k = '-';
+    const parts = [];
+    if (hasCtrl) parts.push('Ctrl');
+    if (hasAlt) parts.push('Alt');
+    const isPrintable = k.length === 1 && k !== 'Space';
+    if (e.shiftKey && (!isPrintable || hasCtrl || hasAlt)) parts.push('Shift');
+    parts.push(isPrintable ? k.toLowerCase() : k);
+    return parts.join('+');
+  }
+
+  function formatKeyDisplay(combo) {
+    return String(combo || '').split('+').map(p => {
+      if (p === 'ArrowLeft') return 'Left';
+      if (p === 'ArrowRight') return 'Right';
+      if (p === 'ArrowUp') return 'Up';
+      if (p === 'ArrowDown') return 'Down';
+      return p.length === 1 && /[a-z]/.test(p) ? p.toUpperCase() : p;
+    }).join(' + ');
+  }
+
+  function renderOvKeybinds() {
+    if (!ovKeyList) return;
+    ovKeyList.innerHTML = OV_KEYBIND_DEFS.map(d => {
+      const cur = ovKeybinds[d.id] || d.def;
+      const rec = recordingKbAction === d.id;
+      return '<div class="ov-kb-row">' +
+        '<span class="ov-kb-name">' + esc(d.label) + '</span>' +
+        '<button type="button" class="ov-kb-key' + (rec ? ' is-recording' : '') + '" data-kb-action="' + esc(d.id) + '">' +
+          (rec ? 'Press key…' : esc(formatKeyDisplay(cur))) +
+        '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function syncOvSettingsUi() {
+    if (typeof currentTheme === 'function') {
+      const dark = currentTheme() === 'dark';
+      if (ovSetThemeLight) ovSetThemeLight.setAttribute('aria-pressed', String(!dark));
+      if (ovSetThemeDark) ovSetThemeDark.setAttribute('aria-pressed', String(dark));
+    }
+    const isSplit = ovLayoutMode !== 'classic';
+    if (ovSetLayoutSplit) ovSetLayoutSplit.setAttribute('aria-pressed', String(isSplit));
+    if (ovSetLayoutClassic) ovSetLayoutClassic.setAttribute('aria-pressed', String(!isSplit));
+    if (ovSetSidebarChk) ovSetSidebarChk.setAttribute('aria-pressed', String(ovSidebarOpen));
+    if (ovSetSfxChk) ovSetSfxChk.setAttribute('aria-pressed', String(ovSfxOpen));
+    const tl = window.SFX_TIMELINE;
+    if (tl && tl.getState) {
+      const ts = tl.getState();
+      if (ovSetSnapChk) ovSetSnapChk.setAttribute('aria-pressed', String(!!ts.snapEnabled));
+      if (ovSetHeightSlider) ovSetHeightSlider.value = String(ts.laneHeight || 52);
+      if (ovSetHeightVal) ovSetHeightVal.textContent = (ts.laneHeight || 52) + 'px';
+    }
+  }
+
+  function openOvSettings() {
+    if (!ovSettingsDialog) return;
+    recordingKbAction = null;
+    syncOvSettingsUi();
+    renderOvKeybinds();
+    ovSettingsDialog.classList.remove('hidden');
+    if (ovSettingsClose) ovSettingsClose.focus({ preventScroll: true });
+  }
+
+  function closeOvSettings() {
+    if (!ovSettingsDialog) return;
+    recordingKbAction = null;
+    ovSettingsDialog.classList.add('hidden');
+  }
+
+  function runOverlayAction(actionId) {
+    const tl = window.SFX_TIMELINE;
+    const st = tl && tl.getState ? tl.getState() : null;
+    const fps = (st && st.stageFps) || 30;
+    switch (actionId) {
+      case 'playPause':
+        if (ovPlaying) ovPause(); else ovPlay();
+        return true;
+      case 'deleteClip':
+        return !!(tl && tl.deleteSelected && tl.deleteSelected());
+      case 'zoomOut':
+        if (tl && tl.setZoom && st) {
+          const next = Math.max(15, Math.round(st.pixelsPerSecond / 1.25));
+          tl.setZoom(next, { timeSec: st.playheadTime });
+          return true;
+        }
+        return false;
+      case 'zoomIn':
+        if (tl && tl.setZoom && st) {
+          const next = Math.min(2400, Math.round(st.pixelsPerSecond * 1.25));
+          tl.setZoom(next, { timeSec: st.playheadTime });
+          return true;
+        }
+        return false;
+      case 'zoomReset':
+        if (tl && tl.setZoom && st) {
+          tl.setZoom(100, { timeSec: st.playheadTime });
+          return true;
+        }
+        return false;
+      case 'splitClip':
+        return !!(tl && tl.splitSelected && tl.splitSelected());
+      case 'dupClip':
+        return !!(tl && tl.duplicateSelected && tl.duplicateSelected());
+      case 'muteClip':
+        return !!(tl && tl.toggleMuteSelected && tl.toggleMuteSelected());
+      case 'frameBack':
+        if (tl && tl.seek && st) {
+          ovPause();
+          const f = Math.round(st.playheadTime * fps) - 1;
+          ovSeek(Math.max(0, f / fps));
+          return true;
+        }
+        return false;
+      case 'frameFwd':
+        if (tl && tl.seek && st) {
+          ovPause();
+          const f = Math.round(st.playheadTime * fps) + 1;
+          ovSeek(Math.min(ovDuration(), f / fps));
+          return true;
+        }
+        return false;
+      case 'seekBack':
+        if (st) { ovPause(); ovSeek(Math.max(0, st.playheadTime - 0.5)); return true; }
+        return false;
+      case 'seekFwd':
+        if (st) { ovPause(); ovSeek(Math.min(ovDuration(), st.playheadTime + 0.5)); return true; }
+        return false;
+      case 'heightDown':
+        if (tl && tl.setLaneHeight && st) {
+          tl.setLaneHeight((st.laneHeight || 52) - 8);
+          syncOvSettingsUi();
+          return true;
+        }
+        return false;
+      case 'heightUp':
+        if (tl && tl.setLaneHeight && st) {
+          tl.setLaneHeight((st.laneHeight || 52) + 8);
+          syncOvSettingsUi();
+          return true;
+        }
+        return false;
+      case 'prevEl':
+      case 'nextEl': {
+        const def = activeStage();
+        const evs = def ? stageEvents(def) : [];
+        if (!evs.length) return false;
+        const curIdx = evs.findIndex(e => e.id === ovEventId);
+        const dir = actionId === 'nextEl' ? 1 : -1;
+        const idx = curIdx < 0 ? 0 : (curIdx + dir + evs.length) % evs.length;
+        focusStageElement(evs[idx]);
+        return true;
+      }
+      case 'undo':
+        return !!(tl && tl.undo && (tl.undo(), true));
+      case 'redo':
+        return !!(tl && tl.redo && (tl.redo(), true));
+      case 'openSettings':
+        if (ovSettingsDialog && !ovSettingsDialog.classList.contains('hidden')) closeOvSettings();
+        else openOvSettings();
+        return true;
+    }
+    return false;
+  }
+
+  function handleOverlayStageKeyDown(e) {
+    if (!overlayScreen || overlayScreen.classList.contains('hidden')) return;
+    if (binDialog && !binDialog.classList.contains('hidden')) return;
+    if (packDialog && !packDialog.classList.contains('hidden')) return;
+
+    if (ovSettingsDialog && !ovSettingsDialog.classList.contains('hidden')) {
+      if (recordingKbAction) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'Escape') {
+          recordingKbAction = null;
+          renderOvKeybinds();
+          return;
+        }
+        const combo = normalizeKeyCombo(e);
+        if (!combo) return;
+        OV_KEYBIND_DEFS.forEach(d => {
+          if (d.id !== recordingKbAction && ovKeybinds[d.id] === combo) {
+            ovKeybinds[d.id] = ovKeybinds[recordingKbAction];
+          }
+        });
+        ovKeybinds[recordingKbAction] = combo;
+        recordingKbAction = null;
+        saveOvKeybinds();
+        renderOvKeybinds();
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeOvSettings();
+        return;
+      }
+      return;
+    }
+
+    const active = document.activeElement;
+    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable ||
+      (active.tagName === 'INPUT' && active.type !== 'range'))) return;
+
+    const combo = normalizeKeyCombo(e);
+    if (!combo) return;
+
+    let match = OV_KEYBIND_DEFS.find(d => (ovKeybinds[d.id] || d.def) === combo);
+    if (!match && combo === 'Delete') {
+      match = OV_KEYBIND_DEFS.find(d => d.id === 'deleteClip');
+    }
+    if (!match) return;
+
+    e.preventDefault();
+    e._sfxHandled = true;
+    runOverlayAction(match.id);
+  }
+
   function setComboMenuOpen(open) {
     if (!ovComboMenu || !ovComboBtn) return;
     const on = !!open;
@@ -9768,9 +10182,39 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     });
     ovVariantAdd.addEventListener('click', addVariant);
     ovVariantRemove.addEventListener('click', removeVariant);
-    if (ovSidebarBtn) ovSidebarBtn.addEventListener('click', toggleOvSidebar);
-    if (ovSfxBtn) ovSfxBtn.addEventListener('click', toggleOvSfx);
-    if (ovLayoutBtn) ovLayoutBtn.addEventListener('click', toggleOvLayout);
+    if (ovSidebarBtn) ovSidebarBtn.addEventListener('click', () => { toggleOvSidebar(); syncOvSettingsUi(); });
+    if (ovSfxBtn) ovSfxBtn.addEventListener('click', () => { toggleOvSfx(); syncOvSettingsUi(); });
+    if (ovLayoutBtn) ovLayoutBtn.addEventListener('click', () => { toggleOvLayout(); syncOvSettingsUi(); });
+    if (ovSettingsBtn) ovSettingsBtn.addEventListener('click', openOvSettings);
+    if (ovSettingsClose) ovSettingsClose.addEventListener('click', closeOvSettings);
+    if (ovSettingsDialog) ovSettingsDialog.addEventListener('click', e => { if (e.target === ovSettingsDialog) closeOvSettings(); });
+    if (ovSetThemeLight) ovSetThemeLight.addEventListener('click', () => applyTheme('light'));
+    if (ovSetThemeDark) ovSetThemeDark.addEventListener('click', () => applyTheme('dark'));
+    if (ovSetLayoutSplit) ovSetLayoutSplit.addEventListener('click', () => { ovLayoutMode = 'split'; applyOvLayout(); try { localStorage.setItem(OV_LAYOUT_KEY, ovLayoutMode); } catch (_) {} syncOvSettingsUi(); });
+    if (ovSetLayoutClassic) ovSetLayoutClassic.addEventListener('click', () => { ovLayoutMode = 'classic'; applyOvLayout(); try { localStorage.setItem(OV_LAYOUT_KEY, ovLayoutMode); } catch (_) {} syncOvSettingsUi(); });
+    if (ovSetSidebarChk) ovSetSidebarChk.addEventListener('click', () => { toggleOvSidebar(); syncOvSettingsUi(); });
+    if (ovSetSfxChk) ovSetSfxChk.addEventListener('click', () => { toggleOvSfx(); syncOvSettingsUi(); });
+    if (ovSetSnapChk) ovSetSnapChk.addEventListener('click', () => { if (window.SFX_TIMELINE && window.SFX_TIMELINE.toggleSnap) window.SFX_TIMELINE.toggleSnap(); syncOvSettingsUi(); });
+    if (ovSetHeightSlider) ovSetHeightSlider.addEventListener('input', () => {
+      const h = Number(ovSetHeightSlider.value) || 52;
+      if (window.SFX_TIMELINE && window.SFX_TIMELINE.setLaneHeight) window.SFX_TIMELINE.setLaneHeight(h);
+      if (ovSetHeightVal) ovSetHeightVal.textContent = h + 'px';
+    });
+    if (ovKeyList) ovKeyList.addEventListener('click', e => {
+      const btn = e.target.closest('[data-kb-action]');
+      if (!btn) return;
+      const id = btn.dataset.kbAction;
+      recordingKbAction = recordingKbAction === id ? null : id;
+      renderOvKeybinds();
+    });
+    if (ovKeyResetBtn) ovKeyResetBtn.addEventListener('click', () => {
+      OV_KEYBIND_DEFS.forEach(d => { ovKeybinds[d.id] = d.def; });
+      recordingKbAction = null;
+      saveOvKeybinds();
+      renderOvKeybinds();
+      toast('Stage keybinds reset to defaults.');
+    });
+    window.addEventListener('keydown', handleOverlayStageKeyDown, true);
     if (ovComboBtn) {
       ovComboBtn.addEventListener('click', e => {
         e.stopPropagation();

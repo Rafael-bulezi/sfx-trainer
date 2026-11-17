@@ -264,3 +264,27 @@ test('video-stage decoder extracts spike timing/zone and normalizes companion ma
   assert.strictEqual(manifest.events[0].label, 'Headline slide');
   assert.strictEqual(manifest.events[1].motionType, 'stack-in');
 });
+
+test('timeline keyboard action exports: select, mute, split, duplicate, delete, undo/redo', () => {
+  timeline.resetStarter();
+  const baseCount = timeline.getState().clips.length;
+  timeline.addClip('swoosh-quick.wav', 0, 2.0);
+  assert.strictEqual(timeline.getState().clips.length, baseCount + 1);
+  timeline.selectClip(baseCount);
+  assert.strictEqual(timeline.getState().selectedClipIndex, baseCount);
+
+  assert.strictEqual(timeline.toggleMuteSelected(), true);
+  assert.strictEqual(timeline.getState().clips[baseCount].muted, true);
+
+  assert.strictEqual(timeline.duplicateSelected(), true);
+  assert.strictEqual(timeline.getState().clips.length, baseCount + 2);
+
+  timeline.selectClip(baseCount);
+  assert.strictEqual(timeline.deleteSelected(), true);
+  assert.strictEqual(timeline.getState().clips.length, baseCount + 1);
+
+  timeline.undo();
+  assert.strictEqual(timeline.getState().clips.length, baseCount + 2);
+  timeline.redo();
+  assert.strictEqual(timeline.getState().clips.length, baseCount + 1);
+});
