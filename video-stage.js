@@ -374,6 +374,66 @@
     };
   }
 
+  function findSettledSplitPoints(frames, durationSec, opts) {
+    const dur = Math.max(0.2, Number(durationSec) || 7);
+    const minChunk = (opts && Number(opts.minSec)) || 7.0;
+    const maxChunk = (opts && Number(opts.maxSec)) || 12.0;
+    const targetChunk = (opts && Number(opts.targetSec)) || 9.5;
+    if (dur <= maxChunk + 0.5) return [];
+
+    const list = Array.isArray(frames) ? frames : [];
+    const cuts = [];
+    let cursor = 0;
+
+    while (dur - cursor > maxChunk + 0.5) {
+      const winStart = cursor + minChunk;
+      const winEnd = Math.min(dur - 2.0, cursor + maxChunk);
+      if (winEnd <= winStart) break;
+      const target = cursor + targetChunk;
+      let bestT = null;
+      let bestScore = Infinity;
+
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        const t = Number(f.t) || 0;
+        if (t < winStart || t > winEnd) continue;
+        // Prefer settled moments where frame delta and neighbors are quiet (no active animation)
+        const prevM = i > 0 ? Number(list[i - 1].mad) || 0 : 0;
+        const curM = Number(f.mad) || 0;
+        const nextM = i + 1 < list.length ? Number(list[i + 1].mad) || 0 : 0;
+        const localPeak = f.localPeak != null ? Number(f.localPeak) || 0 : curM;
+        const motionScore = Math.max(curM, prevM * 0.85, nextM * 0.85) + localPeak * 0.35;
+        const distPenalty = Math.abs(t - target) * 0.35;
+        const score = motionScore + distPenalty;
+        if (score < bestScore) {
+          bestScore = score;
+          bestT = t;
+        }
+      }
+
+      const cutAt = bestT != null ? bestT : Math.min(dur - 2.0, target);
+      const snapped = Number((Math.round(cutAt * 30) / 30).toFixed(3));
+      cuts.push({
+        t: snapped,
+        rangeStart: Number(cursor.toFixed(2)),
+        rangeEnd: Number(snapped.toFixed(2)),
+        durationSec: Number((snapped - cursor).toFixed(2))
+      });
+      cursor = snapped;
+    }
+
+    if (dur - cursor >= 0.5) {
+      cuts.push({
+        t: Number(dur.toFixed(3)),
+        rangeStart: Number(cursor.toFixed(2)),
+        rangeEnd: Number(dur.toFixed(2)),
+        durationSec: Number((dur - cursor).toFixed(2)),
+        isTail: true
+      });
+    }
+    return cuts;
+  }
+
   function seekVideoTo(video, timeSec) {
     return new Promise((resolve) => {
       let done = false;
@@ -574,6 +634,7 @@
     }
 
     const events = detectEventsFromFrameStats(frameStats, durationSec, width, height);
+    const suggestedSplits = findSettledSplitPoints(frameStats, durationSec);
     report(100, { phase: 'done', frame: maxSamples, totalFrames: maxSamples, durationSec, eventsCount: events.length });
     const stageDef = {
       id,
@@ -587,6 +648,7 @@
       ref: 'custom-stage://' + id,
       source: 'Decoded locally from ' + videoFile.name + ' (' + maxSamples + ' sampled frames)',
       isCustomStage: true,
+      suggestedSplits,
       events
     };
     return { stageDef, sampledFrames: maxSamples, sourceKind: 'decoded' };
@@ -598,6 +660,7 @@
     classifyMotion,
     extractTightComponent,
     detectEventsFromFrameStats,
+    findSettledSplitPoints,
     normalizeStageManifest,
     decodeVideoStage
   };

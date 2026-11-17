@@ -1452,6 +1452,45 @@ kbd{
 .stat span{font-family:var(--mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
 .report-two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px;}
 @media (max-width:860px){.report-two-col{grid-template-columns:1fr;}}
+.ref-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin:0 0 14px;}
+@media (max-width:520px){.ref-cards{grid-template-columns:1fr;}}
+.ref-card{
+  display:flex;flex-direction:column;gap:8px;padding:12px 14px;
+  border:1.5px solid var(--line);border-radius:14px;background:var(--surface);
+}
+.ref-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.ref-card-title{display:flex;align-items:center;gap:8px;font:800 13px/1.2 var(--body);color:var(--ink);}
+.ref-cat-pill{
+  padding:3px 7px;border-radius:999px;font:800 9px/1 var(--mono);text-transform:uppercase;
+  letter-spacing:.06em;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);
+}
+.ref-ctx-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;}
+@media (max-width:520px){.ref-ctx-row{grid-template-columns:1fr;}}
+.ref-select,.ref-input{
+  height:30px;padding:0 9px;border-radius:8px;border:1.5px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font:600 11.5px/1 var(--body);min-width:0;
+}
+.ref-splits{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;
+  background:rgba(255,190,46,.1);border:1px solid rgba(255,190,46,.35);font:700 10px/1.3 var(--mono);color:var(--ink-soft);
+}
+.ref-cue-table{width:100%;border-collapse:collapse;font:600 11px/1.3 var(--body);}
+.ref-cue-table th{
+  text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);
+  font:800 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+}
+.ref-cue-table td{padding:5px 6px;border-bottom:1px dashed var(--line);vertical-align:middle;}
+.ref-cue-table tr:last-child td{border-bottom:0;}
+.ref-role{
+  display:inline-block;padding:2px 6px;border-radius:999px;font:800 9px/1 var(--mono);text-transform:uppercase;
+  background:var(--green-soft);color:var(--green-deep);border:1px solid rgba(88,204,2,.35);
+}
+[data-theme="dark"] .ref-role{color:var(--green);}
+.ref-stars-list{display:flex;flex-wrap:wrap;gap:6px;}
+.ref-star-chip{
+  padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);
+  font:700 10.5px/1 var(--mono);color:var(--ink);
+}
 .type-report{
   margin:0 0 12px;
   padding:12px 14px;
@@ -4196,9 +4235,12 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <main id="reportScreen" class="screen report hidden" tabindex="-1">
   <div class="report-inner">
     <div class="report-top">
-      <span class="brand-chip">SOUNDFIT / REPORT</span>
+      <span class="brand-chip">SOUNDFIT / AI REFERENCE BRIDGE</span>
       <div class="report-top-end">
         <span id="reportDate" class="report-date mono"></span>
+        <button id="copyBtn" type="button" class="end-btn" title="Copy SFX Reference Library JSON for AI agents">Copy AI JSON</button>
+        <button id="jsonBtn" type="button" class="end-btn" title="Download sfx-reference-library.json">Export Library</button>
+        <button id="syncBtn" type="button" class="end-btn" title="Sync curated references to worker">Sync</button>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.1 14.2A8.2 8.2 0 0 1 9.8 3.9a8.3 8.3 0 1 0 10.3 10.3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -4206,122 +4248,52 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         <button id="reportCloseBtn" class="end-btn">Close</button>
       </div>
     </div>
-    <h1>Pairing &amp; Stage Report</h1>
+    <h1>AI SFX Reference Bridge <span id="refGoalPill" class="ref-cat-pill">Target: 100+ 7–12s references</span></h1>
 
     <div id="reportStats" class="stats"></div>
 
-    <div class="report-two-col">
-      <section class="overlays-report" aria-labelledby="overlayReportLabel">
-        <div class="label-row">
-          <span id="overlayReportLabel" class="label">Overlay motion</span>
-          <span id="overlayReportCount" class="count mono"></span>
-        </div>
-        <div id="overlayReport" class="overlay-report"></div>
-      </section>
-
-      <section class="overlays-report" aria-labelledby="motionReportLabel">
-        <div class="label-row">
-          <span id="motionReportLabel" class="label">Full frame motion</span>
-          <span id="motionReportCount" class="count mono"></span>
-        </div>
-        <div id="motionReport" class="overlay-report"></div>
-      </section>
-    </div>
+    <div id="refBridgeCards" class="ref-cards" aria-live="polite"></div>
 
     <div class="report-two-col">
-      <section class="taste-tags" aria-labelledby="tasteTagsLabel">
+      <section class="taste-tags" aria-labelledby="refStarsLabel">
         <div class="label-row">
-          <span id="tasteTagsLabel" class="label">Taste tags</span>
-          <span class="count mono">FROM YOUR RATINGS</span>
+          <span id="refStarsLabel" class="label">Starred favorites (AI preferred pool)</span>
+          <span id="refStarsCount" class="count mono"></span>
         </div>
-        <div id="reportTags" class="start-status report-tags" aria-live="polite"></div>
+        <div id="refStarsList" class="ref-stars-list"></div>
       </section>
 
       <section class="bins-report" aria-labelledby="binReportLabel">
         <div class="label-row">
-          <span id="binReportLabel" class="label">Binned sounds</span>
+          <span id="binReportLabel" class="label">Binned exclusions (AI do-not-pick)</span>
           <span id="binReportCount" class="count mono"></span>
         </div>
         <div id="binReport" class="bin-report"></div>
       </section>
     </div>
 
-    <section class="type-report" aria-labelledby="typeLabel">
-      <div class="label-row">
-        <span id="typeLabel" class="label">Type styles</span>
-        <span id="typeCount" class="count mono"></span>
-      </div>
-      <div id="typeList" class="type-list"></div>
-    </section>
-
-    <section class="verdicts">
-      <div class="label-row">
-        <span class="label">Sound verdicts</span>
-        <span id="verdictCount" class="count mono"></span>
-      </div>
-      <div id="verdictList" class="verdict-list"></div>
-      <p id="algoNote" class="algo-note"></p>
-    </section>
-
-    <section class="fits">
-      <div class="label-row">
-        <span class="label">What fits</span>
-        <span id="fitCount" class="count mono"></span>
-      </div>
-      <div id="fitList" class="fit-list"></div>
-    </section>
-
-    <section class="likes-report">
-      <div class="label-row">
-        <span class="label">What worked most</span>
-        <span id="likeCount" class="count mono"></span>
-      </div>
-      <div id="likeList" class="complaint-list"></div>
-    </section>
-
-    <section class="complaints">
-      <div class="label-row">
-        <span class="label">Most complaints</span>
-        <span id="complaintCount" class="count mono"></span>
-      </div>
-      <div id="complaintList" class="complaint-list"></div>
-    </section>
-
-    <section class="model">
-      <div class="label-row">
-        <span class="label">Model vs you</span>
-        <span id="modelMeta" class="count mono"></span>
-      </div>
-      <div id="modelNote" class="model-note"></div>
-    </section>
-
-    <div class="tabs" role="tablist" aria-label="Report view">
-      <button id="tabAnim" class="tab active" role="tab" aria-selected="true" data-tab="anim">By animation</button>
-      <button id="tabSound" class="tab" role="tab" aria-selected="false" data-tab="sound">By sound</button>
-      <button id="tabPack" class="tab" role="tab" aria-selected="false" data-tab="pack">Pack shortlist</button>
-    </div>
-    <div id="byAnim" role="tabpanel" aria-labelledby="tabAnim"></div>
-    <div id="bySound" class="hidden" role="tabpanel" aria-labelledby="tabSound"></div>
-    <div id="packPanel" class="hidden" role="tabpanel" aria-labelledby="tabPack"></div>
-
     <footer class="report-actions">
       <div class="report-send">
-        <button id="syncBtn" class="btn blue">Send report</button>
         <div id="sendState" class="sync-line mono" aria-live="polite"></div>
         <div id="syncStatus" class="sync-line mono" aria-live="polite"></div>
       </div>
-      <details id="exportMenu" class="export-menu">
-        <summary class="btn">Export</summary>
-        <div class="export-list">
-          <button id="copyBtn" type="button" class="btn">Copy summary</button>
-          <button id="jsonBtn" type="button" class="btn">Download JSON</button>
-        </div>
-      </details>
-      <button id="boardBtn" class="btn">Combo board</button>
-      <button id="overlayFromReportBtn" class="btn">Overlay motion</button>
-      <button id="againBtn" class="btn primary">Run another round</button>
+      <button id="overlayFromReportBtn" class="btn primary">Back to Stage Editor</button>
       <button id="resetBtn" class="btn ghost">Reset all</button>
     </footer>
+
+    <div id="legacyReportMounts" class="hidden" aria-hidden="true">
+      <div id="reportTags"></div><div id="overlayReport"></div><div id="overlayReportCount"></div>
+      <div id="motionReport"></div><div id="motionReportCount"></div>
+      <div id="typeCount"></div><div id="typeList"></div>
+      <div id="verdictCount"></div><div id="verdictList"></div><p id="algoNote"></p>
+      <div id="fitCount"></div><div id="fitList"></div>
+      <div id="likeCount"></div><div id="likeList"></div>
+      <div id="complaintCount"></div><div id="complaintList"></div>
+      <div id="modelMeta"></div><div id="modelNote"></div>
+      <button id="tabAnim"></button><button id="tabSound"></button><button id="tabPack"></button>
+      <div id="byAnim"></div><div id="bySound"></div><div id="packPanel"></div>
+      <details id="exportMenu"></details><button id="boardBtn"></button><button id="againBtn"></button>
+    </div>
   </div>
 </main>
 
@@ -4687,7 +4659,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261117m"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="video-stage.js?v=20261117r"></script>
+<script src="video-stage.js?v=20261117u"></script>
 <script src="timeline.js?v=20261117m"></script>
 
 <script>
@@ -7075,75 +7047,9 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   function renderReport() {
-    const s = getSummary();
     const date = new Date();
-    reportDate.textContent = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
-    const parkedTotal = s.inference ? s.inference.counts.parked : 0;
-
-    reportStats.innerHTML =
-      '<div class="stat"><b>' + s.totalRatings + '</b><span class="mono">' + plural(s.totalRatings, 'RATING') + '</span></div>' +
-      '<div class="stat"><b>' + s.fitsTotal + '</b><span class="mono">FIT TAPS</span></div>' +
-      '<div class="stat"><b>' + s.notForTextTotal + '</b><span class="mono">NOT FOR TEXT</span></div>' +
-      '<div class="stat"><b>' + parkedTotal + '</b><span class="mono">SOUNDS PARKED</span></div>' +
-      '<div class="stat"><b>' + (s.mean == null ? '—' : s.mean.toFixed(1)) + '</b><span class="mono">MEAN</span></div>' +
-      '<div class="stat"><b>' + fmtTime(s.totalSeconds) + '</b><span class="mono">TIME</span></div>';
-
-    renderTasteTags();
-
-    const testedStyles = STYLES.filter(st => s.byStyle[st.id] && s.byStyle[st.id].n).length;
-    typeCount.textContent = testedStyles + ' OF ' + STYLES.length + ' TESTED';
-    typeList.innerHTML = STYLES.map(st => {
-      const d = s.byStyle[st.id];
-      const n = d ? d.n : 0;
-      const mean = d && d.mean != null ? d.mean : null;
-      const fits = d ? d.fits : 0;
-      const bar = mean == null ? 0 : Math.max(0, Math.min(100, mean * 10));
-      const v = d && d.verdict ? d.verdict : typographyVerdict(d);
-      return '<article class="type-card" title="' + esc(st.ref + (st.note ? ' · ' + st.note : '')) + '">' +
-        '<div class="type-card-head"><span>' + esc(st.label) + '</span><b>' + (mean == null ? '—' : mean.toFixed(1)) + '</b></div>' +
-        '<div class="type-bar"><i style="width:' + bar + '%"></i></div>' +
-        '<span class="type-verdict" data-v="' + esc(v.id) + '">' + esc(v.label) + '</span>' +
-        '<span class="type-meta">' + (n ? n + ' ' + plural(n, 'RATING') + ' · ' + fits + ' ' + plural(fits, 'FIT') : 'NOT TESTED') + '</span>' +
-      '</article>';
-    }).join('');
-
-    fitCount.textContent = s.fitsTotal ? s.fitsTotal + ' LOGGED' : 'NONE';
-    fitList.innerHTML = s.fitPairs.length
-      ? s.fitPairs.slice(0, 6).map(p => {
-          const refTitle = [p.textRef && p.textRef.captionRef, p.textRef && p.textRef.animationRef, p.ref].filter(Boolean).join(' · ');
-          return '<div class="fit-row" title="' + esc(refTitle) + '">' +
-            '<span class="fit-count">' + p.fits + '</span>' +
-            '<span class="fit-main">' +
-              '<span class="sound-name">' + esc(p.sound) + '</span>' +
-              '<span class="sound-path">' + esc(p.path) + '</span>' +
-              '<span class="fit-anim">' + esc(p.animation) + (p.captionId ? ' · ' + esc(p.captionId) + ' · "' + esc(p.captionPlain) + '"' : '') + '</span>' +
-            '</span>' +
-            '<span class="fit-meta">' + p.mean.toFixed(1) + '/10<br>n=' + p.n + '</span>' +
-          '</div>';
-        }).join('')
-      : '<div class="empty">No fits logged yet.</div>';
-
-    renderVerdicts(s.inference);
-
-    modelMeta.textContent = window.SFX_FIT
-      ? 'CLAP Q8 · ' + (window.SFX_FIT.captions ? Object.keys(window.SFX_FIT.captions).length : 0) + ' CAPTIONS · ' + SOUNDS.length + ' SOUNDS'
-      : 'NO FILE';
-    modelNote.innerHTML = modelNoteHtml(s.model);
-
-    complaintCount.textContent = s.complaints.length ? s.complaints.length + ' LOGGED' : 'NONE';
-    complaintList.innerHTML = s.complaints.length
-      ? s.complaints.map(c => '<div class="complaint"><span>' + esc(c.label) + '</span><b>' + c.count + '</b></div>').join('')
-      : '<div class="empty">No flaw tagged yet.</div>';
-
-    const likeTotal = s.likes.reduce((sum, l) => sum + l.count, 0);
-    likeCount.textContent = likeTotal ? likeTotal + ' ' + plural(likeTotal, 'LIKE') : 'NONE';
-    likeList.innerHTML = s.likes.length
-      ? s.likes.map(l => '<div class="like"><span>' + esc(l.label) + '</span><b>' + l.count + '</b></div>').join('')
-      : '<div class="empty">No positive tags yet. They appear at scores of 7 or more.</div>';
-
-    byAnimEl.innerHTML = ANIMATIONS.map(a => animationSection(s.byAnimation[a.id])).join('');
-    bySoundEl.innerHTML = bySoundSection(s);
-    setTab('anim');
+    if (reportDate) reportDate.textContent = date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+    renderReferenceBridge();
   }
 
   function animationSection(data) {
@@ -9319,9 +9225,143 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     box.innerHTML = intro + variantRows + rows;
   }
 
+  function buildReferenceLibraryPayload() {
+    const keys = Object.keys(STAGES).filter(k => STAGES[k] && STAGES[k].def);
+    let soundedCues = 0;
+    const references = keys.map(k => {
+      const entry = STAGES[k];
+      const def = entry.def;
+      const store = stageStore(k);
+      const payload = buildStagePayload(k);
+      const activeVar = activeVariantOf(store);
+      const calByEvent = new Map();
+      if (payload && Array.isArray(payload.timelineCalibration)) {
+        payload.timelineCalibration.forEach(c => {
+          if (c && c.eventId && !calByEvent.has(c.eventId)) calByEvent.set(c.eventId, c);
+        });
+      }
+      const evMap = new Map(stageEvents(def).map(e => [e.id, e]));
+      const cues = (payload ? payload.cues : []).filter(c => c.sound).map(c => {
+        soundedCues++;
+        const ev = evMap.get(c.eventId) || {};
+        const cal = calByEvent.get(c.eventId);
+        const sMeta = (CATALOG.sounds || {})[c.sound] || {};
+        return {
+          eventId: c.eventId,
+          label: c.label,
+          motionType: c.motionType,
+          shape: ev.shape ? ev.shape.kind : 'rect',
+          zone: c.zone,
+          circumstanceNote: ev.note || '',
+          t: c.t,
+          settle: ev.settle != null ? ev.settle : null,
+          sound: c.sound,
+          role: HOUSE_ROLE[sMeta.kind] || 'whoosh',
+          path: 'tools/sfx-trainer/' + (c.path || sMeta.path || ''),
+          onset_in_clip_s: cal ? cal.onset_in_clip_s : c.onsetSec,
+          start_s: cal ? cal.start_s : c.playAt,
+          offsetFromBeatSec: cal ? cal.offsetFromBeatSec : 0,
+          offsetFrames: cal ? cal.offsetFrames : 0,
+          gain_db: cal ? cal.gain_db : 0
+        };
+      });
+      const defaultMode = stageCategoryOf(k) === 'motion' ? 'full-light-paper' : 'split-50-50';
+      return {
+        id: def.id || k,
+        stageKey: k,
+        label: def.label || k,
+        category: stageCategoryOf(k),
+        spatialMode: store.spatialMode || defaultMode,
+        circumstance: store.circumstance || '',
+        durationSec: Number(def.durationSec || 0),
+        fps: def.fps || 30,
+        resolution: (def.width || 1080) + 'x' + (def.height || 1920),
+        suggestedSplits: Array.isArray(def.suggestedSplits) ? def.suggestedSplits : [],
+        activeVariant: activeVar ? activeVar.label : 'A',
+        cues,
+        variants: payload ? payload.variants : []
+      };
+    });
+    const bins = buildBinsPayload();
+    const removed = buildRemovedPayload();
+    const starred = buildStarsPayload();
+    const binnedCount = Object.values(bins).reduce((sum, arr) => sum + arr.length, 0) + removed.length;
+    return {
+      schemaVersion: 'sfx-ref-library/v1',
+      targetLibrarySize: 100,
+      exportedAt: new Date().toISOString(),
+      summary: {
+        referenceCount: references.length,
+        soundedCues,
+        starredCount: starred.length,
+        binnedCount
+      },
+      favorites: { starred },
+      negatives: { binned: bins, removed },
+      references
+    };
+  }
+
+  function renderReferenceBridge() {
+    const lib = buildReferenceLibraryPayload();
+    if (reportStats) {
+      reportStats.innerHTML =
+        '<div class="stat"><b>' + lib.summary.referenceCount + '</b><span class="mono">REFERENCES</span></div>' +
+        '<div class="stat"><b>' + lib.summary.soundedCues + '</b><span class="mono">SOUNDED CUES</span></div>' +
+        '<div class="stat"><b>' + lib.summary.starredCount + '</b><span class="mono">STARRED</span></div>' +
+        '<div class="stat"><b>' + lib.summary.binnedCount + '</b><span class="mono">EXCLUDED</span></div>';
+    }
+    const goalPill = document.getElementById('refGoalPill');
+    if (goalPill) goalPill.textContent = lib.summary.referenceCount + ' / 100 references';
+
+    const container = document.getElementById('refBridgeCards');
+    if (container) {
+      const modes = ['split-50-50', 'dark-aroll', 'full-light-paper', 'editorial-poster'];
+      container.innerHTML = lib.references.map(ref => {
+        const modeOpts = modes.map(m => '<option value="' + esc(m) + '"' + (ref.spatialMode === m ? ' selected' : '') + '>' + esc(m) + '</option>').join('');
+        const splitHtml = ref.durationSec > 13 && ref.suggestedSplits.length
+          ? '<div class="ref-splits">Long clip (' + ref.durationSec.toFixed(1) + 's) — split into settled 7–12s chunks: ' +
+              ref.suggestedSplits.map(sp => sp.rangeStart + '–' + sp.rangeEnd + 's').join(' · ') + '</div>'
+          : '';
+        const rowsHtml = ref.cues.length
+          ? '<table class="ref-cue-table"><thead><tr><th>At</th><th>Element / Motion</th><th>SFX</th><th>Role</th><th>Timing</th><th>dB</th></tr></thead><tbody>' +
+              ref.cues.map(c => '<tr>' +
+                '<td class="mono">' + Number(c.t || 0).toFixed(2) + 's</td>' +
+                '<td><b>' + esc(c.label) + '</b> <span class="mono" style="opacity:.7">(' + esc(c.motionType) + (c.shape !== 'rect' ? ' · ' + esc(c.shape) : '') + ')</span></td>' +
+                '<td class="mono">' + esc(shortSound(c.sound)) + '</td>' +
+                '<td><span class="ref-role">' + esc(c.role) + '</span></td>' +
+                '<td class="mono">' + (c.offsetFrames ? (c.offsetFrames > 0 ? '+' : '') + c.offsetFrames + 'f' : '0f') + '</td>' +
+                '<td class="mono">' + (c.gain_db >= 0 ? '+' : '') + Number(c.gain_db || 0).toFixed(1) + '</td>' +
+              '</tr>').join('') +
+            '</tbody></table>'
+          : '<p class="algo-note">No SFX placed yet. Open this clip in the Stage Editor to pair beats.</p>';
+        return '<article class="ref-card" data-ref-stage="' + esc(ref.stageKey) + '">' +
+          '<div class="ref-card-head">' +
+            '<div class="ref-card-title"><span>' + esc(ref.label) + '</span><span class="ref-cat-pill">' + esc(ref.category) + '</span><span class="ref-cat-pill">' + esc(ref.durationSec.toFixed(2) + 's') + '</span></div>' +
+            '<button type="button" class="ov-mini" data-ref-open="' + esc(ref.stageKey) + '">Edit Stage</button>' +
+          '</div>' +
+          '<div class="ref-ctx-row">' +
+            '<select class="ref-select" data-ref-mode="' + esc(ref.stageKey) + '" aria-label="Spatial mode">' + modeOpts + '</select>' +
+            '<input class="ref-input" type="text" data-ref-ctx="' + esc(ref.stageKey) + '" value="' + esc(ref.circumstance) + '" placeholder="Describe circumstance (e.g. avatar + curved line + stacked glass cards)">' +
+          '</div>' +
+          splitHtml +
+          rowsHtml +
+        '</article>';
+      }).join('');
+    }
+
+    const starsList = document.getElementById('refStarsList');
+    const starsCount = document.getElementById('refStarsCount');
+    if (starsCount) starsCount.textContent = lib.favorites.starred.length + ' STARRED';
+    if (starsList) {
+      starsList.innerHTML = lib.favorites.starred.length
+        ? lib.favorites.starred.map(s => '<span class="ref-star-chip">' + esc(shortSound(s)) + '</span>').join('')
+        : '<p class="algo-note">Star strong SFX tiles in Stage Editor to mark them as top AI candidates.</p>';
+    }
+  }
+
   function renderStageReports() {
-    renderStageReport('overlay');
-    renderStageReport('motion');
+    renderReferenceBridge();
     renderBins();
   }
 
@@ -9723,6 +9763,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         source: freshDef.source,
         sourceKind: res.sourceKind,
         decoderVersion: 4,
+        suggestedSplits: Array.isArray(freshDef.suggestedSplits) ? freshDef.suggestedSplits : [],
         events: merged
       });
       entry.def = updatedDef;
@@ -10372,6 +10413,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       overlays: buildStagePayload('overlay'),
       motion: buildStagePayload('motion'),
       customStages: customStageKeys().map(k => buildStagePayload(k)).filter(Boolean),
+      referenceLibrary: buildReferenceLibraryPayload(),
       bins: buildBinsPayload(),
       removed: buildRemovedPayload(),
       stars: buildStarsPayload(),
@@ -10643,8 +10685,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   }
 
   function copyReport() {
-    const text = buildMarkdown();
-    const done = () => toast('Copied.');
+    const text = JSON.stringify(buildReferenceLibraryPayload(), null, 2);
+    const done = () => toast('Copied SFX Reference Library JSON.');
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
     } else {
@@ -10675,16 +10717,16 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 
   function downloadJson() {
     try {
-      const blob = new Blob([JSON.stringify(buildJson(), null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(buildReferenceLibraryPayload(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'soundfit-report.json';
+      a.download = 'sfx-reference-library.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast('Report downloaded.');
+      toast('SFX Reference Library downloaded.');
     } catch (e) {
       toast('Download failed.');
     }
@@ -11321,6 +11363,27 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     copyBtn.addEventListener('click', () => { closeExport(); copyReport(); });
     syncBtn.addEventListener('click', () => { syncAll({ announce: true, forceReport: true }); });
     jsonBtn.addEventListener('click', () => { closeExport(); downloadJson(); });
+    const refBridgeCards = document.getElementById('refBridgeCards');
+    if (refBridgeCards) {
+      refBridgeCards.addEventListener('click', e => {
+        const openBtn = e.target.closest('[data-ref-open]');
+        if (openBtn) showStage(openBtn.dataset.refOpen);
+      });
+      refBridgeCards.addEventListener('change', e => {
+        const modeSel = e.target.closest('[data-ref-mode]');
+        if (modeSel) {
+          stageStore(modeSel.dataset.refMode).spatialMode = modeSel.value;
+          persist();
+        }
+      });
+      refBridgeCards.addEventListener('input', e => {
+        const ctxInp = e.target.closest('[data-ref-ctx]');
+        if (ctxInp) {
+          stageStore(ctxInp.dataset.refCtx).circumstance = ctxInp.value;
+          persist();
+        }
+      });
+    }
     document.addEventListener('click', e => {
       const menu = document.getElementById('exportMenu');
       if (menu && menu.open && !e.target.closest('#exportMenu')) menu.open = false;

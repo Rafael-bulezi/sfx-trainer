@@ -323,6 +323,19 @@ test('video-stage decoder extracts spike timing/zone and normalizes companion ma
   assert.ok(tight && Array.isArray(tight.bbox), 'tight component extracted');
   assert.ok(tight.bbox[1] >= 0.48 && tight.bbox[3] <= 0.62, `text height kept tight: ${tight.bbox.join(',')}`);
   assert.ok((tight.bbox[3] - tight.bbox[1]) < 0.12, 'does not stretch across talking head');
+
+  // Verify 7-12s settled split helper avoids active animation spikes and slices clean windows
+  const splitFrames = [];
+  for (let sec = 0; sec <= 24.0; sec += 0.25) {
+    const isActiveAnim = (sec >= 9.0 && sec <= 10.0) || (sec >= 18.0 && sec <= 19.0);
+    splitFrames.push({ t: sec, mad: isActiveAnim ? 42.0 : 0.6, localPeak: isActiveAnim ? 65.0 : 1.0 });
+  }
+  const splits = vs.findSettledSplitPoints(splitFrames, 24.0);
+  assert.ok(splits.length >= 2, 'produces settled 7-12s windows');
+  splits.slice(0, -1).forEach(sp => {
+    assert.ok(sp.durationSec >= 7.0 && sp.durationSec <= 12.0, `chunk inside 7-12s window: ${sp.durationSec}`);
+    assert.ok(!(sp.t >= 9.0 && sp.t <= 10.0), `split avoids active 9-10s animation: ${sp.t}`);
+  });
 });
 
 test('timeline keyboard action exports: select, mute, split, duplicate, delete, undo/redo', () => {
