@@ -2399,7 +2399,13 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   box-shadow:0 0 0 1.5px rgba(20,18,24,.75),0 0 16px rgba(255,215,94,.5);
   pointer-events:none;transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;
 }
-.ov-mark.hot{animation:ovPulse .9s ease-in-out infinite;}
+.ov-mark.is-circle{border-radius:50%;}
+.ov-mark.is-shape{
+  left:0 !important;top:0 !important;width:100% !important;height:100% !important;
+  border:none;box-shadow:none;background:none;
+}
+.ov-mark-svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1.5px rgba(20,18,24,.8)) drop-shadow(0 0 10px rgba(255,215,94,.55));}
+.ov-mark.hot:not(.is-shape){animation:ovPulse .9s ease-in-out infinite;}
 @keyframes ovPulse{
   0%,100%{box-shadow:0 0 0 1.5px rgba(20,18,24,.75),0 0 10px rgba(255,215,94,.4);}
   50%{box-shadow:0 0 0 1.5px rgba(20,18,24,.75),0 0 24px rgba(255,215,94,.9);}
@@ -2411,6 +2417,20 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   transition:border-color .12s,background .12s;
 }
 .ov-hit:hover,.ov-hit:focus-visible{border-color:rgba(255,255,255,.8);background:rgba(255,255,255,.09);outline:none;}
+.ov-hit.is-circle{border-radius:50%;}
+.ov-hit.is-shape{
+  left:0;top:0;width:100%;height:100%;border:none;background:none;
+  pointer-events:none;
+}
+.ov-hit-svg{display:block;width:100%;height:100%;pointer-events:none;}
+.ov-hit-path{
+  fill:transparent;stroke:rgba(255,255,255,.32);stroke-width:4;
+  stroke-dasharray:12 8;cursor:pointer;pointer-events:all;
+  transition:stroke .12s,fill .12s;
+}
+.ov-hit.is-shape:hover .ov-hit-path,.ov-hit.is-shape:focus-visible .ov-hit-path{
+  stroke:rgba(255,255,255,.85);fill:rgba(255,255,255,.08);
+}
 .ov-hit.is-offscreen,.ov-cue.is-offscreen{display:none !important;}
 .ov-hit.is-fullframe:not([aria-pressed="true"]){border-color:transparent;pointer-events:none;}
 .ov-cues{position:absolute;inset:0;pointer-events:none;}
@@ -4653,13 +4673,13 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 <div id="dropVeil" class="drop-veil hidden" aria-hidden="true"><div class="drop-veil-inner">Drop your SFX pack</div></div>
 
 
-<script src="catalog.js?v=20261027b"></script>
+<script src="catalog.js?v=20261117q"></script>
 <script src="inference.js?v=20261027b"></script>
 <script src="adaptive.js?v=20261027b"></script>
 <script src="fit-scores.js?v=20261027b"></script>
-<script src="overlay.js?v=20261027b"></script>
+<script src="overlay.js?v=20261117m"></script>
 <script src="pack.js?v=20261028"></script>
-<script src="video-stage.js?v=20261117m"></script>
+<script src="video-stage.js?v=20261117r"></script>
 <script src="timeline.js?v=20261117m"></script>
 
 <script>
@@ -8565,6 +8585,36 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     }
   }
 
+  function buildTubeCapsulePath(points, radius) {
+    if (!Array.isArray(points) || points.length < 2) return '';
+    const r = Math.max(8, Number(radius) || 24);
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      const pPrev = points[Math.max(0, i - 1)];
+      const pNext = points[Math.min(points.length - 1, i + 1)];
+      const tx = pNext[0] - pPrev[0];
+      const ty = pNext[1] - pPrev[1];
+      const len = Math.hypot(tx, ty) || 1;
+      const nx = -ty / len;
+      const ny = tx / len;
+      leftPts.push([p[0] + nx * r, p[1] + ny * r]);
+      rightPts.push([p[0] - nx * r, p[1] - ny * r]);
+    }
+    const fmt = pt => pt[0].toFixed(1) + ',' + pt[1].toFixed(1);
+    const lastL = leftPts[leftPts.length - 1];
+    const lastR = rightPts[rightPts.length - 1];
+    const firstR = rightPts[0];
+    const firstL = leftPts[0];
+    let d = 'M ' + fmt(firstL);
+    for (let i = 1; i < leftPts.length; i++) d += ' L ' + fmt(leftPts[i]);
+    d += ' A ' + r + ',' + r + ' 0 0,1 ' + fmt(lastR);
+    for (let i = rightPts.length - 2; i >= 0; i--) d += ' L ' + fmt(rightPts[i]);
+    d += ' A ' + r + ',' + r + ' 0 0,1 ' + fmt(firstL) + ' Z';
+    return d;
+  }
+
   function ovSetMark(eventId) {
     const def = activeStage();
     const ev = def && (def.events || []).find(e => e.id === eventId);
@@ -8583,10 +8633,26 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     ovMark._tBeat = win.beat;
     ovMark._isLong = win.isLongOrCustom;
     ovMark.hidden = false;
-    ovMark.style.left = (x0 / def.width * 100).toFixed(2) + '%';
-    ovMark.style.top = (y0 / def.height * 100).toFixed(2) + '%';
-    ovMark.style.width = ((x1 - x0) / def.width * 100).toFixed(2) + '%';
-    ovMark.style.height = ((y1 - y0) / def.height * 100).toFixed(2) + '%';
+    const isCircle = ev.shape && ev.shape.kind === 'circle';
+    const isTube = ev.shape && ev.shape.kind === 'tube' && Array.isArray(ev.shape.points) && ev.shape.points.length >= 2;
+    ovMark.classList.toggle('is-circle', !!isCircle);
+    ovMark.classList.toggle('is-shape', !!isTube);
+    if (isTube) {
+      const d = buildTubeCapsulePath(ev.shape.points, ev.shape.radius);
+      const sw = Math.max(3, Math.round((def.width || 1080) * 0.0055));
+      ovMark.style.left = '';
+      ovMark.style.top = '';
+      ovMark.style.width = '';
+      ovMark.style.height = '';
+      ovMark.innerHTML = '<svg class="ov-mark-svg" viewBox="0 0 ' + def.width + ' ' + def.height + '" preserveAspectRatio="none">' +
+        '<path d="' + d + '" fill="none" stroke="#ffd75e" stroke-width="' + sw + '" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    } else {
+      ovMark.innerHTML = '';
+      ovMark.style.left = (x0 / def.width * 100).toFixed(2) + '%';
+      ovMark.style.top = (y0 / def.height * 100).toFixed(2) + '%';
+      ovMark.style.width = ((x1 - x0) / def.width * 100).toFixed(2) + '%';
+      ovMark.style.height = ((y1 - y0) / def.height * 100).toFixed(2) + '%';
+    }
     syncOnscreenStageElements(ovLastSyncSec, true);
   }
 
@@ -8954,9 +9020,36 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       if (!zone) return;
       const win = winMap.get(ev.id) || { start: 0, end: 9999, beat: ev.t || 0, isFullFrame: false, isLongOrCustom: false };
       const [x0, y0, x1, y1] = zone;
+      const isCircle = ev.shape && ev.shape.kind === 'circle';
+      const isTube = ev.shape && ev.shape.kind === 'tube' && Array.isArray(ev.shape.points) && ev.shape.points.length >= 2;
+      if (isTube) {
+        const wrap = document.createElement('div');
+        wrap.className = 'ov-hit is-shape';
+        wrap.dataset.event = ev.id;
+        wrap._tStart = win.start;
+        wrap._tEnd = win.end;
+        wrap._tBeat = win.beat;
+        wrap._isLong = win.isLongOrCustom;
+        wrap.setAttribute('aria-pressed', String(ev.id === ovEventId));
+        const d = buildTubeCapsulePath(ev.shape.points, ev.shape.radius);
+        const sw = Math.max(2, Math.round((def.width || 1080) * 0.0032));
+        const dash = Math.round(sw * 3.5) + ' ' + Math.round(sw * 2.4);
+        wrap.innerHTML = '<svg class="ov-hit-svg" viewBox="0 0 ' + def.width + ' ' + def.height + '" preserveAspectRatio="none">' +
+          '<path class="ov-hit-path" d="' + d + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"><title>' + esc(ev.label) + '</title></path></svg>';
+        const pathEl = wrap.querySelector('.ov-hit-path');
+        pathEl.setAttribute('role', 'button');
+        pathEl.setAttribute('tabindex', '0');
+        pathEl.setAttribute('aria-label', 'Select ' + ev.label);
+        pathEl.addEventListener('click', () => focusStageElement(ev));
+        pathEl.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusStageElement(ev); }
+        });
+        ovHits.appendChild(wrap);
+        return;
+      }
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'ov-hit' + (win.isFullFrame ? ' is-fullframe' : '');
+      btn.className = 'ov-hit' + (win.isFullFrame ? ' is-fullframe' : '') + (isCircle ? ' is-circle' : '');
       btn.dataset.event = ev.id;
       btn._tStart = win.start;
       btn._tEnd = win.end;
@@ -9133,8 +9226,15 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       wrap._tEnd = win.end;
       wrap._tBeat = win.beat;
       wrap._isLong = win.isLongOrCustom;
-      wrap.style.left = (((zone[0] + zone[2]) / 2) / def.width * 100).toFixed(2) + '%';
-      wrap.style.top = (((zone[1] + zone[3]) / 2) / def.height * 100).toFixed(2) + '%';
+      let cxPct = ((zone[0] + zone[2]) / 2) / def.width * 100;
+      let cyPct = ((zone[1] + zone[3]) / 2) / def.height * 100;
+      if (ev.shape && ev.shape.kind === 'tube' && Array.isArray(ev.shape.points) && ev.shape.points.length) {
+        const midPt = ev.shape.points[Math.floor(ev.shape.points.length / 2)];
+        cxPct = (midPt[0] / def.width) * 100;
+        cyPct = (midPt[1] / def.height) * 100;
+      }
+      wrap.style.left = cxPct.toFixed(2) + '%';
+      wrap.style.top = cyPct.toFixed(2) + '%';
       wrap.innerHTML =
         '<button type="button" class="ov-cue-dot" aria-label="Play ' + esc(shortSound(sound)) + ' for ' + esc(ev.label) + '" title="' + esc(shortSound(sound)) + '">' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' +
@@ -9553,7 +9653,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           videoBlob: rec.videoBlob || null,
           empty: 'No timing beats detected. Click + Beat at playhead.'
         };
-        if (rec.videoBlob && !rec.def.decoderVersion && (hadLegacyCam || (Number(rec.def.durationSec) || 0) > 15)) {
+        if (rec.videoBlob && (Number(rec.def.decoderVersion) || 0) < 4) {
           upgradeQueue.push(rec.id);
         }
       });
@@ -9614,7 +9714,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
         poster: freshDef.poster || oldDef.poster || '',
         source: freshDef.source,
         sourceKind: res.sourceKind,
-        decoderVersion: 2,
+        decoderVersion: 4,
         events: merged
       });
       entry.def = updatedDef;
@@ -9703,7 +9803,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
       def.isCustom = true;
       def.stageCategory = resolvedCat;
       def.sourceKind = res.sourceKind;
-      def.decoderVersion = 2;
+      def.decoderVersion = 4;
       def.fileName = videoFile.name;
       def.createdAt = new Date().toISOString();
       STAGES[key] = {

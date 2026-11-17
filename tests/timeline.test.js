@@ -295,6 +295,34 @@ test('video-stage decoder extracts spike timing/zone and normalizes companion ma
   assert.strictEqual(manifest.events.length, 2);
   assert.strictEqual(manifest.events[0].label, 'Headline slide');
   assert.strictEqual(manifest.events[1].motionType, 'stack-in');
+
+  // Verify extractTightComponent hugs crisp popped text without absorbing continuous head motion
+  const w = 96, h = 170;
+  const diffMap = new Float32Array(w * h);
+  const edgeGain = new Float32Array(w * h);
+  const prevDiff = new Float32Array(w * h);
+  // Broad talking head moving continuously at y=30..65 (low edgeGain, ongoing prevDiff)
+  for (let y = 30; y < 65; y++) {
+    for (let x = 30; x < 60; x++) {
+      const p = y * w + x;
+      diffMap[p] = 45;
+      prevDiff[p] = 40;
+      edgeGain[p] = 8;
+    }
+  }
+  // Crisp popped text strip at y=90..98, x=24..72 (high edgeGain, static prevDiff)
+  for (let y = 90; y < 98; y++) {
+    for (let x = 24; x < 72; x++) {
+      const p = y * w + x;
+      diffMap[p] = 65;
+      prevDiff[p] = 2;
+      edgeGain[p] = 75;
+    }
+  }
+  const tight = vs.extractTightComponent(diffMap, edgeGain, prevDiff, w, h);
+  assert.ok(tight && Array.isArray(tight.bbox), 'tight component extracted');
+  assert.ok(tight.bbox[1] >= 0.48 && tight.bbox[3] <= 0.62, `text height kept tight: ${tight.bbox.join(',')}`);
+  assert.ok((tight.bbox[3] - tight.bbox[1]) < 0.12, 'does not stretch across talking head');
 });
 
 test('timeline keyboard action exports: select, mute, split, duplicate, delete, undo/redo', () => {

@@ -2353,6 +2353,9 @@ window.SFX_CATALOG = {
           "t": 0.25,
           "settle": 0.9,
           "motionType": "pop-in",
+          "shape": {
+            "kind": "circle"
+          },
           "zone": [
             50,
             1246,
@@ -2368,6 +2371,44 @@ window.SFX_CATALOG = {
           "t": 0.75,
           "settle": 1.7,
           "motionType": "connector",
+          "shape": {
+            "kind": "tube",
+            "radius": 26,
+            "points": [
+              [
+                142,
+                1255
+              ],
+              [
+                177,
+                1202
+              ],
+              [
+                233,
+                1089
+              ],
+              [
+                309,
+                967
+              ],
+              [
+                398,
+                847
+              ],
+              [
+                475,
+                789
+              ],
+              [
+                592,
+                719
+              ],
+              [
+                648,
+                682
+              ]
+            ]
+          },
           "zone": [
             108,
             646,
@@ -2384,6 +2425,9 @@ window.SFX_CATALOG = {
           "settle": 1.65,
           "motionType": "glow-tick",
           "optional": true,
+          "shape": {
+            "kind": "circle"
+          },
           "zone": [
             626,
             644,

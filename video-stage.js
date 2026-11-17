@@ -48,6 +48,151 @@
     return { med, scale: madScale };
   }
 
+  function extractTightComponent(diffMap, edgeGainMap, prevDiffMap, w, h) {
+    const total = w * h;
+    const bin = new Uint8Array(total);
+    let activeCount = 0;
+    for (let p = 0; p < total; p++) {
+      const d = diffMap[p];
+      const eg = edgeGainMap ? edgeGainMap[p] : 0;
+      const dp = prevDiffMap ? prevDiffMap[p] : 0;
+      if (d > 30 && (eg > 12 || d > dp * 1.65 + 10)) {
+        bin[p] = 1;
+        activeCount++;
+      }
+    }
+    if (activeCount < 4) {
+      for (let p = 0; p < total; p++) {
+        if (diffMap[p] > 22) { bin[p] = 1; activeCount++; }
+      }
+    }
+    if (!activeCount) return null;
+
+    const vis = new Uint8Array(total);
+    const comps = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (!bin[p] || vis[p]) continue;
+        const q = [p];
+        vis[p] = 1;
+        let minX = x, maxX = x, minY = y, maxY = y;
+        let sumDiff = 0, sumEdge = 0, cnt = 0;
+        const pts = [];
+        for (let qi = 0; qi < q.length; qi++) {
+          const cur = q[qi];
+          const cx = cur % w;
+          const cy = (cur / w) | 0;
+          cnt++;
+          sumDiff += diffMap[cur];
+          sumEdge += edgeGainMap ? Math.max(0, edgeGainMap[cur]) : 0;
+          pts.push(cur);
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          for (let dy = -1; dy <= 1; dy++) {
+            const ny = cy + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -2; dx <= 2; dx++) {
+              const nx = cx + dx;
+              if (nx < 0 || nx >= w) continue;
+              const np = ny * w + nx;
+              if (bin[np] && !vis[np]) {
+                vis[np] = 1;
+                q.push(np);
+              }
+            }
+          }
+        }
+        const bw = (maxX - minX + 1) / w;
+        const bh = (maxY - minY + 1) / h;
+        const boxPx = Math.max(1, (maxX - minX + 1) * (maxY - minY + 1));
+        const edgeRatio = sumDiff > 0 ? sumEdge / sumDiff : 0;
+        // Prefer newly-introduced crisp graphics/text edges over broad smooth body motion
+        const score = (sumEdge * 2.4 + sumDiff * 0.35) * (0.65 + Math.min(1.6, edgeRatio));
+        comps.push({
+          cnt,
+          score,
+          sumDiff,
+          sumEdge,
+          x0: minX / w,
+          y0: minY / h,
+          x1: (maxX + 1) / w,
+          y1: (maxY + 1) / h,
+          midY: (minY + maxY + 1) / (2 * h),
+          bw,
+          bh,
+          fill: cnt / boxPx,
+          pts
+        });
+      }
+    }
+    const solid = comps.filter(c => c.cnt >= 5);
+    const pool = solid.length ? solid : comps;
+    if (!pool.length) return null;
+    pool.sort((a, b) => b.score - a.score || b.cnt - a.cnt);
+    const best = pool[0];
+
+    // Merge only horizontally aligned text/icon parts on the same visual row (avoid pulling distant face/body blobs)
+    const maxRowHeight = Math.max(0.11, best.bh * 1.9);
+    const lineParts = pool.filter(cp => {
+      if (cp === best) return true;
+      if (cp.bh > maxRowHeight || cp.y1 - cp.y0 > 0.22) return false;
+      if (Math.abs(cp.midY - best.midY) > 0.055) return false;
+      const horizGap = Math.max(0, cp.x0 - best.x1, best.x0 - cp.x1);
+      return horizGap <= 0.14 && cp.score >= best.score * 0.12;
+    });
+
+    let tx0 = 1, ty0 = 1, tx1 = 0, ty1 = 0;
+    let totalCnt = 0;
+    const allPts = [];
+    lineParts.forEach(part => {
+      if (part.x0 < tx0) tx0 = part.x0;
+      if (part.y0 < ty0) ty0 = part.y0;
+      if (part.x1 > tx1) tx1 = part.x1;
+      if (part.y1 > ty1) ty1 = part.y1;
+      totalCnt += part.cnt;
+      for (let i = 0; i < part.pts.length; i++) allPts.push(part.pts[i]);
+    });
+
+    const boxW = Math.max(0.01, tx1 - tx0);
+    const boxH = Math.max(0.01, ty1 - ty0);
+    const fillRatio = totalCnt / Math.max(1, (boxW * w) * (boxH * h));
+    let shapeNorm = null;
+    if (boxW > 0.22 && boxH > 0.22 && fillRatio < 0.42 && allPts.length >= 18) {
+      // Sparse diagonal/curved element (like a connector arrow/arc): extract a curve centerline tube
+      const slices = 7;
+      const curvePts = [];
+      for (let s = 0; s < slices; s++) {
+        const sy0 = ty0 + (boxH * s) / slices;
+        const sy1 = ty0 + (boxH * (s + 1)) / slices;
+        let sx = 0, sy = 0, sc = 0;
+        for (let k = 0; k < allPts.length; k++) {
+          const idx = allPts[k];
+          const px = ((idx % w) + 0.5) / w;
+          const py = (((idx / w) | 0) + 0.5) / h;
+          if (py >= sy0 && py <= sy1) { sx += px; sy += py; sc++; }
+        }
+        if (sc > 0) curvePts.push([Number((sx / sc).toFixed(4)), Number((sy / sc).toFixed(4))]);
+      }
+      if (curvePts.length >= 4) {
+        const dxSpan = Math.abs(curvePts[curvePts.length - 1][0] - curvePts[0][0]);
+        const dySpan = Math.abs(curvePts[curvePts.length - 1][1] - curvePts[0][1]);
+        if (dxSpan >= 0.18 && dySpan >= 0.18) {
+          shapeNorm = { kind: 'tube', radiusFrac: 0.024, points: curvePts };
+        }
+      }
+    }
+
+    return {
+      bbox: [tx0, ty0, tx1, ty1],
+      areaFrac: totalCnt / total,
+      edgeScore: best.sumEdge,
+      shapeNorm
+    };
+  }
+
   function detectEventsFromFrameStats(frames, durationSec, width, height) {
     const W = Math.max(1, Math.round(Number(width) || 1080));
     const H = Math.max(1, Math.round(Number(height) || 1920));
@@ -87,9 +232,14 @@
       const isLocalPeak = hasLocal && areaFrac < 0.52 && curLP >= Math.max(9.0, lb.med + 2.0 * lb.scale) && curLP >= prevLP && curLP >= nextLP;
 
       if (isGlobalPeak || isLocalPeak) {
-        const useLocal = !isGlobalPeak || (cur.localBbox && areaFrac < 0.52);
-        const effBbox = (useLocal && Array.isArray(cur.localBbox)) ? cur.localBbox : cur.bbox;
-        const effArea = (useLocal && cur.localAreaFrac != null) ? Number(cur.localAreaFrac) : areaFrac;
+        const useTight = areaFrac < 0.52 && Array.isArray(cur.tightBbox);
+        const useLocal = !useTight && (!isGlobalPeak || (cur.localBbox && areaFrac < 0.52));
+        const effBbox = useTight
+          ? cur.tightBbox
+          : ((useLocal && Array.isArray(cur.localBbox)) ? cur.localBbox : cur.bbox);
+        const effArea = useTight && cur.tightAreaFrac != null
+          ? Number(cur.tightAreaFrac)
+          : ((useLocal && cur.localAreaFrac != null) ? Number(cur.localAreaFrac) : areaFrac);
         const strength = isGlobalPeak ? curMad : curLP;
         const prom = isGlobalPeak ? (curMad - gb.med) / gb.scale : (curLP - lb.med) / lb.scale;
         candidates.push({
@@ -100,6 +250,8 @@
           prom,
           areaFrac: effArea,
           bbox: effBbox,
+          hasTight: useTight,
+          shapeNorm: useTight ? (cur.tightShape || null) : null,
           kind: isGlobalPeak && effArea >= 0.52 ? 'cut' : 'overlay'
         });
       }
@@ -141,14 +293,14 @@
       }
 
       const b = Array.isArray(pk.bbox) && pk.bbox.length === 4 ? pk.bbox : [0.15, 0.25, 0.85, 0.75];
-      const pad = 0.04;
-      const nx0 = Math.max(0.02, Math.min(0.92, Number(b[0]) - pad));
-      const ny0 = Math.max(0.02, Math.min(0.92, Number(b[1]) - pad));
-      const nx1 = Math.max(nx0 + 0.08, Math.min(0.98, Number(b[2]) + pad));
-      const ny1 = Math.max(ny0 + 0.08, Math.min(0.98, Number(b[3]) + pad));
+      const pad = pk.hasTight ? 0.012 : 0.04;
+      const nx0 = Math.max(0.01, Math.min(0.95, Number(b[0]) - pad));
+      const ny0 = Math.max(0.01, Math.min(0.95, Number(b[1]) - pad));
+      const nx1 = Math.max(nx0 + 0.04, Math.min(0.99, Number(b[2]) + pad));
+      const ny1 = Math.max(ny0 + 0.04, Math.min(0.99, Number(b[3]) + pad));
 
       const cls = classifyMotion(pk.areaFrac, [nx0, ny0, nx1, ny1]);
-      return {
+      const evObj = {
         id: 'beat-' + (idx + 1),
         t: Number(snappedT.toFixed(3)),
         settle: Number(settleT.toFixed(3)),
@@ -158,6 +310,14 @@
         measuredDelta: Number(pk.strength.toFixed(2)),
         note: 'Decoded ' + (pk.kind === 'cut' ? 'scene change' : 'localized element') + ' (' + pk.strength.toFixed(1) + ' MAD, ' + Math.round(pk.areaFrac * 100) + '% area).'
       };
+      if (pk.shapeNorm && pk.shapeNorm.kind === 'tube' && Array.isArray(pk.shapeNorm.points)) {
+        evObj.shape = {
+          kind: 'tube',
+          radius: Math.max(18, Math.round((pk.shapeNorm.radiusFrac || 0.024) * W)),
+          points: pk.shapeNorm.points.map(pt => [Math.round(pt[0] * W), Math.round(pt[1] * H)])
+        };
+      }
+      return evObj;
     });
   }
 
@@ -299,6 +459,8 @@
     const gridRows = 10;
     const numCells = gridCols * gridRows;
     let prevLuma = null;
+    let prevEdge = null;
+    let prevDiffMap = null;
     let prevCellMads = new Float32Array(numCells);
     const frameStats = [];
     const totalPixels = sampleW * sampleH;
@@ -315,21 +477,36 @@
         const o = p * 4;
         luma[p] = 0.299 * img[o] + 0.587 * img[o + 1] + 0.114 * img[o + 2];
       }
-      if (prevLuma) {
+      const edge = new Float32Array(totalPixels);
+      for (let y = 1; y < sampleH - 1; y++) {
+        for (let x = 1; x < sampleW - 1; x++) {
+          const p = y * sampleW + x;
+          edge[p] = Math.abs(luma[p] - luma[p - 1]) + Math.abs(luma[p] - luma[p + 1]) +
+            Math.abs(luma[p] - luma[p - sampleW]) + Math.abs(luma[p] - luma[p + sampleW]);
+        }
+      }
+      if (prevLuma && prevEdge) {
         let sumDiff = 0;
         let changed = 0;
         let minX = sampleW, minY = sampleH, maxX = 0, maxY = 0;
         const cellSums = new Float32Array(numCells);
+        const cellEdgeSums = new Float32Array(numCells);
         const cellCounts = new Uint16Array(numCells);
+        const diffMap = new Float32Array(totalPixels);
+        const edgeGainMap = new Float32Array(totalPixels);
         for (let y = 0; y < sampleH; y++) {
           const r = Math.min(gridRows - 1, Math.floor((y * gridRows) / sampleH));
           for (let x = 0; x < sampleW; x++) {
             const p = y * sampleW + x;
             const d = Math.abs(luma[p] - prevLuma[p]);
+            const eg = Math.max(0, edge[p] - prevEdge[p]);
+            diffMap[p] = d;
+            edgeGainMap[p] = eg;
             sumDiff += d;
             const c = Math.min(gridCols - 1, Math.floor((x * gridCols) / sampleW));
             const ci = r * gridCols + c;
             cellSums[ci] += d;
+            cellEdgeSums[ci] += eg;
             cellCounts[ci]++;
             if (d > 20) {
               changed++;
@@ -353,9 +530,11 @@
           for (let c = 0; c < gridCols; c++) {
             const ci = r * gridCols + c;
             const cm = cellCounts[ci] ? (cellSums[ci] / cellCounts[ci]) : 0;
+            const ce = cellCounts[ci] ? (cellEdgeSums[ci] / cellCounts[ci]) : 0;
             cellMads[ci] = cm;
-            topVals.push(cm);
-            if (cm > 12 && cm > prevCellMads[ci] * 1.45) {
+            // Weight localized peak by both luminance jump and crisp added edges
+            topVals.push(cm + ce * 0.45);
+            if (cm > 12 && (cm > prevCellMads[ci] * 1.45 || ce > 16)) {
               activeCells++;
               if (c < cMin) cMin = c;
               if (r < rMin) rMin = r;
@@ -371,10 +550,27 @@
           ? [cMin / gridCols, rMin / gridRows, (cMax + 1) / gridCols, (rMax + 1) / gridRows]
           : bbox;
 
+        const tight = areaFrac < 0.55
+          ? extractTightComponent(diffMap, edgeGainMap, prevDiffMap, sampleW, sampleH)
+          : null;
+
         prevCellMads = cellMads;
-        frameStats.push({ t, mad, areaFrac, bbox, localPeak, localAreaFrac, localBbox });
+        prevDiffMap = diffMap;
+        frameStats.push({
+          t,
+          mad,
+          areaFrac,
+          bbox,
+          localPeak,
+          localAreaFrac,
+          localBbox,
+          tightBbox: tight ? tight.bbox : null,
+          tightAreaFrac: tight ? tight.areaFrac : null,
+          tightShape: tight ? tight.shapeNorm : null
+        });
       }
       prevLuma = luma;
+      prevEdge = edge;
     }
 
     const events = detectEventsFromFrameStats(frameStats, durationSec, width, height);
@@ -400,6 +596,7 @@
     VIDEO_EXT,
     isVideoFile,
     classifyMotion,
+    extractTightComponent,
     detectEventsFromFrameStats,
     normalizeStageManifest,
     decodeVideoStage
