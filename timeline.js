@@ -124,6 +124,9 @@
   const FRAME_ZOOM_THRESHOLD = 240;
   const MIN_GAIN_DB = -24;
   const MAX_GAIN_DB = 6;
+  const MIN_LANE_H = 36;
+  const MAX_LANE_H = 110;
+  const DEFAULT_LANE_H = 52;
 
   function clampGainDb(db) {
     const num = Number(db);
@@ -170,6 +173,7 @@
     tracks: JSON.parse(JSON.stringify(TRACK_CONFIG)),
     playheadTime: 0.0,
     pixelsPerSecond: 100, // MIN_PPS (15) to MAX_PPS (2400)
+    laneHeight: DEFAULT_LANE_H,
     isCollapsed: false,
     isPlaying: false,
     isInteracting: false,
@@ -343,6 +347,9 @@
         if (typeof data.pixelsPerSecond === 'number') {
           state.pixelsPerSecond = Math.max(MIN_PPS, Math.min(MAX_PPS, data.pixelsPerSecond));
         }
+        if (typeof data.laneHeight === 'number') {
+          state.laneHeight = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(data.laneHeight)));
+        }
         if (typeof data.isCollapsed === 'boolean') {
           state.isCollapsed = data.isCollapsed;
         }
@@ -374,6 +381,7 @@
         clipsBySlot: serializedSlots,
         tracks: state.tracks,
         pixelsPerSecond: state.pixelsPerSecond,
+        laneHeight: state.laneHeight,
         isCollapsed: state.isCollapsed,
         snapEnabled: state.snapEnabled
       };
@@ -1617,6 +1625,22 @@
     }
   }
 
+  function applyLaneHeight() {
+    if (!state.dom.container) return;
+    const h = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(state.laneHeight || DEFAULT_LANE_H)));
+    state.laneHeight = h;
+    state.dom.container.style.setProperty('--tl-lane-h', h + 'px');
+    state.dom.container.classList.toggle('is-compact-lanes', h <= 42);
+  }
+
+  function setLaneHeight(h, opts) {
+    state.laneHeight = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(Number(h) || DEFAULT_LANE_H)));
+    applyLaneHeight();
+    redrawAllWaveforms();
+    if (!(opts && opts.skipPersist)) persistState();
+    return state.laneHeight;
+  }
+
   function toggleCollapse() {
     state.isCollapsed = !state.isCollapsed;
     persistState();
@@ -1705,6 +1729,7 @@
 
     containerEl.className = 'sfx-timeline' + (state.isCollapsed ? ' is-collapsed' : '');
     containerEl.innerHTML = `
+      <div class="tl-resize-handle" id="tlResizeHandle" title="Drag up/down to resize timeline height (double-click to reset)" role="separator" aria-orientation="horizontal" aria-label="Resize timeline height"><span class="tl-resize-pill"></span></div>
       <!-- Timeline Header Row: box-free CapCut-style toolbar strip -->
       <div class="tl-header-row">
         <div class="tl-header-group tl-header-left">
@@ -1788,6 +1813,7 @@
     `;
 
     // Cache DOM refs
+    state.dom.resizeHandle = containerEl.querySelector('#tlResizeHandle');
     state.dom.playBtn = containerEl.querySelector('#tlPlayBtn');
     state.dom.timeReadout = containerEl.querySelector('#tlTimeReadout');
     state.dom.durChip = containerEl.querySelector('#tlDurChip');
@@ -1815,6 +1841,46 @@
     });
 
     state.dom.expandBtn.addEventListener('click', toggleCollapse);
+
+    if (state.dom.resizeHandle) {
+      state.dom.resizeHandle.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        setLaneHeight(DEFAULT_LANE_H);
+      });
+      state.dom.resizeHandle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || state.isCollapsed) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try { state.dom.resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        state.isInteracting = true;
+        state.dom.resizeHandle.classList.add('is-dragging');
+        document.body.style.cursor = 'ns-resize';
+        const startY = e.clientY;
+        const startLaneH = state.laneHeight || DEFAULT_LANE_H;
+        const visibleLanes = Math.max(1, state.tracks.filter(t => t.visible).length);
+
+        function onMove(ev) {
+          const deltaY = ev.clientY - startY;
+          const nextH = startLaneH - (deltaY / visibleLanes);
+          setLaneHeight(nextH, { skipPersist: true });
+        }
+        function onUp() {
+          state.isInteracting = false;
+          state.dom.resizeHandle.classList.remove('is-dragging');
+          document.body.style.cursor = '';
+          try { state.dom.resizeHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          state.dom.resizeHandle.removeEventListener('pointermove', onMove);
+          state.dom.resizeHandle.removeEventListener('pointerup', onUp);
+          persistState();
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        state.dom.resizeHandle.addEventListener('pointermove', onMove);
+        state.dom.resizeHandle.addEventListener('pointerup', onUp);
+      });
+    }
 
     state.dom.zoomSlider.addEventListener('input', (e) => {
       setZoom(sliderToPps(parseInt(e.target.value, 10)));
@@ -2031,6 +2097,7 @@
       updateTimelineWidth();
     });
 
+    applyLaneHeight();
     applyCollapseUI();
     renderAll();
   }
@@ -2452,6 +2519,7 @@
     pause,
     seek,
     setZoom,
+    setLaneHeight,
     toggleCollapse,
     addClip,
     removeClip,
@@ -2469,6 +2537,7 @@
       tracks: state.tracks.slice(),
       playheadTime: state.playheadTime,
       pixelsPerSecond: state.pixelsPerSecond,
+      laneHeight: state.laneHeight,
       isPlaying: state.isPlaying,
       isCollapsed: state.isCollapsed,
       snapEnabled: state.snapEnabled,

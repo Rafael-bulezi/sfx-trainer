@@ -23,3 +23,10 @@ While the visual render pipeline is automated in Python, sound selection and mic
 - **A light, frame-accurate SFX timeline dock** (`15..2400 px/s`, down to individual `30fps` `1f` frames) scoped only to stage videos (`Overlay motion` and `Full frame motion`) — never shown on Captions or Selection.
 - **Direct R6-compatible calibration export (`timelineCalibration` via `getCalibrationData()`):** Manual placement, trimming, and lane gain tweaks export exact `start_s`, `end_s`, `dur_s`, `at`, `onset_in_clip_s`, `gain_db`, `offsetFromBeatSec`, and `30fps` frame indices (`startFrame`, `beatFrame`, `transientFrame`, `offsetFrames`) so agents can learn systematic human timing and level offsets instead of guessing blindly.
 - **Not a full NLE:** No media pool, no video compositing tracks, no keyframes, no export render queue. CapCut (`docs/refs/capcut/timeline-mechanics.md`) is studied purely for interaction feel (clip selection, trim handles, popover, cursor-anchored frame zoom, magnetic snapping, readable adaptive ruler).
+
+## Keeping the web app superlight while decoding short videos (`video-stage.js`)
+
+Heavy vision and audio pipelines (`r5/bake_rvm_matte.py`, OCR, object segmentation, ffmpeg scene analysis) stay in local Python scripts where ONNX/OpenCV belong, never bundled into browser WASM or CDN packages. In the browser, `+ Video` (`video-stage.js`) supports two fast, zero-dependency modes:
+
+1. **AI-decoded companion JSON + short video drop:** Drop an `.mp4`/`.webm`/`.mov` together with a `.json` cue manifest (`sfx_cues_r6.json` or `events: [...]`). SOUNDFIT normalizes every anchor, timestamp, and zone directly onto the stage and timeline.
+2. **Stand-alone client pixel-delta decoder:** When only a short video is dropped, `decodeVideoStage()` samples frames onto a tiny `72 px`-wide offscreen `<canvas>`, measures frame-to-frame luminance delta (`MAD`) + changed-pixel bounding boxes (`detectEventsFromFrameStats`), detects camera cuts vs. localized UI motion spikes offline in a couple seconds, persists the stage in local `IndexedDB` (`sfx-trainer-videos`), and lets the user refine timing with `+ Beat` at any playhead position.

@@ -218,3 +218,49 @@ test('per-clip dB gain handle clamps to -24..+6 dB (0.5 dB steps) and updates ca
   assert.strictEqual(cal.trackGainDb, -1.4); // track 0 default vol 0.85 => 20*log10(0.85) = -1.4 dB
   assert.strictEqual(cal.gain_db, -7.9);
 });
+
+test('setLaneHeight clamps between 36 and 110 px and reflects in getState', () => {
+  assert.strictEqual(timeline.getState().laneHeight, 52);
+  assert.strictEqual(timeline.setLaneHeight(88), 88);
+  assert.strictEqual(timeline.getState().laneHeight, 88);
+  assert.strictEqual(timeline.setLaneHeight(12), 36);
+  assert.strictEqual(timeline.setLaneHeight(240), 110);
+  assert.strictEqual(timeline.setLaneHeight(52), 52);
+});
+
+test('video-stage decoder extracts spike timing/zone and normalizes companion manifests', () => {
+  const vs = require(path.join(ROOT, 'video-stage.js'));
+  assert.strictEqual(vs.isVideoFile('clip.mp4'), true);
+  assert.strictEqual(vs.isVideoFile('cue.wav'), false);
+
+  const frames = [
+    { t: 0.0, mad: 0.4, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 0.25, mad: 0.5, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 0.5, mad: 0.3, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 0.75, mad: 0.6, areaFrac: 0.02, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 1.0, mad: 24.0, areaFrac: 0.35, bbox: [0.2, 0.2, 0.7, 0.6] },
+    { t: 1.25, mad: 1.2, areaFrac: 0.02, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 1.5, mad: 0.4, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 1.75, mad: 0.5, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 2.0, mad: 0.4, areaFrac: 0.01, bbox: [0.4, 0.4, 0.6, 0.6] },
+    { t: 2.5, mad: 31.0, areaFrac: 0.72, bbox: [0.0, 0.0, 1.0, 1.0] }
+  ];
+  const events = vs.detectEventsFromFrameStats(frames, 4.0, 1080, 1920);
+  assert.ok(events.length >= 2, 'detects major spikes');
+  assert.strictEqual(events[0].t, 1.0);
+  assert.deepStrictEqual(events[0].zone, [173, 307, 799, 1229]);
+  assert.strictEqual(events[1].motionType, 'camera-push');
+
+  const manifest = vs.normalizeStageManifest({
+    label: 'R6 Sample',
+    fps: 30,
+    cues: [
+      { idx: 1, at: 0.45, role: 'whoosh', anchor: 'Headline slide' },
+      { idx: 2, at: 1.80, role: 'hit', anchor: 'Stat card lock' }
+    ]
+  }, { fileName: 'r6_master.mp4', width: 1080, height: 1920, durationSec: 5.0 });
+  assert.strictEqual(manifest.label, 'R6 Sample');
+  assert.strictEqual(manifest.events.length, 2);
+  assert.strictEqual(manifest.events[0].label, 'Headline slide');
+  assert.strictEqual(manifest.events[1].motionType, 'stack-in');
+});
