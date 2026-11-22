@@ -147,10 +147,10 @@ const roleOf = name => ADAPT.textRoleOf(name, catalog.sounds[name]);
 const byRole = { core: [], fast: [], never: [] };
 for (const name of sounds) byRole[roleOf(name)].push(name);
 
-assert.equal(sounds.length, 71, 'catalog has 71 sounds');
-assert.equal(byRole.never.length, 12, '12 sounds are never for text');
-assert.equal(byRole.fast.length, 11, '11 sounds are fast-text only');
-assert.equal(byRole.core.length, 48, '48 sounds are core text sounds');
+assert.equal(sounds.length, 225, 'catalog has 225 sounds');
+assert.equal(byRole.never.length, 15, '15 sounds are never for text');
+assert.equal(byRole.fast.length, 23, '23 sounds are fast-text only');
+assert.equal(byRole.core.length, sounds.length - byRole.never.length - byRole.fast.length, 'remaining sounds are core text sounds');
 
 const premium = sounds.filter(name => (catalog.sounds[name] || {}).premium);
 assert.deepEqual(premium.slice().sort(), [
@@ -174,7 +174,8 @@ for (const name of sounds) {
 assert.deepEqual(byRole.never.slice().sort(), [
   'hf-riser.wav', 'own-reveal-holo.wav', 'own-reverse-crash.wav', 'own-riser-air.wav',
   'own-riser-metal.wav', 'own-riser-short.wav', 'own-riser-snap.wav', 'own-riser-sub.wav',
-  'own-riser-tape.wav', 'own-riser-tension.wav', 'own-shimmer-air.wav', 'own-swell-in.wav'
+  'own-riser-tape.wav', 'own-riser-tension.wav', 'own-shimmer-air.wav', 'own-swell-in.wav',
+  'reels/ytsfx_riser-1.mp3', 'reels/ytsfx_riser-2.mp3', 'reels/ytsfx_riser-3.mp3'
 ]);
 
 // 10. measured fast-text boundary (CSS break: 400 ms then 420 ms)

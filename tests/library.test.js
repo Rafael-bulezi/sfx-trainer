@@ -11,7 +11,10 @@ const ALLOWED = [
   'Original synthesis - owned, no third-party samples',
   'Pixabay Content License',
   'CC0 1.0 Universal',
-  'CC BY 4.0'
+  'CC BY 4.0',
+  'Commercial Royalty-Free (No Attribution)',
+  'Commercial Royalty-Free (Film Crux)',
+  'CC0 1.0 Public Domain (Kenney)'
 ];
 
 let failures = 0;
