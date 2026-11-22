@@ -9194,18 +9194,24 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
     const counts = {};
     let live = 0;
     let starred = 0;
+    let ownCount = 0;
+    let reelsCount = 0;
     SOUNDS.forEach(name => {
       if (binned.has(name)) return;
       live++;
       if (isStarred(name)) starred++;
+      if (name.startsWith('own-')) ownCount++;
+      if (name.startsWith('reels/')) reelsCount++;
       const kind = (CATALOG.sounds || {})[name] && CATALOG.sounds[name].kind;
       if (kind) counts[kind] = (counts[kind] || 0) + 1;
     });
     const kinds = Object.keys(counts).sort();
-    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
+    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && ovKindFilter !== 'own' && ovKindFilter !== 'reels' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
     const opts = ['<option value="element">For this element</option>',
       '<option value="all">All sounds · ' + live + '</option>',
-      '<option value="starred">Starred · ' + starred + '</option>'];
+      '<option value="starred">Starred · ' + starred + '</option>',
+      '<option value="own">Own sounds · ' + ownCount + '</option>',
+      '<option value="reels">Reels SFX · ' + reelsCount + '</option>'];
     kinds.forEach(k => {
       opts.push('<option value="' + esc(k) + '">' + esc(KIND_LABEL[k] || k) + ' · ' + counts[k] + '</option>');
     });
@@ -9262,6 +9268,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
           if (binned.has(name)) return false;
           if (wanted === 'all') return true;
           if (wanted === 'starred') return isStarred(name);
+          if (wanted === 'own') return name.startsWith('own-');
+          if (wanted === 'reels') return name.startsWith('reels/');
           return s.kind === wanted;
         })
         .map(([name, s]) => ({
