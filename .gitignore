@@ -1,0 +1,11 @@
+server/.dev.vars
+server/.wrangler/
+.wrangler/
+node_modules/
+
+.vercel
+.env*
+
+# working material, not source
+scratch/
+model/onnx/
