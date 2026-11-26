@@ -1,0 +1,10 @@
+name = "sfx-trainer-sync"
+main = "worker.js"
+compatibility_date = "2026-10-26"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sfx-trainer"
+database_id = "17086a4f-79ae-4da2-a268-2cf72bf115a9"
+migrations_dir = "migrations"

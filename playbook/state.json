@@ -1,0 +1,310 @@
+{
+  "ok": true,
+  "generatedAt": "2026-10-28T13:10:06.528Z",
+  "report": "tools/sfx-trainer/playbook/source/report-2026-10-28.json",
+  "reportId": "rep-mvpp0hs7q16fa2",
+  "reportDate": "2026-10-28",
+  "taps": 309,
+  "pairs": 300,
+  "livePairs": 117,
+  "weededPairs": 0,
+  "usablePairs": 33,
+  "coverage": [
+    {
+      "id": "word-pop",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "typewriter",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "slam",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "karaoke",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "mask-up",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "bounce",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "blur-in",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "split-open",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "flip-down",
+      "pairs": 7,
+      "taps": 7,
+      "verdict": "narrow"
+    },
+    {
+      "id": "tracking-in",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "letter-flip",
+      "pairs": 10,
+      "taps": 10,
+      "verdict": "narrow"
+    },
+    {
+      "id": "marker-swipe",
+      "pairs": 9,
+      "taps": 9,
+      "verdict": "narrow"
+    },
+    {
+      "id": "underline-draw",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "stack-drop",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "glitch",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "wipe-down",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "strong"
+    },
+    {
+      "id": "word-rise",
+      "pairs": 7,
+      "taps": 8,
+      "verdict": "strong"
+    },
+    {
+      "id": "slide-sides",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "letter-drop",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "zoom-punch",
+      "pairs": 1,
+      "taps": 1,
+      "verdict": "narrow"
+    },
+    {
+      "id": "tilt-in",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "shutter-wipe",
+      "pairs": 7,
+      "taps": 8,
+      "verdict": "narrow"
+    },
+    {
+      "id": "swing-in",
+      "pairs": 7,
+      "taps": 8,
+      "verdict": "narrow"
+    },
+    {
+      "id": "chroma-sweep",
+      "pairs": 1,
+      "taps": 1,
+      "verdict": "narrow"
+    },
+    {
+      "id": "text-scramble",
+      "pairs": 3,
+      "taps": 4,
+      "verdict": "narrow"
+    },
+    {
+      "id": "neon-flicker",
+      "pairs": 1,
+      "taps": 1,
+      "verdict": "narrow"
+    },
+    {
+      "id": "gradient-sweep",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "elastic-pop",
+      "pairs": 0,
+      "taps": 0,
+      "verdict": "untested"
+    },
+    {
+      "id": "shadow-drop",
+      "pairs": 0,
+      "taps": 0,
+      "verdict": "untested"
+    },
+    {
+      "id": "wave-rise",
+      "pairs": 0,
+      "taps": 0,
+      "verdict": "untested"
+    },
+    {
+      "id": "marquee-scroll",
+      "pairs": 0,
+      "taps": 0,
+      "verdict": "untested"
+    },
+    {
+      "id": "glitch-rgb",
+      "pairs": 3,
+      "taps": 3,
+      "verdict": "narrow"
+    },
+    {
+      "id": "counter-roll",
+      "pairs": 0,
+      "taps": 0,
+      "verdict": "untested"
+    },
+    {
+      "id": "sticker-pop",
+      "pairs": 4,
+      "taps": 4,
+      "verdict": "narrow"
+    }
+  ],
+  "animations": {
+    "rated": 29,
+    "total": 34
+  },
+  "sounds": {
+    "rated": 37,
+    "total": 71,
+    "retiredEvidence": 24
+  },
+  "licences": {
+    "pixabay": 5,
+    "cc by": 2,
+    "cc0": 1,
+    "original synthesis": 63
+  },
+  "curation": {
+    "source": "source/report-2026-10-28-rep-mvs38ybds2setb.json",
+    "updatedAt": "2026-10-28T13:06:45.491Z",
+    "counts": {
+      "candidates": 30,
+      "keep": 4,
+      "weed": 26,
+      "open": 0
+    },
+    "kept": [
+      "own-gear-tick.wav",
+      "own-reveal-scan.wav",
+      "own-sweep-dark.wav",
+      "own-tick-glass.wav"
+    ],
+    "weeded": [
+      "own-click-crisp.wav",
+      "own-click-wood.wav",
+      "own-hit-click.wav",
+      "own-hit-dry.wav",
+      "own-hit-low.wav",
+      "own-hit-room.wav",
+      "own-hit-tape.wav",
+      "own-key-pair.wav",
+      "own-key-thock.wav",
+      "own-paper-tap.wav",
+      "own-pop-deep.wav",
+      "own-pop-soft.wav",
+      "own-reveal-flare.wav",
+      "own-reveal-holo.wav",
+      "own-reveal-lock.wav",
+      "own-reveal-pulse.wav",
+      "own-riser-air.wav",
+      "own-riser-metal.wav",
+      "own-riser-snap.wav",
+      "own-riser-sub.wav",
+      "own-riser-tape.wav",
+      "own-sweep-mono.wav",
+      "own-sweep-tape.wav",
+      "own-swipe-bright.wav",
+      "own-swipe-soft.wav",
+      "own-switch-toggle.wav"
+    ]
+  },
+  "previous": {
+    "report": "tools/sfx-trainer/playbook/source/report-2026-10-28.md",
+    "taps": 309
+  },
+  "deltaTaps": 0,
+  "statusMoves": 0,
+  "gates": [],
+  "outputs": {
+    "reportMd": {
+      "file": "tools/sfx-trainer/playbook/source/report-2026-10-28.md",
+      "sha256": "e70ebefdc48a6e4326b75dbaa61cef99a3757620cbd97c28227378813abbd4e7"
+    },
+    "mapJson": {
+      "file": "tools/sfx-trainer/playbook/text-sfx-map.json",
+      "sha256": "4a02fd14110d2b3e8bb229c0aadae62bd0d9221baff5bbecda11edd8712fcdb1"
+    },
+    "mapMd": {
+      "file": "tools/sfx-trainer/playbook/text-sfx-map.md",
+      "sha256": "bb4e35fe876633959221dd07fc908358c7b54d459a9817efa4d1204853e074e5"
+    },
+    "overlayVerdict": {
+      "file": "tools/sfx-trainer/playbook/overlay-sfx-verdict.md",
+      "sha256": "297c65a66050a56df04be91c28af1c1f505fac1185b277d733cd7f02612a64f7"
+    },
+    "overlayCues": {
+      "file": "tools/sfx-trainer/playbook/overlay-cues.json",
+      "sha256": "88510daa30651346e4247d98fe5b4e20763c88f13f19921c7bfbbd0de69416fb"
+    },
+    "typographyVerdict": {
+      "file": "tools/sfx-trainer/playbook/typography-verdict.md",
+      "sha256": "c45106ffb303026b073f0a1620228f540bad00131a5cea36c727c2ca0708ab48"
+    }
+  }
+}

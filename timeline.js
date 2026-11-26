@@ -1,0 +1,2643 @@
+/**
+ * SOUNDFIT SFX Timeline Module (Cinematic Target)
+ * Marker: SFXTIME-3c8c
+ * Dual-theme cinematic audio timeline with 3 stacked tracks, lane headers, level meters,
+ * edge trimming grips, clip popover actions, full-height playhead, and responsive density.
+ */
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SFX_TIMELINE = root.sfxTimeline = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const STORAGE_KEY = 'sfx-trainer-timeline';
+
+  // 3-Track starter arrangement matching docs/refs/timeline-cinematic-reference.png
+  const STARTER_CLIPS = [
+    // Track 0: Green
+    { id: 'swoosh-quick.wav', startTime: 0.2, track: 0 },
+    { id: 'bubble-pop.wav', startTime: 2.3, track: 0 },
+    { id: 'hf-pop.wav', startTime: 4.8, track: 0 },
+    // Track 1: Teal
+    { id: 'hf-whoosh.wav', startTime: 1.6, track: 1 },
+    { id: 'own-click-crisp.wav', startTime: 3.4, track: 1 },
+    // Track 2: Violet
+    { id: 'own-swoosh-fast.wav', startTime: 3.0, track: 2 }
+  ];
+
+  const TRACK_CONFIG = [
+    { id: 0, label: '1', name: 'SFX A', colorDark: '#6EEB1A', colorLight: '#368700', bgDark: 'rgba(34,76,46,0.9)', bgLight: 'rgba(88,204,2,0.18)', borderDark: '#58CC02', borderLight: '#3E9B00', volume: 0.85, muted: false, visible: true },
+    { id: 1, label: '2', name: 'SFX B', colorDark: '#38BDF8', colorLight: '#0A72A3', bgDark: 'rgba(24,58,86,0.9)', bgLight: 'rgba(28,176,246,0.18)', borderDark: '#1CB0F6', borderLight: '#0E86BE', volume: 0.80, muted: false, visible: true },
+    { id: 2, label: '3', name: 'SFX C', colorDark: '#D896FF', colorLight: '#772CE8', bgDark: 'rgba(62,36,92,0.9)', bgLight: 'rgba(206,130,255,0.18)', borderDark: '#CE82FF', borderLight: '#8A3FFC', volume: 0.75, muted: false, visible: true }
+  ];
+
+  // Pure WAV parser for Node / offline tests
+  function parseWavPCM(buffer) {
+    if (!buffer || buffer.length < 44) return null;
+    let pos = 12;
+    let dataPos = -1;
+    let dataLen = 0;
+    let channels = 1;
+    let sampleRate = 44100;
+    let bitsPerSample = 16;
+
+    while (pos < buffer.length - 8) {
+      const chunkId = buffer.toString ? buffer.toString('ascii', pos, pos + 4) :
+        String.fromCharCode(buffer[pos], buffer[pos + 1], buffer[pos + 2], buffer[pos + 3]);
+      const chunkSize = buffer.readUInt32LE ? buffer.readUInt32LE(pos + 4) :
+        (buffer[pos + 4] | (buffer[pos + 5] << 8) | (buffer[pos + 6] << 16) | (buffer[pos + 7] << 24));
+
+      if (chunkId === 'fmt ') {
+        channels = buffer.readUInt16LE ? buffer.readUInt16LE(pos + 10) :
+          (buffer[pos + 10] | (buffer[pos + 11] << 8));
+        sampleRate = buffer.readUInt32LE ? buffer.readUInt32LE(pos + 12) :
+          (buffer[pos + 12] | (buffer[pos + 13] << 8) | (buffer[pos + 14] << 16) | (buffer[pos + 15] << 24));
+        bitsPerSample = buffer.readUInt16LE ? buffer.readUInt16LE(pos + 22) :
+          (buffer[pos + 22] | (buffer[pos + 23] << 8));
+      } else if (chunkId === 'data') {
+        dataPos = pos + 8;
+        dataLen = chunkSize;
+        break;
+      }
+      pos += 8 + chunkSize;
+    }
+
+    if (dataPos < 0) return null;
+    const bytesPerSample = bitsPerSample / 8;
+    const numSamples = Math.floor(dataLen / (channels * bytesPerSample));
+    const channelData = new Float32Array(numSamples);
+
+    for (let i = 0; i < numSamples; i++) {
+      const offset = dataPos + i * channels * bytesPerSample;
+      if (offset + bytesPerSample > buffer.length) break;
+      let sample = 0;
+      if (bitsPerSample === 16) {
+        sample = buffer.readInt16LE ? (buffer.readInt16LE(offset) / 32768.0) :
+          (((buffer[offset] | (buffer[offset + 1] << 8)) << 16) >> 16) / 32768.0;
+      } else if (bitsPerSample === 24) {
+        const b0 = buffer[offset];
+        const b1 = buffer[offset + 1];
+        const b2 = buffer[offset + 2];
+        let val = (b0 | (b1 << 8) | (b2 << 16));
+        if (val & 0x800000) val |= 0xFF000000;
+        sample = val / 8388608.0;
+      } else if (bitsPerSample === 32 && buffer.readFloatLE) {
+        sample = buffer.readFloatLE(offset);
+      }
+      channelData[i] = sample;
+    }
+
+    return { channelData, sampleRate, duration: numSamples / sampleRate };
+  }
+
+  // Peak extraction
+  function extractPeaks(channelData, numBins, trimStartRatio, trimEndRatio) {
+    const bins = Math.max(20, numBins || 100);
+    const peaks = new Float32Array(bins);
+    if (!channelData || !channelData.length) return peaks;
+
+    const startIdx = Math.floor((trimStartRatio || 0) * channelData.length);
+    const endIdx = Math.floor((1 - (trimEndRatio || 0)) * channelData.length);
+    const activeLen = Math.max(1, endIdx - startIdx);
+    const step = Math.max(1, Math.floor(activeLen / bins));
+
+    for (let i = 0; i < bins; i++) {
+      const start = startIdx + i * step;
+      const end = Math.min(start + step, endIdx);
+      let max = 0;
+      for (let j = start; j < end; j++) {
+        const val = Math.abs(channelData[j]);
+        if (val > max) max = val;
+      }
+      peaks[i] = max;
+    }
+    return peaks;
+  }
+
+  const MIN_PPS = 15;
+  const MAX_PPS = 2400;
+  const DEFAULT_FPS = 30;
+  const FRAME_ZOOM_THRESHOLD = 240;
+  const MIN_GAIN_DB = -24;
+  const MAX_GAIN_DB = 6;
+  const MIN_LANE_H = 36;
+  const MAX_LANE_H = 110;
+  const DEFAULT_LANE_H = 52;
+
+  function clampGainDb(db) {
+    const num = Number(db);
+    if (!Number.isFinite(num)) return 0;
+    const clamped = Math.max(MIN_GAIN_DB, Math.min(MAX_GAIN_DB, num));
+    return Math.round(clamped * 2) / 2;
+  }
+
+  function dbToLinear(db) {
+    return Math.pow(10, (Number(db) || 0) / 20);
+  }
+
+  function formatGainDb(db) {
+    const val = clampGainDb(db);
+    return (val > 0 ? '+' : '') + val.toFixed(1) + ' dB';
+  }
+
+  function gainDbToPercent(db) {
+    const val = clampGainDb(db);
+    const ratio = (MAX_GAIN_DB - val) / (MAX_GAIN_DB - MIN_GAIN_DB);
+    return 8 + ratio * 84;
+  }
+
+  function ppsToSlider(pps) {
+    const clamped = Math.max(MIN_PPS, Math.min(MAX_PPS, Number(pps) || 100));
+    const u = Math.log(clamped / MIN_PPS) / Math.log(MAX_PPS / MIN_PPS);
+    return Math.round(u * 100);
+  }
+
+  function sliderToPps(val) {
+    const u = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+    return Math.round(MIN_PPS * Math.pow(MAX_PPS / MIN_PPS, u));
+  }
+
+  // State
+  const state = {
+    clips: [],
+    clipsBySlot: {},
+    activeSlot: null,
+    stageKey: 'overlay',
+    stageDuration: 7.0,
+    stageFps: DEFAULT_FPS,
+    stageEvents: [],
+    tracks: JSON.parse(JSON.stringify(TRACK_CONFIG)),
+    playheadTime: 0.0,
+    pixelsPerSecond: 100, // MIN_PPS (15) to MAX_PPS (2400)
+    laneHeight: DEFAULT_LANE_H,
+    isCollapsed: false,
+    isPlaying: false,
+    isInteracting: false,
+    snapEnabled: true,
+    selectedClipIndex: -1,
+    history: [],
+    redoStack: [],
+    audioCtx: null,
+    audioBuffers: new Map(),
+    customAudioBuffers: new Map(),
+    rawPcmMap: new Map(),
+    activeSources: [],
+    animFrameId: null,
+    timerId: null,
+    playbackStartPerfTime: 0,
+    playbackStartPlayhead: 0,
+    onSeekVideo: null,
+    onPlayVideo: null,
+    onPauseVideo: null,
+    onClipChange: null,
+    getVideoTime: null,
+    dom: {}
+  };
+
+  function getAudioContext() {
+    if (!state.audioCtx) {
+      const AudioCtx = (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) || (typeof AudioContext !== 'undefined' ? AudioContext : null);
+      if (AudioCtx) state.audioCtx = new AudioCtx();
+    }
+    return state.audioCtx;
+  }
+
+  function resolveSoundMeta(soundId) {
+    let cat = null;
+    if (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) {
+      cat = window.SFX_CATALOG.sounds;
+    }
+    const key = soundId.endsWith('.wav') ? soundId : (soundId + '.wav');
+    const entry = (cat && cat[key]) || {};
+    return {
+      id: key,
+      name: entry.label || entry.id || soundId.replace('.wav', ''),
+      path: entry.path || ('assets/sfx/' + key),
+      duration: entry.duration || 1.0,
+      onsetSec: Number.isFinite(Number(entry.onsetSec)) ? Number(entry.onsetSec) : 0,
+      kindLabel: entry.kindLabel || 'SFX'
+    };
+  }
+
+  function snapshotHistory() {
+    state.history.push(JSON.stringify({
+      clips: state.clips,
+      tracks: state.tracks
+    }));
+    if (state.history.length > 30) state.history.shift();
+    state.redoStack = [];
+  }
+
+  function notifyClipChange(type, clip) {
+    if (state.activeSlot) {
+      state.clipsBySlot[state.activeSlot] = state.clips;
+    }
+    if (typeof state.onClipChange === 'function') {
+      state.onClipChange({ type: type || 'edit', clip: clip || null, clips: state.clips.slice() });
+    }
+  }
+
+  function undo() {
+    if (!state.history.length) return;
+    state.redoStack.push(JSON.stringify({
+      clips: state.clips,
+      tracks: state.tracks
+    }));
+    const prev = JSON.parse(state.history.pop());
+    state.clips = prev.clips;
+    state.tracks = prev.tracks;
+    persistState();
+    renderAll();
+    notifyClipChange('undo', null);
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return;
+    state.history.push(JSON.stringify({
+      clips: state.clips,
+      tracks: state.tracks
+    }));
+    const next = JSON.parse(state.redoStack.pop());
+    state.clips = next.clips;
+    state.tracks = next.tracks;
+    persistState();
+    renderAll();
+    notifyClipChange('redo', null);
+  }
+
+  function hydrateClip(c) {
+    if (c.id && c.id.startsWith('custom-')) {
+      return {
+        id: c.id,
+        name: c.name || 'Custom Audio',
+        path: c.id,
+        originalDuration: typeof c.duration === 'number' ? c.duration : 1.0,
+        duration: typeof c.duration === 'number' ? c.duration : 1.0,
+        startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
+        track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+        trimStart: c.trimStart || 0,
+        trimEnd: c.trimEnd || 0,
+        muted: !!c.muted,
+        gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
+        isDetailExpanded: !!c.isDetailExpanded,
+        isCustom: true,
+        eventId: c.eventId || null,
+        beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
+      };
+    }
+    const meta = resolveSoundMeta(c.id);
+    return {
+      id: meta.id,
+      name: meta.name,
+      path: meta.path,
+      originalDuration: meta.duration,
+      onsetSec: meta.onsetSec,
+      duration: typeof c.duration === 'number' ? c.duration : meta.duration,
+      startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
+      track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+      trimStart: c.trimStart || 0,
+      trimEnd: c.trimEnd || 0,
+      muted: !!c.muted,
+      gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
+      isDetailExpanded: !!c.isDetailExpanded,
+      eventId: c.eventId || null,
+      beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
+    };
+  }
+
+  function serializeClip(c) {
+    return {
+      id: c.id,
+      name: c.name,
+      startTime: Math.round(c.startTime * 1000) / 1000,
+      duration: Math.round(c.duration * 1000) / 1000,
+      track: c.track || 0,
+      trimStart: Math.round((c.trimStart || 0) * 1000) / 1000,
+      trimEnd: Math.round((c.trimEnd || 0) * 1000) / 1000,
+      muted: !!c.muted,
+      gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
+      isDetailExpanded: !!c.isDetailExpanded,
+      eventId: c.eventId || null,
+      beatTime: typeof c.beatTime === 'number' ? Math.round(c.beatTime * 1000) / 1000 : null
+    };
+  }
+
+  function loadPersistedState() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data.clipsBySlot && typeof data.clipsBySlot === 'object' && !Array.isArray(data.clipsBySlot)) {
+          state.clipsBySlot = {};
+          for (const [k, list] of Object.entries(data.clipsBySlot)) {
+            if (Array.isArray(list)) state.clipsBySlot[k] = list.map(hydrateClip);
+          }
+        }
+        if (Array.isArray(data.clips) && data.clips.length) {
+          state.clips = data.clips.map(hydrateClip);
+        }
+        if (Array.isArray(data.tracks) && data.tracks.length === 3) {
+          state.tracks = data.tracks;
+        }
+        if (typeof data.pixelsPerSecond === 'number') {
+          state.pixelsPerSecond = Math.max(MIN_PPS, Math.min(MAX_PPS, data.pixelsPerSecond));
+        }
+        if (typeof data.laneHeight === 'number') {
+          state.laneHeight = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(data.laneHeight)));
+        }
+        if (typeof data.isCollapsed === 'boolean') {
+          state.isCollapsed = data.isCollapsed;
+        }
+        if (typeof data.snapEnabled === 'boolean') {
+          state.snapEnabled = data.snapEnabled;
+        }
+      }
+    } catch (e) {
+      // fallback
+    }
+
+    if (!state.clips.length && !state.activeSlot) {
+      state.clips = STARTER_CLIPS.map(c => hydrateClip(c));
+    }
+  }
+
+  function persistState() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      if (state.activeSlot) {
+        state.clipsBySlot[state.activeSlot] = state.clips;
+      }
+      const serializedSlots = {};
+      for (const [k, list] of Object.entries(state.clipsBySlot || {})) {
+        if (Array.isArray(list)) serializedSlots[k] = list.map(serializeClip);
+      }
+      const payload = {
+        clips: state.clips.map(serializeClip),
+        clipsBySlot: serializedSlots,
+        tracks: state.tracks,
+        pixelsPerSecond: state.pixelsPerSecond,
+        laneHeight: state.laneHeight,
+        isCollapsed: state.isCollapsed,
+        snapEnabled: state.snapEnabled
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  async function fetchAndDecodeBuffer(path) {
+    if (state.audioBuffers.has(path)) return state.audioBuffers.get(path);
+    const ctx = getAudioContext();
+    if (!ctx) return null;
+    const resp = await fetch(path);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status + ' loading ' + path);
+    const arrayBuffer = await resp.arrayBuffer();
+    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+    state.audioBuffers.set(path, audioBuffer);
+    state.rawPcmMap.set(path, audioBuffer.getChannelData(0));
+    return audioBuffer;
+  }
+
+  async function getClipPeaks(clip, numBins) {
+    const bins = numBins || 100;
+    let pcm = state.rawPcmMap.get(clip.path);
+    if (!pcm && clip.path && !clip.path.startsWith('custom-')) {
+      try {
+        await fetchAndDecodeBuffer(clip.path);
+        pcm = state.rawPcmMap.get(clip.path);
+      } catch (e) {
+        // ignore
+      }
+    }
+    if (!pcm) return new Float32Array(bins);
+
+    const orig = clip.originalDuration || clip.duration;
+    const trimStartRatio = Math.max(0, Math.min(0.9, (clip.trimStart || 0) / orig));
+    const trimEndRatio = Math.max(0, Math.min(0.9, (clip.trimEnd || 0) / orig));
+
+    return extractPeaks(pcm, bins, trimStartRatio, trimEndRatio);
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec || 0);
+    const m = Math.floor(s / 60);
+    const rem = (s % 60).toFixed(2);
+    return (m < 10 ? '0' : '') + m + ':' + (rem < 10 ? '0' : '') + rem;
+  }
+
+  function getActiveFps(fpsOverride) {
+    return Math.max(1, Math.round(fpsOverride || state.stageFps || DEFAULT_FPS));
+  }
+
+  function isFrameZoom(pps) {
+    const val = typeof pps === 'number' ? pps : state.pixelsPerSecond;
+    return val >= FRAME_ZOOM_THRESHOLD;
+  }
+
+  function formatFrameTime(sec, fps) {
+    const safeFps = getActiveFps(fps);
+    const totalFrames = Math.max(0, Math.round((sec || 0) * safeFps));
+    const frames = totalFrames % safeFps;
+    const totalSec = Math.floor(totalFrames / safeFps);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+  }
+
+  function quantizeTime(sec, fps) {
+    const s = Math.max(0, sec || 0);
+    if (isFrameZoom()) {
+      const safeFps = getActiveFps(fps);
+      return Math.round(s * safeFps) / safeFps;
+    }
+    return Math.round(s * 20) / 20;
+  }
+
+  function getTotalDuration() {
+    if (String(state.stageKey || '').startsWith('caption:') && state.stageDuration > 0) {
+      return Number(state.stageDuration);
+    }
+    let maxEnd = state.stageDuration || 7.0;
+    for (const c of state.clips) {
+      const end = c.startTime + c.duration;
+      if (end > maxEnd) maxEnd = end;
+    }
+    return Math.ceil(maxEnd * 2) / 2;
+  }
+
+  function isCurrentDarkTheme() {
+    if (typeof document === 'undefined') return true;
+    return document.documentElement.dataset.theme === 'dark';
+  }
+
+  function getRenderWidth() {
+    let vpWidth = 1200;
+    if (state.dom.scrollViewport && state.dom.scrollViewport.clientWidth > 0) {
+      vpWidth = state.dom.scrollViewport.clientWidth;
+    } else if (typeof window !== 'undefined' && window.innerWidth > 0) {
+      vpWidth = window.innerWidth;
+    }
+    const contentPixels = Math.ceil(getTotalDuration() * state.pixelsPerSecond);
+    return Math.max(vpWidth, contentPixels, 1200);
+  }
+
+  // Adaptive ruler intervals matching CapCut from zoomed-out 10s/20s/30s down to 1f (1/fps)
+  function getAdaptiveRulerSteps(pps, fps) {
+    const safePps = Math.max(5, Number(pps) || 100);
+    const safeFps = getActiveFps(fps);
+    const table = [
+      { majorStep: 1 / safeFps, subdivisions: 1, minPps: 45 * safeFps, isFrameMode: true },
+      { majorStep: 2 / safeFps, subdivisions: 2, minPps: 25 * safeFps, isFrameMode: true },
+      { majorStep: 5 / safeFps, subdivisions: 5, minPps: 12 * safeFps, isFrameMode: true },
+      { majorStep: 10 / safeFps, subdivisions: 5, minPps: 8 * safeFps, isFrameMode: true },
+      { majorStep: 15 / safeFps, subdivisions: 5, minPps: 5.5 * safeFps, isFrameMode: true },
+      { majorStep: 1, subdivisions: 5, minPps: 90, isFrameMode: false },
+      { majorStep: 2, subdivisions: 5, minPps: 50, isFrameMode: false },
+      { majorStep: 5, subdivisions: 5, minPps: 23, isFrameMode: false },
+      { majorStep: 10, subdivisions: 10, minPps: 11.5, isFrameMode: false },
+      { majorStep: 20, subdivisions: 10, minPps: 5.75, isFrameMode: false },
+      { majorStep: 30, subdivisions: 10, minPps: 3.8, isFrameMode: false },
+      { majorStep: 60, subdivisions: 5, minPps: 0, isFrameMode: false }
+    ];
+    let chosen = table[table.length - 1];
+    for (const row of table) {
+      if (safePps >= row.minPps) {
+        chosen = row;
+        break;
+      }
+    }
+    return {
+      majorStep: chosen.majorStep,
+      subdivisions: chosen.subdivisions,
+      minorStep: chosen.majorStep / chosen.subdivisions,
+      isFrameMode: chosen.isFrameMode,
+      fps: safeFps
+    };
+  }
+
+  function formatRulerLabel(sec, majorStep, fps) {
+    const safeFps = getActiveFps(fps);
+    const s = Math.max(0, sec || 0);
+    const totalFrames = Math.round(s * safeFps);
+    const totalSec = Math.floor(totalFrames / safeFps);
+    const frames = totalFrames % safeFps;
+    if (typeof majorStep === 'number' && majorStep < 1 && frames > 0) {
+      return String(frames).padStart(2, '0') + 'f';
+    }
+    if (totalSec >= 60) {
+      const m = Math.floor(totalSec / 60);
+      const rem = totalSec % 60;
+      return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+    }
+    return String(totalSec).padStart(2, '0') + ':' + String(frames).padStart(2, '0');
+  }
+
+  // Draw waveform with bold discrete vertical bars & peak onset transient indicator
+  function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark, gainDb) {
+    if (!canvas) return;
+    const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+    const w = canvas.clientWidth || canvas.width || 100;
+    const h = canvas.clientHeight || canvas.height || 26;
+
+    const maxCanvasPx = 8192;
+    const rawTargetW = Math.max(10, Math.floor(w * dpr));
+    const scaleX = rawTargetW > maxCanvasPx ? (maxCanvasPx / w) : dpr;
+    canvas.width = Math.max(10, Math.floor(w * scaleX));
+    canvas.height = Math.max(10, Math.floor(h * dpr));
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(scaleX, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    if (!peaks || !peaks.length) return;
+
+    const centerY = h / 2;
+    const maxBarHeight = Math.max(2, (h / 2) - 2);
+    const barWidth = 2.2;
+    const barGap = 1.2;
+    const step = barWidth + barGap;
+    const numBars = Math.max(1, Math.floor((w - 2) / step));
+    const gainScale = dbToLinear(clampGainDb(typeof gainDb === 'number' ? gainDb : 0));
+
+    let maxPeak = 0;
+    for (let i = 0; i < peaks.length; i++) {
+      if (peaks[i] > maxPeak) maxPeak = peaks[i];
+    }
+
+    const trackCfg = TRACK_CONFIG[trackIndex % TRACK_CONFIG.length];
+    ctx.fillStyle = isDark ? trackCfg.colorDark : trackCfg.colorLight;
+
+    let transientBar = -1;
+    for (let b = 0; b < numBars; b++) {
+      const x = 1 + b * step;
+      const peakIdx = Math.min(peaks.length - 1, Math.floor((b / numBars) * peaks.length));
+      const pVal = peaks[peakIdx];
+      if (transientBar < 0 && maxPeak > 0.05 && pVal >= 0.75 * maxPeak) {
+        transientBar = b;
+      }
+      const amp = Math.max(0.06, Math.min(1, pVal * gainScale));
+      const barH = Math.max(2, amp * maxBarHeight);
+
+      const topY = centerY - barH;
+      const totalH = barH * 2;
+      const r = Math.min(barWidth / 2, barH);
+
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, topY, barWidth, totalH, r);
+      } else {
+        ctx.rect(x, topY, barWidth, totalH);
+      }
+      ctx.fill();
+    }
+
+    // Draw crisp transient marker line for visual beat calibration
+    if (transientBar >= 0 && numBars > 2) {
+      const tx = 1 + transientBar * step + barWidth / 2;
+      ctx.save();
+      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.7)' : 'rgba(17, 24, 20, 0.55)';
+      ctx.fillRect(tx - 0.5, 1, 1, h - 2);
+      ctx.restore();
+    }
+  }
+
+  function renderRuler(rulerEl, totalDuration, pps) {
+    if (!rulerEl) return;
+    rulerEl.innerHTML = '';
+    const renderWidth = getRenderWidth();
+    rulerEl.style.width = renderWidth + 'px';
+
+    const renderDuration = renderWidth / pps;
+    const fps = getActiveFps();
+    const { majorStep, subdivisions, minorStep, isFrameMode } = getAdaptiveRulerSteps(pps, fps);
+    const maxTicks = Math.min(4000, Math.ceil((renderDuration + 1e-6) / minorStep));
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i <= maxTicks; i++) {
+      const t = i * minorStep;
+      if (t > renderDuration + 1e-4) break;
+      const isMajor = (i % subdivisions) === 0;
+      const totalFrames = Math.round(t * fps);
+      const isSecondBoundary = isFrameMode && (totalFrames % fps === 0);
+      const x = t * pps;
+
+      const tick = document.createElement('div');
+      tick.className = 'tl-ruler-tick ' + (isMajor ? 'major' : 'minor') + (isSecondBoundary ? ' is-sec-mark' : '');
+      tick.style.left = x + 'px';
+      frag.appendChild(tick);
+
+      if (isMajor) {
+        const lbl = document.createElement('span');
+        lbl.className = 'tl-ruler-label' + (isFrameMode && !isSecondBoundary ? ' is-frame-label' : '');
+        lbl.style.left = x + 'px';
+        lbl.textContent = formatRulerLabel(t, majorStep, fps);
+        frag.appendChild(lbl);
+      }
+    }
+
+    // Event beat markers synchronized to video events (1..N)
+    if (Array.isArray(state.stageEvents) && state.stageEvents.length) {
+      state.stageEvents.forEach((ev, idx) => {
+        if (typeof ev.t !== 'number') return;
+        const marker = document.createElement('button');
+        marker.type = 'button';
+        marker.className = 'tl-event-marker';
+        marker.style.left = (ev.t * pps) + 'px';
+        marker.textContent = String(idx + 1);
+        marker.title = (idx + 1) + ' · ' + (ev.label || ev.id) + ' (' + ev.t.toFixed(2) + 's · f' + Math.round(ev.t * fps) + ')';
+        marker.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          seek(ev.t);
+        });
+        frag.appendChild(marker);
+      });
+    }
+
+    rulerEl.appendChild(frag);
+  }
+
+  const SVG_GRIP = '<svg viewBox="0 0 8 14" width="7" height="12" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2.5" r="1.15"/><circle cx="6" cy="2.5" r="1.15"/><circle cx="2" cy="7" r="1.15"/><circle cx="6" cy="7" r="1.15"/><circle cx="2" cy="11.5" r="1.15"/><circle cx="6" cy="11.5" r="1.15"/></svg>';
+  const SVG_EYE_ON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SVG_EYE_OFF = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const SVG_SPK_ON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+  const SVG_SPK_OFF = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+
+  function updateLevelMeters(playheadSec) {
+    if (!state.dom.laneHeaders) return;
+    const isPlaying = state.isPlaying;
+    state.tracks.forEach((track, idx) => {
+      const header = state.dom.laneHeaders.querySelector('.tl-lane-header[data-track-index="' + idx + '"]');
+      if (!header) return;
+      const fillL = header.querySelector('.tl-meter-l .tl-meter-fill');
+      const fillR = header.querySelector('.tl-meter-r .tl-meter-fill');
+      if (!fillL || !fillR) return;
+
+      if (!isPlaying || track.muted || !track.visible) {
+        fillL.style.height = '0%';
+        fillR.style.height = '0%';
+        return;
+      }
+
+      let peakVal = 0;
+      for (const clip of state.clips) {
+        if ((clip.track || 0) !== idx || clip.muted) continue;
+        if (playheadSec < clip.startTime || playheadSec > clip.startTime + clip.duration) continue;
+        const linGain = dbToLinear(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+        if (clip.peaks && clip.peaks.length) {
+          const frac = Math.max(0, Math.min(0.999, (playheadSec - clip.startTime) / Math.max(0.001, clip.duration)));
+          const bin = Math.floor(frac * clip.peaks.length);
+          peakVal = Math.max(peakVal, (clip.peaks[bin] || 0) * track.volume * linGain);
+        }
+      }
+      const pctL = Math.min(100, Math.round(peakVal * 100));
+      const pctR = Math.min(100, Math.round(peakVal * 94));
+      fillL.style.height = pctL + '%';
+      fillR.style.height = pctR + '%';
+    });
+  }
+
+  // Render Lane Headers
+  function renderLaneHeaders(laneHeadersEl) {
+    if (!laneHeadersEl) return;
+    laneHeadersEl.innerHTML = '';
+    const isDark = isCurrentDarkTheme();
+
+    state.tracks.forEach((track, idx) => {
+      const header = document.createElement('div');
+      header.className = 'tl-lane-header' + (!track.visible ? ' is-hidden-lane' : '') + (track.muted ? ' is-muted-lane' : '');
+      header.dataset.trackIndex = String(idx);
+      const trackCfg = TRACK_CONFIG[idx % TRACK_CONFIG.length];
+      const accent = isDark ? trackCfg.colorDark : trackCfg.colorLight;
+      const volPct = Math.round(track.volume * 100);
+      header.style.setProperty('--lane-accent', accent);
+      header.style.setProperty('--vol-pct', volPct + '%');
+
+      header.innerHTML = `
+        <span class="tl-lane-handle" title="Track ${track.label}">${SVG_GRIP}</span>
+        <span class="tl-lane-num" title="Track ${track.label}">${track.label}</span>
+        <button type="button" class="tl-lane-btn tl-eye-btn ${track.visible ? 'on' : 'off'}" title="${track.visible ? 'Hide lane' : 'Show lane'}">
+          ${track.visible ? SVG_EYE_ON : SVG_EYE_OFF}
+        </button>
+        <button type="button" class="tl-lane-btn tl-spk-btn ${track.muted ? 'muted' : 'on'}" title="${track.muted ? 'Unmute lane' : 'Mute lane'}">
+          ${track.muted ? SVG_SPK_OFF : SVG_SPK_ON}
+        </button>
+        <input type="range" class="tl-lane-vol" min="0" max="1" step="0.05" value="${track.volume}" title="Volume ${volPct}%">
+        <div class="tl-level-meter" title="Track level">
+          <span class="tl-meter-bar tl-meter-l"><span class="tl-meter-fill"></span></span>
+          <span class="tl-meter-bar tl-meter-r"><span class="tl-meter-fill"></span></span>
+        </div>
+      `;
+
+      // Event handlers
+      const eyeBtn = header.querySelector('.tl-eye-btn');
+      eyeBtn.addEventListener('click', () => {
+        track.visible = !track.visible;
+        eyeBtn.className = 'tl-lane-btn tl-eye-btn ' + (track.visible ? 'on' : 'off');
+        eyeBtn.innerHTML = track.visible ? SVG_EYE_ON : SVG_EYE_OFF;
+        eyeBtn.title = track.visible ? 'Hide lane' : 'Show lane';
+        header.classList.toggle('is-hidden-lane', !track.visible);
+        persistState();
+        renderLanes();
+      });
+
+      const spkBtn = header.querySelector('.tl-spk-btn');
+      spkBtn.addEventListener('click', () => {
+        track.muted = !track.muted;
+        spkBtn.className = 'tl-lane-btn tl-spk-btn ' + (track.muted ? 'muted' : 'on');
+        spkBtn.innerHTML = track.muted ? SVG_SPK_OFF : SVG_SPK_ON;
+        spkBtn.title = track.muted ? 'Unmute lane' : 'Mute lane';
+        header.classList.toggle('is-muted-lane', track.muted);
+        persistState();
+      });
+
+      const volInput = header.querySelector('.tl-lane-vol');
+      volInput.addEventListener('input', (e) => {
+        track.volume = parseFloat(e.target.value);
+        const pct = Math.round(track.volume * 100);
+        volInput.title = 'Volume ' + pct + '%';
+        header.style.setProperty('--vol-pct', pct + '%');
+        persistState();
+      });
+
+      laneHeadersEl.appendChild(header);
+    });
+  }
+
+  // Render Lanes and multi-track clips
+  function renderLanes() {
+    if (!state.dom.lanesContainer) return;
+    state.dom.lanesContainer.innerHTML = '';
+    const renderWidth = getRenderWidth();
+    const isDark = isCurrentDarkTheme();
+    const fps = getActiveFps();
+    const showFrameGrid = state.pixelsPerSecond >= 360;
+    state.dom.lanesContainer.classList.toggle('is-frame-grid', showFrameGrid);
+    if (showFrameGrid) {
+      state.dom.lanesContainer.style.setProperty('--tl-frame-w', (state.pixelsPerSecond / fps).toFixed(3) + 'px');
+      state.dom.lanesContainer.style.setProperty('--tl-sec-w', state.pixelsPerSecond.toFixed(3) + 'px');
+    }
+
+    state.tracks.forEach((track, trackIdx) => {
+      if (!track.visible) return;
+
+      const lane = document.createElement('div');
+      lane.className = 'tl-lane track-' + trackIdx;
+      lane.dataset.track = String(trackIdx);
+      lane.style.width = renderWidth + 'px';
+
+      // Drop support for dragging clips between tracks
+      lane.addEventListener('dragover', (e) => e.preventDefault());
+
+      state.dom.lanesContainer.appendChild(lane);
+
+      // Render clips on this track
+      const trackClips = state.clips
+        .map((clip, originalIndex) => ({ clip, originalIndex }))
+        .filter(item => (item.clip.track || 0) === trackIdx);
+
+      trackClips.forEach(({ clip, originalIndex }) => {
+        const clipEl = createClipElement(clip, originalIndex, trackIdx, isDark);
+        lane.appendChild(clipEl);
+      });
+    });
+  }
+
+  function formatClipMetaText(clip) {
+    const g = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    if (Math.abs(g) < 0.05) return clip.duration.toFixed(2) + 's';
+    return clip.duration.toFixed(2) + 's · ' + (g > 0 ? '+' : '') + g.toFixed(1).replace(/\.0$/, '') + 'dB';
+  }
+
+  function applyClipGainDOM(index, isDark) {
+    const clip = state.clips[index];
+    if (!clip) return;
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+    const themeDark = typeof isDark === 'boolean' ? isDark : isCurrentDarkTheme();
+
+    if (state.dom.lanesContainer) {
+      const clipEl = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + index + '"]');
+      if (clipEl) {
+        clipEl.classList.toggle('has-gain', Math.abs(gainDb) >= 0.05);
+        clipEl.title = clip.name + ' (' + formatGainDb(gainDb) + ')';
+        const durEl = clipEl.querySelector('.tl-clip-dur');
+        if (durEl) durEl.textContent = formatClipMetaText(clip);
+        const lineEl = clipEl.querySelector('.tl-clip-gain-line');
+        if (lineEl) lineEl.style.top = gainDbToPercent(gainDb).toFixed(1) + '%';
+        const badgeEl = clipEl.querySelector('.tl-clip-gain-badge');
+        if (badgeEl) badgeEl.textContent = formatGainDb(gainDb);
+        const canvas = clipEl.querySelector('.tl-clip-canvas');
+        if (canvas && clip.peaks) {
+          drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, themeDark, gainDb);
+        }
+      }
+    }
+
+    if (state.selectedClipIndex === index && state.dom.popover && state.dom.popover.style.display !== 'none') {
+      const slider = state.dom.popover.querySelector('#tlPopGainSlider');
+      const valBtn = state.dom.popover.querySelector('#tlPopGainReset');
+      if (slider) slider.value = String(gainDb);
+      if (valBtn) {
+        valBtn.textContent = formatGainDb(gainDb);
+        valBtn.classList.toggle('is-modified', Math.abs(gainDb) >= 0.05);
+      }
+    }
+  }
+
+  function setClipGain(index, gainDb, opts) {
+    const clip = state.clips[index];
+    if (!clip) return null;
+    if (!(opts && opts.skipHistory)) snapshotHistory();
+    clip.gainDb = clampGainDb(gainDb);
+    applyClipGainDOM(index);
+    if (!(opts && opts.skipPersist)) persistState();
+    if (!(opts && opts.skipNotify)) notifyClipChange('gain', clip);
+    return clip.gainDb;
+  }
+
+  function createClipElement(clip, index, trackIdx, isDark) {
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+
+    const clipEl = document.createElement('div');
+    clipEl.className = 'tl-clip track-' + trackIdx +
+      (state.selectedClipIndex === index ? ' is-selected' : '') +
+      (clip.isDetailExpanded ? ' is-detail-expanded' : '') +
+      (Math.abs(gainDb) >= 0.05 ? ' has-gain' : '') +
+      (clip.muted ? ' is-muted' : '');
+    clipEl.dataset.index = String(index);
+    clipEl.title = clip.name + ' (' + formatGainDb(gainDb) + ')';
+
+    const pps = state.pixelsPerSecond;
+    const leftPx = clip.startTime * pps;
+    const widthPx = clip.duration * pps;
+
+    clipEl.style.left = leftPx + 'px';
+    clipEl.style.width = widthPx + 'px';
+    if (widthPx < 65) {
+      clipEl.classList.add('is-narrow');
+    }
+    if (widthPx < 24) {
+      clipEl.classList.add('is-gain-hidden');
+    }
+
+    const trackCfg = TRACK_CONFIG[trackIdx % TRACK_CONFIG.length];
+    clipEl.style.setProperty('--clip-accent', isDark ? trackCfg.colorDark : trackCfg.colorLight);
+    clipEl.style.setProperty('--clip-bg', isDark ? trackCfg.bgDark : trackCfg.bgLight);
+    clipEl.style.setProperty('--clip-border', isDark ? trackCfg.borderDark : trackCfg.borderLight);
+
+    clipEl.innerHTML = `
+      <div class="tl-clip-handle tl-handle-left" title="Trim start">
+        <span class="tl-handle-grip"></span>
+      </div>
+      <div class="tl-clip-content">
+        <div class="tl-clip-head">
+          <span class="tl-clip-label">${clip.name}</span>
+          <span class="tl-clip-dur">${formatClipMetaText(clip)}</span>
+        </div>
+        <div class="tl-clip-wave-area">
+          <canvas class="tl-clip-canvas"></canvas>
+          <div class="tl-clip-gain-wrap" title="Drag vertically for dB gain (double-click to reset 0 dB)">
+            <div class="tl-clip-gain-line" style="top: ${gainDbToPercent(gainDb).toFixed(1)}%">
+              <span class="tl-clip-gain-handle"></span>
+              <span class="tl-clip-gain-badge">${formatGainDb(gainDb)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tl-clip-handle tl-handle-right" title="Trim end">
+        <span class="tl-handle-grip"></span>
+      </div>
+      <button type="button" class="tl-clip-expand-grip" title="${clip.isDetailExpanded ? 'Collapse clip detail' : 'Expand clip detail'}">
+        <svg viewBox="0 0 24 24" width="8" height="8" fill="currentColor"><path d="M12 16l-6-6h12z"/></svg>
+      </button>
+    `;
+
+    const canvas = clipEl.querySelector('.tl-clip-canvas');
+
+    // Async decode and draw peaks
+    getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(widthPx / 2))))
+      .then(peaks => {
+        clip.peaks = peaks;
+        drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark, clip.gainDb);
+      })
+      .catch(err => {
+        console.warn('[SFX-TIMELINE] Could not decode clip peaks:', clip.id, err);
+      });
+
+    // Direct vertical dB gain handle interaction on selected clip
+    const gainWrap = clipEl.querySelector('.tl-clip-gain-wrap');
+    if (gainWrap) {
+      gainWrap.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        setClipGain(index, 0);
+      });
+      gainWrap.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        try { gainWrap.setPointerCapture(e.pointerId); } catch (_) {}
+        snapshotHistory();
+        state.isInteracting = true;
+        clipEl.classList.add('is-adjusting-gain');
+        document.body.style.cursor = 'ns-resize';
+
+        const startY = e.clientY;
+        const initialGain = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+
+        function onMove(ev) {
+          const deltaY = ev.clientY - startY;
+          const rawNext = initialGain - (deltaY / 3);
+          const snappedZero = Math.abs(rawNext) < 0.35 ? 0 : rawNext;
+          setClipGain(index, snappedZero, { skipHistory: true, skipPersist: true, skipNotify: true });
+        }
+
+        function onUp() {
+          state.isInteracting = false;
+          clipEl.classList.remove('is-adjusting-gain');
+          document.body.style.cursor = '';
+          try { gainWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          gainWrap.removeEventListener('pointermove', onMove);
+          gainWrap.removeEventListener('pointerup', onUp);
+          persistState();
+          notifyClipChange('gain', clip);
+        }
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        gainWrap.addEventListener('pointermove', onMove);
+        gainWrap.addEventListener('pointerup', onUp);
+      });
+    }
+
+    // Detail expand / collapse toggle button
+    const expandGrip = clipEl.querySelector('.tl-clip-expand-grip');
+    expandGrip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      snapshotHistory();
+      clip.isDetailExpanded = !clip.isDetailExpanded;
+      persistState();
+      renderLanes();
+    });
+
+    // Left trim handle interaction
+    const leftHandle = clipEl.querySelector('.tl-handle-left');
+    leftHandle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      selectClip(index, clipEl);
+      try { leftHandle.setPointerCapture(e.pointerId); } catch (_) {}
+      snapshotHistory();
+      state.isInteracting = true;
+      document.body.style.cursor = 'ew-resize';
+
+      const startX = e.clientX;
+      const initialStartTime = clip.startTime;
+      const initialDur = clip.duration;
+      const origDur = clip.originalDuration || initialDur;
+      const initialTrimStart = clip.trimStart || 0;
+      const fps = getActiveFps();
+      const minDur = isFrameZoom() ? (1 / fps) : 0.05;
+
+      function onMove(ev) {
+        const deltaX = ev.clientX - startX;
+        let deltaSec = deltaX / state.pixelsPerSecond;
+        if (state.snapEnabled && isFrameZoom()) {
+          deltaSec = Math.round(deltaSec * fps) / fps;
+        }
+        const newTrimStart = Math.max(0, Math.min(origDur - minDur, initialTrimStart + deltaSec));
+        const appliedTrimChange = newTrimStart - initialTrimStart;
+
+        clip.trimStart = newTrimStart;
+        clip.startTime = Math.max(0, initialStartTime + appliedTrimChange);
+        clip.duration = Math.max(minDur, initialDur - appliedTrimChange);
+
+        clipEl.style.left = (clip.startTime * state.pixelsPerSecond) + 'px';
+        clipEl.style.width = (clip.duration * state.pixelsPerSecond) + 'px';
+        clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
+        clipEl.classList.toggle('is-gain-hidden', clip.duration * state.pixelsPerSecond < 24);
+        clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
+
+        getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
+          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb));
+      }
+
+      function onUp() {
+        state.isInteracting = false;
+        document.body.style.cursor = '';
+        try { leftHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        leftHandle.removeEventListener('pointermove', onMove);
+        leftHandle.removeEventListener('pointerup', onUp);
+        persistState();
+        updateTimelineWidth();
+        notifyClipChange('trim', clip);
+      }
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      leftHandle.addEventListener('pointermove', onMove);
+      leftHandle.addEventListener('pointerup', onUp);
+    });
+
+    // Right trim handle interaction
+    const rightHandle = clipEl.querySelector('.tl-handle-right');
+    rightHandle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      selectClip(index, clipEl);
+      try { rightHandle.setPointerCapture(e.pointerId); } catch (_) {}
+      snapshotHistory();
+      state.isInteracting = true;
+      document.body.style.cursor = 'ew-resize';
+
+      const startX = e.clientX;
+      const initialDur = clip.duration;
+      const origDur = clip.originalDuration || initialDur;
+      const initialTrimEnd = clip.trimEnd || 0;
+      const fps = getActiveFps();
+      const minDur = isFrameZoom() ? (1 / fps) : 0.05;
+
+      function onMove(ev) {
+        const deltaX = ev.clientX - startX;
+        let deltaSec = deltaX / state.pixelsPerSecond;
+        if (state.snapEnabled && isFrameZoom()) {
+          deltaSec = Math.round(deltaSec * fps) / fps;
+        }
+        const maxAllowedDur = origDur - (clip.trimStart || 0);
+        const newDur = Math.max(minDur, Math.min(maxAllowedDur, initialDur + deltaSec));
+
+        clip.duration = newDur;
+        clip.trimEnd = Math.max(0, origDur - (clip.trimStart || 0) - newDur);
+
+        clipEl.style.width = (clip.duration * state.pixelsPerSecond) + 'px';
+        clipEl.classList.toggle('is-narrow', clip.duration * state.pixelsPerSecond < 65);
+        clipEl.classList.toggle('is-gain-hidden', clip.duration * state.pixelsPerSecond < 24);
+        clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
+
+        getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
+          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb));
+      }
+
+      function onUp() {
+        state.isInteracting = false;
+        document.body.style.cursor = '';
+        try { rightHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        rightHandle.removeEventListener('pointermove', onMove);
+        rightHandle.removeEventListener('pointerup', onUp);
+        persistState();
+        updateTimelineWidth();
+        notifyClipChange('trim', clip);
+      }
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      rightHandle.addEventListener('pointermove', onMove);
+      rightHandle.addEventListener('pointerup', onUp);
+    });
+
+    // Clip body click and drag
+    clipEl.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.tl-clip-handle') || e.target.closest('.tl-clip-expand-grip') || e.target.closest('.tl-clip-gain-wrap')) return;
+      if (e.button !== 0) return;
+
+      selectClip(index, clipEl);
+
+      const startX = e.clientX;
+      const initialStartTime = clip.startTime;
+      let hasDragged = false;
+      state.isInteracting = true;
+      try { clipEl.setPointerCapture(e.pointerId); } catch (_) {}
+
+      function snapTime(sec) {
+        if (!state.snapEnabled) return sec;
+        const magThresh = Math.min(0.06, 12 / state.pixelsPerSecond);
+        if (Array.isArray(state.stageEvents)) {
+          const onset = clip.onsetSec || 0;
+          for (const ev of state.stageEvents) {
+            if (typeof ev.t === 'number') {
+              const beatAligned = Math.max(0, ev.t - onset);
+              if (Math.abs(sec - beatAligned) < magThresh) return beatAligned;
+              if (Math.abs(sec - ev.t) < magThresh) return ev.t;
+            }
+          }
+        }
+        return quantizeTime(sec);
+      }
+
+      function onMove(ev) {
+        const deltaX = ev.clientX - startX;
+        if (Math.abs(deltaX) > 3) hasDragged = true;
+        let newStartTime = Math.max(0, initialStartTime + (deltaX / state.pixelsPerSecond));
+        document.body.style.cursor = 'move';
+        newStartTime = snapTime(newStartTime);
+
+        clip.startTime = newStartTime;
+        clipEl.style.left = (newStartTime * state.pixelsPerSecond) + 'px';
+        updateTimelineWidth();
+        positionPopover(clipEl);
+      }
+
+      function onUp() {
+        state.isInteracting = false;
+        document.body.style.cursor = '';
+        try { clipEl.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        clipEl.removeEventListener('pointermove', onMove);
+        clipEl.removeEventListener('pointerup', onUp);
+        if (hasDragged) {
+          snapshotHistory();
+          persistState();
+          notifyClipChange('move', clip);
+        }
+      }
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      clipEl.addEventListener('pointermove', onMove);
+      clipEl.addEventListener('pointerup', onUp);
+    });
+
+    return clipEl;
+  }
+
+  // Clip Popover beside selected clip
+  function selectClip(index, clipEl) {
+    state.selectedClipIndex = index;
+    const clip = state.clips[index];
+    if (!clip) return;
+
+    // Highlight
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-clip').forEach(el => {
+        el.classList.toggle('is-selected', parseInt(el.dataset.index, 10) === index);
+      });
+    }
+
+    showPopover(clip, clipEl);
+  }
+
+  function deselectClip() {
+    state.selectedClipIndex = -1;
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-clip').forEach(el => {
+        el.classList.remove('is-selected');
+      });
+    }
+    hidePopover();
+  }
+
+  function showPopover(clip, clipEl) {
+    if (typeof document === 'undefined') return;
+    let popover = state.dom.popover;
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.className = 'tl-popover';
+      popover.setAttribute('role', 'menu');
+      document.body.appendChild(popover);
+      state.dom.popover = popover;
+    }
+
+    const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+    clip.gainDb = gainDb;
+
+    popover.innerHTML = `
+      <div class="tl-popover-title">${clip.name}</div>
+      <div class="tl-pop-gain">
+        <div class="tl-pop-gain-head">
+          <span class="tl-pop-gain-label">Gain</span>
+          <button type="button" class="tl-pop-gain-val ${Math.abs(gainDb) >= 0.05 ? 'is-modified' : ''}" id="tlPopGainReset" title="Click to reset to 0.0 dB">${formatGainDb(gainDb)}</button>
+        </div>
+        <input type="range" class="tl-pop-gain-slider" id="tlPopGainSlider" min="${MIN_GAIN_DB}" max="${MAX_GAIN_DB}" step="0.5" value="${gainDb}" aria-label="Clip gain in dB">
+      </div>
+      <button type="button" class="tl-pop-action" id="tlPopPlay">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+        Play from here
+      </button>
+      <button type="button" class="tl-pop-action" id="tlPopDup">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Duplicate
+      </button>
+      <button type="button" class="tl-pop-action" id="tlPopMute">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        ${clip.muted ? 'Unmute' : 'Mute'}
+      </button>
+      <button type="button" class="tl-pop-action" id="tlPopRazor">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+        Split at playhead
+      </button>
+      <button type="button" class="tl-pop-action danger" id="tlPopDelete">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Delete
+      </button>
+    `;
+
+    // Handlers
+    const gainSlider = popover.querySelector('#tlPopGainSlider');
+    const gainResetBtn = popover.querySelector('#tlPopGainReset');
+    let sliderSnapshotTaken = false;
+    if (gainSlider) {
+      gainSlider.addEventListener('pointerdown', () => {
+        sliderSnapshotTaken = false;
+      });
+      gainSlider.addEventListener('input', (e) => {
+        if (!sliderSnapshotTaken) {
+          snapshotHistory();
+          sliderSnapshotTaken = true;
+        }
+        setClipGain(state.selectedClipIndex, parseFloat(e.target.value), { skipHistory: true, skipPersist: true, skipNotify: true });
+      });
+      gainSlider.addEventListener('change', (e) => {
+        setClipGain(state.selectedClipIndex, parseFloat(e.target.value), { skipHistory: true });
+        sliderSnapshotTaken = false;
+      });
+    }
+    if (gainResetBtn) {
+      gainResetBtn.onclick = () => {
+        setClipGain(state.selectedClipIndex, 0);
+      };
+    }
+
+    popover.querySelector('#tlPopPlay').onclick = () => {
+      seek(clip.startTime);
+      play();
+      hidePopover();
+    };
+    popover.querySelector('#tlPopDup').onclick = duplicateSelectedClip;
+    popover.querySelector('#tlPopMute').onclick = toggleMuteSelectedClip;
+    popover.querySelector('#tlPopRazor').onclick = splitSelectedClip;
+    popover.querySelector('#tlPopDelete').onclick = deleteSelectedClip;
+
+    popover.style.display = 'flex';
+    positionPopover(clipEl);
+  }
+
+  function positionPopover(clipEl) {
+    const popover = state.dom.popover;
+    if (!popover || popover.style.display === 'none' || !clipEl) return;
+    const rect = clipEl.getBoundingClientRect();
+    const popRect = popover.getBoundingClientRect();
+
+    let top = rect.top - popRect.height - 6;
+    if (top < 10) top = rect.bottom + 6;
+    let left = rect.left + 10;
+    if (left + popRect.width > window.innerWidth - 10) {
+      left = window.innerWidth - popRect.width - 10;
+    }
+
+    popover.style.top = top + 'px';
+    popover.style.left = left + 'px';
+  }
+
+  function hidePopover() {
+    if (state.dom.popover) {
+      state.dom.popover.style.display = 'none';
+    }
+  }
+
+  function deleteSelectedClip() {
+    if (state.selectedClipIndex < 0 || !state.clips[state.selectedClipIndex]) return false;
+    snapshotHistory();
+    removeClip(state.selectedClipIndex);
+    hidePopover();
+    return true;
+  }
+
+  function duplicateSelectedClip() {
+    const clip = state.clips[state.selectedClipIndex];
+    if (!clip) return false;
+    snapshotHistory();
+    const newClip = JSON.parse(JSON.stringify(clip));
+    newClip.startTime = clip.startTime + clip.duration + 0.1;
+    newClip.eventId = null;
+    state.clips.push(newClip);
+    persistState();
+    renderAll();
+    hidePopover();
+    notifyClipChange('duplicate', newClip);
+    return true;
+  }
+
+  function toggleMuteSelectedClip() {
+    const clip = state.clips[state.selectedClipIndex];
+    if (!clip) return false;
+    snapshotHistory();
+    clip.muted = !clip.muted;
+    persistState();
+    renderAll();
+    notifyClipChange('mute', clip);
+    return true;
+  }
+
+  function splitSelectedClip() {
+    if (state.selectedClipIndex < 0 || !state.clips[state.selectedClipIndex]) return false;
+    snapshotHistory();
+    splitClipAtTime(state.selectedClipIndex, state.playheadTime);
+    hidePopover();
+    return true;
+  }
+
+  function toggleSnap() {
+    state.snapEnabled = !state.snapEnabled;
+    if (state.dom.snapBtn) state.dom.snapBtn.classList.toggle('is-active', state.snapEnabled);
+    persistState();
+    return state.snapEnabled;
+  }
+
+  function splitClipAtTime(clipIndex, splitTime) {
+    const clip = state.clips[clipIndex];
+    if (!clip) return;
+    const localSplit = splitTime - clip.startTime;
+    const clipB = JSON.parse(JSON.stringify(clip));
+    clipB.eventId = null;
+    if (localSplit <= 0.05 || localSplit >= clip.duration - 0.05) {
+      // fallback split in half if playhead is not inside clip
+      const half = clip.duration / 2;
+      clip.duration = half;
+      clipB.startTime = clip.startTime + half;
+      clipB.duration = half;
+    } else {
+      clipB.startTime = splitTime;
+      clipB.duration = clip.duration - localSplit;
+      clipB.trimStart = (clip.trimStart || 0) + localSplit;
+      clip.duration = localSplit;
+      clip.trimEnd = (clip.trimEnd || 0) + clipB.duration;
+    }
+    state.clips.push(clipB);
+    persistState();
+    renderAll();
+    notifyClipChange('split', clipB);
+  }
+
+  function updateTimelineWidth() {
+    const totalDuration = getTotalDuration();
+    const renderWidth = getRenderWidth();
+    if (state.dom.ruler) {
+      renderRuler(state.dom.ruler, totalDuration, state.pixelsPerSecond);
+    }
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(lane => {
+        lane.style.width = renderWidth + 'px';
+      });
+    }
+    updateTimeReadout();
+  }
+
+  const SVG_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>';
+  const SVG_PAUSE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>';
+
+  function updateTimeReadout() {
+    const fps = getActiveFps();
+    const frameMode = isFrameZoom();
+    const curText = frameMode ? formatFrameTime(state.playheadTime, fps) : formatTime(state.playheadTime);
+    const totText = frameMode ? formatFrameTime(getTotalDuration(), fps) : formatTime(getTotalDuration());
+    if (state.dom.timeReadout) {
+      const curEl = state.dom.timeReadout.querySelector('.tl-time-cur');
+      const totEl = state.dom.timeReadout.querySelector('.tl-time-tot');
+      if (curEl && totEl) {
+        curEl.textContent = curText;
+        totEl.textContent = totText;
+      } else {
+        state.dom.timeReadout.textContent = curText + ' | ' + totText;
+      }
+    }
+    if (state.dom.durChip) {
+      state.dom.durChip.textContent = '~ ' + getTotalDuration().toFixed(2) + 's';
+    }
+    if (state.dom.zoomSlider) {
+      const pxPerFrame = (state.pixelsPerSecond / fps).toFixed(1);
+      state.dom.zoomSlider.title = frameMode
+        ? ('Zoom: ' + state.pixelsPerSecond + ' px/s (' + pxPerFrame + ' px/f · Frame mode)')
+        : ('Zoom: ' + state.pixelsPerSecond + ' px/s');
+    }
+  }
+
+  function updatePlayheadUI() {
+    const x = state.playheadTime * state.pixelsPerSecond;
+    if (state.dom.playhead) {
+      state.dom.playhead.style.left = x + 'px';
+    }
+    const vp = state.dom.scrollViewport;
+    if (vp && state.isPlaying && vp.clientWidth > 0) {
+      if (x > vp.scrollLeft + vp.clientWidth - 48 || x < vp.scrollLeft) {
+        vp.scrollLeft = Math.max(0, Math.round(x - 120));
+      }
+    }
+    updateTimeReadout();
+  }
+
+  function redrawAllWaveforms() {
+    if (!state.dom.lanesContainer) return;
+    const isDark = isCurrentDarkTheme();
+    state.clips.forEach((clip, idx) => {
+      const el = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + idx + '"]');
+      if (el && clip.peaks) {
+        const canvas = el.querySelector('.tl-clip-canvas');
+        drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isDark, clip.gainDb);
+      }
+    });
+  }
+
+  function renderAll() {
+    updateTimelineWidth();
+    renderLaneHeaders(state.dom.laneHeaders);
+    renderLanes();
+    updatePlayheadUI();
+    redrawAllWaveforms();
+  }
+
+  // Playback engine synchronized with video
+  async function play(opts) {
+    const totalDuration = getTotalDuration();
+    if (state.playheadTime >= totalDuration - 0.05) {
+      state.playheadTime = 0.0;
+    }
+
+    stopAudioSources();
+    if (state.animFrameId) {
+      cancelAnimationFrame(state.animFrameId);
+      state.animFrameId = null;
+    }
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+
+    state.isPlaying = true;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    state.playbackStartPerfTime = nowMs;
+    const startPlayhead = state.playheadTime;
+    state.playbackStartPlayhead = startPlayhead;
+
+    if (state.dom.playBtn) {
+      state.dom.playBtn.innerHTML = SVG_PAUSE;
+      state.dom.playBtn.setAttribute('aria-label', 'Pause');
+      state.dom.playBtn.title = 'Pause';
+    }
+
+    if (!(opts && opts.fromVideo) && typeof state.onPlayVideo === 'function') {
+      state.onPlayVideo(startPlayhead);
+    }
+
+    // Tick function
+    function updateTick() {
+      if (!state.isPlaying) return;
+      let current;
+      const vTime = typeof state.getVideoTime === 'function' ? state.getVideoTime() : null;
+      if (vTime != null && Number.isFinite(vTime) && startPlayhead < (state.stageDuration || 7)) {
+        current = vTime;
+      } else {
+        const currentNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const elapsedSec = (currentNow - state.playbackStartPerfTime) / 1000;
+        current = state.playbackStartPlayhead + elapsedSec;
+      }
+
+      if (current >= totalDuration) {
+        pause(opts);
+        state.playheadTime = 0.0;
+        updatePlayheadUI();
+        return;
+      }
+
+      state.playheadTime = current;
+      updatePlayheadUI();
+      updateLevelMeters(current);
+    }
+
+    function loop() {
+      if (!state.isPlaying) return;
+      updateTick();
+      state.animFrameId = requestAnimationFrame(loop);
+    }
+    state.animFrameId = requestAnimationFrame(loop);
+    state.timerId = setInterval(updateTick, 25);
+
+    // Audio scheduling
+    const ctx = getAudioContext();
+    if (ctx) {
+      if (ctx.state === 'suspended') {
+        try { await ctx.resume(); } catch (e) { /* ignore */ }
+      }
+      if (!state.isPlaying) return;
+
+      const startAudioTime = ctx.currentTime;
+      state.playbackStartAudioTime = startAudioTime;
+
+      for (const clip of state.clips) {
+        if (clip.muted) continue;
+        const trackCfg = state.tracks[clip.track || 0];
+        if (trackCfg && trackCfg.muted) continue;
+
+        const clipEnd = clip.startTime + clip.duration;
+        if (clipEnd <= startPlayhead) continue;
+
+        try {
+          let buf = state.customAudioBuffers.get(clip.path);
+          if (!buf && clip.path && !clip.path.startsWith('custom-')) {
+            buf = await fetchAndDecodeBuffer(clip.path);
+          }
+          if (!state.isPlaying) return;
+          if (!buf) continue;
+
+          let delay = 0;
+          let offset = clip.trimStart || 0;
+          let playDuration = clip.duration;
+
+          if (clip.startTime >= startPlayhead) {
+            delay = clip.startTime - startPlayhead;
+          } else {
+            delay = 0;
+            offset += (startPlayhead - clip.startTime);
+            playDuration -= (startPlayhead - clip.startTime);
+          }
+
+          if (playDuration <= 0) continue;
+
+          const source = ctx.createBufferSource();
+          source.buffer = buf;
+
+          const gainNode = ctx.createGain();
+          const trackVol = trackCfg ? trackCfg.volume : 0.8;
+          const clipGainLin = dbToLinear(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+          gainNode.gain.value = trackVol * clipGainLin;
+
+          source.connect(gainNode);
+          gainNode.connect(ctx.destination);
+
+          source.start(startAudioTime + delay, offset, playDuration);
+          state.activeSources.push(source);
+        } catch (err) {
+          console.warn('[SFX-TIMELINE] Error playing clip:', clip.id, err);
+        }
+      }
+    }
+  }
+
+  function stopAudioSources() {
+    for (const src of state.activeSources) {
+      try { src.stop(); } catch (e) { /* ignore */ }
+    }
+    state.activeSources = [];
+  }
+
+  function pause(opts) {
+    const wasPlaying = state.isPlaying;
+    state.isPlaying = false;
+    stopAudioSources();
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    if (state.animFrameId) {
+      cancelAnimationFrame(state.animFrameId);
+      state.animFrameId = null;
+    }
+    if (state.dom.playBtn) {
+      state.dom.playBtn.innerHTML = SVG_PLAY;
+      state.dom.playBtn.setAttribute('aria-label', 'Play');
+      state.dom.playBtn.title = 'Play';
+    }
+    updateLevelMeters(state.playheadTime);
+    if (wasPlaying && !(opts && opts.fromVideo) && typeof state.onPauseVideo === 'function') {
+      state.onPauseVideo();
+    }
+  }
+
+  function seek(time, opts) {
+    const totalDuration = getTotalDuration();
+    const clamped = Math.max(0, Math.min(totalDuration, time));
+    const wasPlaying = state.isPlaying;
+    if (wasPlaying) pause(opts);
+    state.playheadTime = clamped;
+    updatePlayheadUI();
+    const vp = state.dom.scrollViewport;
+    if (vp && vp.clientWidth > 0) {
+      const x = clamped * state.pixelsPerSecond;
+      if (x < vp.scrollLeft || x > vp.scrollLeft + vp.clientWidth - 24) {
+        vp.scrollLeft = Math.max(0, Math.round(x - vp.clientWidth * 0.35));
+      }
+    }
+    if (!(opts && opts.fromVideo) && typeof state.onSeekVideo === 'function') {
+      state.onSeekVideo(clamped);
+    }
+    if (wasPlaying) play(opts);
+  }
+
+  function setZoom(pps, anchorOpt) {
+    const oldPps = state.pixelsPerSecond || 100;
+    const vp = state.dom.scrollViewport;
+    let anchorTime = null;
+    let anchorOffsetPx = null;
+
+    if (anchorOpt && typeof anchorOpt.timeSec === 'number' && typeof anchorOpt.viewportOffsetPx === 'number') {
+      anchorTime = anchorOpt.timeSec;
+      anchorOffsetPx = anchorOpt.viewportOffsetPx;
+    } else if (vp && vp.clientWidth > 0) {
+      const sl = vp.scrollLeft;
+      const vw = vp.clientWidth;
+      const phX = state.playheadTime * oldPps;
+      if (phX >= sl && phX <= sl + vw) {
+        anchorTime = state.playheadTime;
+        anchorOffsetPx = phX - sl;
+      } else {
+        anchorTime = (sl + vw / 2) / oldPps;
+        anchorOffsetPx = vw / 2;
+      }
+    }
+
+    state.pixelsPerSecond = Math.max(MIN_PPS, Math.min(MAX_PPS, Math.round(Number(pps) || 100)));
+    if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(ppsToSlider(state.pixelsPerSecond));
+    persistState();
+    renderAll();
+
+    if (vp && anchorTime != null && anchorOffsetPx != null && vp.scrollWidth > vp.clientWidth) {
+      vp.scrollLeft = Math.max(0, Math.round(anchorTime * state.pixelsPerSecond - anchorOffsetPx));
+    }
+  }
+
+  function applyLaneHeight() {
+    if (!state.dom.container) return;
+    const h = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(state.laneHeight || DEFAULT_LANE_H)));
+    state.laneHeight = h;
+    state.dom.container.style.setProperty('--tl-lane-h', h + 'px');
+    state.dom.container.classList.toggle('is-compact-lanes', h <= 42);
+  }
+
+  function setLaneHeight(h, opts) {
+    state.laneHeight = Math.max(MIN_LANE_H, Math.min(MAX_LANE_H, Math.round(Number(h) || DEFAULT_LANE_H)));
+    applyLaneHeight();
+    redrawAllWaveforms();
+    if (!(opts && opts.skipPersist)) persistState();
+    return state.laneHeight;
+  }
+
+  function toggleCollapse() {
+    state.isCollapsed = !state.isCollapsed;
+    persistState();
+    applyCollapseUI();
+  }
+
+  function applyCollapseUI() {
+    if (!state.dom.container) return;
+    state.dom.container.classList.toggle('is-collapsed', state.isCollapsed);
+
+    // Expand toggle icon
+    if (state.dom.expandBtn) {
+      state.dom.expandBtn.innerHTML = state.isCollapsed
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>';
+      state.dom.expandBtn.title = state.isCollapsed ? 'Expand timeline editor' : 'Collapse to compact strip';
+    }
+
+    // Coordinated bottom action row visibility rule:
+    // When expanded, the app's bottom action row (Hide all, Mute all, Report, Play) must hide
+    // When collapsed, the action row returns!
+    const ovFoot = document.querySelector('.ov-foot');
+    if (ovFoot) {
+      ovFoot.classList.toggle('hidden-by-timeline', !state.isCollapsed);
+    }
+    document.body.classList.toggle('timeline-is-expanded', !state.isCollapsed);
+  }
+
+  function addClip(soundId, trackIndex, startTime, extraMeta) {
+    snapshotHistory();
+    const meta = resolveSoundMeta(soundId);
+    const trk = typeof trackIndex === 'number' ? trackIndex : 0;
+    const start = typeof startTime === 'number' ? startTime : state.playheadTime;
+    const newClip = {
+      id: meta.id,
+      name: meta.name,
+      path: meta.path,
+      originalDuration: meta.duration,
+      onsetSec: meta.onsetSec,
+      duration: meta.duration,
+      startTime: Math.round(Math.max(0, start) * 1000) / 1000,
+      track: Math.min(2, Math.max(0, trk)),
+      trimStart: 0,
+      trimEnd: 0,
+      muted: false,
+      gainDb: clampGainDb((extraMeta && typeof extraMeta.gainDb === 'number') ? extraMeta.gainDb : 0),
+      isDetailExpanded: false,
+      eventId: (extraMeta && extraMeta.eventId) || null,
+      beatTime: (extraMeta && typeof extraMeta.beatTime === 'number') ? extraMeta.beatTime : null
+    };
+    state.clips.push(newClip);
+    persistState();
+    renderAll();
+    notifyClipChange('add', newClip);
+    return newClip;
+  }
+
+  function removeClip(index) {
+    if (index >= 0 && index < state.clips.length) {
+      snapshotHistory();
+      const [removed] = state.clips.splice(index, 1);
+      state.selectedClipIndex = -1;
+      persistState();
+      renderAll();
+      notifyClipChange('delete', removed);
+    }
+  }
+
+  function resetStarter() {
+    snapshotHistory();
+    if (state.stageEvents && state.stageEvents.length) {
+      state.clips = [];
+    } else {
+      state.clips = STARTER_CLIPS.map(c => hydrateClip(c));
+    }
+    persistState();
+    renderAll();
+    notifyClipChange('reset', null);
+  }
+
+  // DOM initialization
+  function init(containerEl) {
+    if (!containerEl) return;
+    state.dom.container = containerEl;
+    loadPersistedState();
+
+    containerEl.className = 'sfx-timeline' + (state.isCollapsed ? ' is-collapsed' : '');
+    containerEl.innerHTML = `
+      <div class="tl-resize-handle" id="tlResizeHandle" title="Drag up/down to resize timeline height (double-click to reset)" role="separator" aria-orientation="horizontal" aria-label="Resize timeline height"><span class="tl-resize-pill"></span></div>
+      <!-- Timeline Header Row: box-free CapCut-style toolbar strip -->
+      <div class="tl-header-row">
+        <div class="tl-header-group tl-header-left">
+          <button type="button" class="tl-tool-btn" id="tlUndoBtn" title="Undo" aria-label="Undo">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          </button>
+          <button type="button" class="tl-tool-btn" id="tlRedoBtn" title="Redo" aria-label="Redo">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+          </button>
+          <span class="tl-header-sep" aria-hidden="true"></span>
+          <button type="button" class="tl-tool-btn" id="tlRazorBtn" title="Split clip at playhead" aria-label="Split clip">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          </button>
+          <button type="button" class="tl-tool-btn" id="tlAddBtn" title="Add sound from selected event or tile" aria-label="Add clip">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="tl-header-sep" aria-hidden="true"></span>
+          <span class="tl-dur-chip mono" id="tlDurChip">~ 7.00s</span>
+          <button type="button" class="tl-tool-btn ${state.snapEnabled ? 'is-active' : ''}" id="tlSnapBtn" title="Toggle magnetic snapping" aria-label="Toggle snapping">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="6" y1="7" x2="18" y2="7"/></svg>
+          </button>
+        </div>
+
+        <div class="tl-header-group tl-header-center">
+          <button type="button" class="tl-play-pill" id="tlPlayBtn" title="Play" aria-label="Play">
+            ${SVG_PLAY}
+          </button>
+          <span class="tl-time-readout mono" id="tlTimeReadout"><span class="tl-time-cur">00:00.00</span><span class="tl-time-sep">|</span><span class="tl-time-tot">00:07.00</span></span>
+        </div>
+
+        <div class="tl-header-group tl-header-right">
+          <div class="tl-zoom-group">
+            <button type="button" class="tl-tool-btn" id="tlZoomOut" title="Zoom out" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <input type="range" class="tl-zoom-slider" id="tlZoomSlider" min="0" max="100" step="1" value="${ppsToSlider(state.pixelsPerSecond)}" title="Zoom level">
+            <button type="button" class="tl-tool-btn" id="tlZoomIn" title="Zoom in" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+          </div>
+          <span class="tl-header-sep" aria-hidden="true"></span>
+          <button type="button" class="tl-tool-btn" id="tlResetBtn" title="Reset arrangement" aria-label="Reset">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          </button>
+          <button type="button" class="tl-tool-btn tl-expand-toggle" id="tlExpandBtn" title="Collapse / Expand timeline" aria-label="Toggle timeline">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Editor Surface: Left Lane Headers & Right Scrollable Grid -->
+      <div class="tl-body">
+        <div class="tl-editor-grid">
+          <!-- Fixed Lane Headers on the Left -->
+          <div class="tl-headers-column" id="tlHeadersColumn">
+            <div class="tl-headers-corner"><span class="tl-headers-title">TRACKS</span></div>
+            <div class="tl-lane-headers" id="tlLaneHeaders"></div>
+          </div>
+
+          <!-- Horizontally Scrollable Timeline Track Area -->
+          <div class="tl-scroll-viewport" id="tlScrollViewport">
+            <div class="tl-canvas-wrap" id="tlCanvasWrap">
+              <!-- Themed Hover Guideline & Time Tooltip ("tool time") -->
+              <div class="tl-hover-indicator" id="tlHoverIndicator">
+                <div class="tl-hover-time" id="tlHoverTime">00:00.00</div>
+                <div class="tl-hover-line"></div>
+              </div>
+              <!-- Time Ruler with full-height playhead -->
+              <div class="tl-ruler" id="tlRuler"></div>
+              <!-- Track Lanes -->
+              <div class="tl-lanes-container" id="tlLanesContainer"></div>
+              <!-- Playhead line and handle -->
+              <div class="tl-playhead" id="tlPlayhead">
+                <div class="tl-playhead-handle" title="Drag playhead"></div>
+                <div class="tl-playhead-line"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Cache DOM refs
+    state.dom.resizeHandle = containerEl.querySelector('#tlResizeHandle');
+    state.dom.playBtn = containerEl.querySelector('#tlPlayBtn');
+    state.dom.timeReadout = containerEl.querySelector('#tlTimeReadout');
+    state.dom.durChip = containerEl.querySelector('#tlDurChip');
+    state.dom.zoomSlider = containerEl.querySelector('#tlZoomSlider');
+    state.dom.zoomIn = containerEl.querySelector('#tlZoomIn');
+    state.dom.zoomOut = containerEl.querySelector('#tlZoomOut');
+    state.dom.snapBtn = containerEl.querySelector('#tlSnapBtn');
+    state.dom.undoBtn = containerEl.querySelector('#tlUndoBtn');
+    state.dom.redoBtn = containerEl.querySelector('#tlRedoBtn');
+    state.dom.razorBtn = containerEl.querySelector('#tlRazorBtn');
+    state.dom.addBtn = containerEl.querySelector('#tlAddBtn');
+    state.dom.resetBtn = containerEl.querySelector('#tlResetBtn');
+    state.dom.expandBtn = containerEl.querySelector('#tlExpandBtn');
+    state.dom.laneHeaders = containerEl.querySelector('#tlLaneHeaders');
+    state.dom.scrollViewport = containerEl.querySelector('#tlScrollViewport');
+    state.dom.canvasWrap = containerEl.querySelector('#tlCanvasWrap');
+    state.dom.ruler = containerEl.querySelector('#tlRuler');
+    state.dom.lanesContainer = containerEl.querySelector('#tlLanesContainer');
+    state.dom.playhead = containerEl.querySelector('#tlPlayhead');
+
+    // Attach Toolbar Listeners
+    state.dom.playBtn.addEventListener('click', () => {
+      if (state.isPlaying) pause();
+      else play();
+    });
+
+    state.dom.expandBtn.addEventListener('click', toggleCollapse);
+
+    if (state.dom.resizeHandle) {
+      state.dom.resizeHandle.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        setLaneHeight(DEFAULT_LANE_H);
+      });
+      state.dom.resizeHandle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || state.isCollapsed) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try { state.dom.resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        state.isInteracting = true;
+        state.dom.resizeHandle.classList.add('is-dragging');
+        document.body.style.cursor = 'ns-resize';
+        const startY = e.clientY;
+        const startLaneH = state.laneHeight || DEFAULT_LANE_H;
+        const visibleLanes = Math.max(1, state.tracks.filter(t => t.visible).length);
+
+        function onMove(ev) {
+          const deltaY = ev.clientY - startY;
+          const nextH = startLaneH - (deltaY / visibleLanes);
+          setLaneHeight(nextH, { skipPersist: true });
+        }
+        function onUp() {
+          state.isInteracting = false;
+          state.dom.resizeHandle.classList.remove('is-dragging');
+          document.body.style.cursor = '';
+          try { state.dom.resizeHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          state.dom.resizeHandle.removeEventListener('pointermove', onMove);
+          state.dom.resizeHandle.removeEventListener('pointerup', onUp);
+          persistState();
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        state.dom.resizeHandle.addEventListener('pointermove', onMove);
+        state.dom.resizeHandle.addEventListener('pointerup', onUp);
+      });
+    }
+
+    state.dom.zoomSlider.addEventListener('input', (e) => {
+      setZoom(sliderToPps(parseInt(e.target.value, 10)));
+    });
+
+    state.dom.zoomIn.addEventListener('click', () => {
+      const next = Math.max(state.pixelsPerSecond + 5, Math.round(state.pixelsPerSecond * 1.35));
+      setZoom(next);
+    });
+    state.dom.zoomOut.addEventListener('click', () => {
+      const next = Math.min(state.pixelsPerSecond - 5, Math.round(state.pixelsPerSecond / 1.35));
+      setZoom(next);
+    });
+
+    if (state.dom.scrollViewport) {
+      state.dom.scrollViewport.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.altKey) return;
+        e.preventDefault();
+        const vp = state.dom.scrollViewport;
+        const vpRect = vp.getBoundingClientRect();
+        const offsetPx = e.clientX - vpRect.left;
+        const timeAtCursor = Math.max(0, (vp.scrollLeft + offsetPx) / state.pixelsPerSecond);
+        const factor = e.deltaY < 0 ? 1.2 : (1 / 1.2);
+        const nextPps = e.deltaY < 0
+          ? Math.max(state.pixelsPerSecond + 2, Math.round(state.pixelsPerSecond * factor))
+          : Math.min(state.pixelsPerSecond - 2, Math.round(state.pixelsPerSecond * factor));
+        setZoom(nextPps, { timeSec: timeAtCursor, viewportOffsetPx: offsetPx });
+      }, { passive: false });
+    }
+
+    state.dom.snapBtn.addEventListener('click', () => {
+      state.snapEnabled = !state.snapEnabled;
+      state.dom.snapBtn.classList.toggle('is-active', state.snapEnabled);
+      persistState();
+    });
+
+    state.dom.undoBtn.addEventListener('click', undo);
+    state.dom.redoBtn.addEventListener('click', redo);
+
+    state.dom.razorBtn.addEventListener('click', () => {
+      if (state.selectedClipIndex >= 0) {
+        snapshotHistory();
+        splitClipAtTime(state.selectedClipIndex, state.playheadTime);
+      }
+    });
+
+    state.dom.addBtn.addEventListener('click', () => {
+      if (typeof window !== 'undefined' && window.SFX_GET_CURRENT_SOUND) {
+        const cur = window.SFX_GET_CURRENT_SOUND();
+        if (cur) addClip(cur, 0, state.playheadTime);
+      }
+    });
+
+    state.dom.resetBtn.addEventListener('click', resetStarter);
+
+    // Ruler click: deselects and seeks playhead
+    state.dom.ruler.addEventListener('pointerdown', (e) => {
+      deselectClip();
+      const rect = state.dom.ruler.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      seek(Math.max(0, clickX / state.pixelsPerSecond));
+    });
+
+    // Empty canvas click: deselects and seeks playhead
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.tl-clip')) return;
+        deselectClip();
+        const rect = state.dom.lanesContainer.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        seek(Math.max(0, clickX / state.pixelsPerSecond));
+      });
+    }
+
+    if (state.dom.canvasWrap) {
+      state.dom.canvasWrap.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.tl-clip') || e.target.closest('.tl-ruler') || e.target.closest('.tl-lanes-container') || e.target.closest('.tl-playhead')) return;
+        deselectClip();
+        const rect = state.dom.lanesContainer ? state.dom.lanesContainer.getBoundingClientRect() : state.dom.canvasWrap.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        seek(Math.max(0, clickX / state.pixelsPerSecond));
+      });
+    }
+
+    const playheadHandle = containerEl.querySelector('.tl-playhead-handle');
+    if (playheadHandle) {
+      playheadHandle.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        deselectClip();
+        try { playheadHandle.setPointerCapture(e.pointerId); } catch (_) {}
+
+        function onMove(ev) {
+          const rect = state.dom.ruler.getBoundingClientRect();
+          const clickX = ev.clientX - rect.left;
+          seek(Math.max(0, clickX / state.pixelsPerSecond));
+        }
+        function onUp() {
+          try { playheadHandle.releasePointerCapture(e.pointerId); } catch (_) {}
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          playheadHandle.removeEventListener('pointermove', onMove);
+          playheadHandle.removeEventListener('pointerup', onUp);
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        playheadHandle.addEventListener('pointermove', onMove);
+        playheadHandle.addEventListener('pointerup', onUp);
+      });
+    }
+
+    // Dismiss popover and selection on outside click or Escape
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.tl-popover') && !e.target.closest('.tl-clip') && !e.target.closest('.tl-canvas-wrap')) {
+        deselectClip();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e._sfxHandled) return;
+      if (e.key === 'Escape') {
+        deselectClip();
+        return;
+      }
+      if (!state.dom.container || state.dom.container.offsetParent === null) return;
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
+
+      const fps = getActiveFps();
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (deleteSelectedClip()) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === ',' || e.key === '.')) {
+        e.preventDefault();
+        const dir = e.key === '.' ? 1 : -1;
+        const curFrame = Math.round(state.playheadTime * fps);
+        seek(Math.max(0, (curFrame + dir) / fps));
+        return;
+      }
+      if ((e.altKey || e.shiftKey) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        if (state.selectedClipIndex >= 0 && state.clips[state.selectedClipIndex]) {
+          e.preventDefault();
+          const clip = state.clips[state.selectedClipIndex];
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          snapshotHistory();
+          clip.startTime = Math.max(0, Math.round((clip.startTime + dir / fps) * 1000) / 1000);
+          persistState();
+          renderAll();
+          const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + state.selectedClipIndex + '"]') : null;
+          if (el) selectClip(state.selectedClipIndex, el);
+          notifyClipChange('move', clip);
+        } else {
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          const curFrame = Math.round(state.playheadTime * fps);
+          seek(Math.max(0, (curFrame + dir) / fps));
+        }
+      }
+    });
+
+    // Theme observer
+    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+      const observer = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes' && m.attributeName === 'data-theme') {
+            renderAll();
+          }
+        }
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+
+    // Themed hover guideline & time tooltip ("tool time")
+    const hoverIndicator = containerEl.querySelector('#tlHoverIndicator');
+    const hoverTime = containerEl.querySelector('#tlHoverTime');
+
+    if (state.dom.canvasWrap && hoverIndicator && hoverTime) {
+      state.dom.canvasWrap.addEventListener('pointermove', (e) => {
+        if (state.isInteracting || e.buttons > 0) {
+          hoverIndicator.classList.remove('is-visible');
+          return;
+        }
+        const rect = state.dom.canvasWrap.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        if (mouseX < 0 || mouseX > state.dom.canvasWrap.scrollWidth) {
+          hoverIndicator.classList.remove('is-visible');
+          return;
+        }
+        const rawSec = Math.max(0, mouseX / state.pixelsPerSecond);
+        const fps = getActiveFps();
+        hoverIndicator.classList.add('is-visible');
+        if (isFrameZoom()) {
+          const snappedSec = Math.round(rawSec * fps) / fps;
+          const frameIdx = Math.round(snappedSec * fps);
+          hoverIndicator.style.left = (snappedSec * state.pixelsPerSecond) + 'px';
+          hoverTime.textContent = formatFrameTime(snappedSec, fps) + ' · ' + frameIdx + 'f';
+        } else {
+          hoverIndicator.style.left = mouseX + 'px';
+          hoverTime.textContent = formatTime(rawSec);
+        }
+      });
+
+      state.dom.canvasWrap.addEventListener('pointerleave', () => {
+        hoverIndicator.classList.remove('is-visible');
+      });
+    }
+
+    // Audio file Drag & Drop support
+    initAudioDragAndDrop(state.dom.scrollViewport);
+
+    // Window & container resize observer to keep ruler and tracks continuously full-width
+    window.addEventListener('resize', () => {
+      updateTimelineWidth();
+    });
+    if (typeof ResizeObserver === 'function' && state.dom.scrollViewport) {
+      const ro = new ResizeObserver(() => {
+        updateTimelineWidth();
+      });
+      ro.observe(state.dom.scrollViewport);
+    }
+
+    applyLaneHeight();
+    applyCollapseUI();
+    renderAll();
+  }
+
+  function getTrackIndexFromY(clientY) {
+    if (!state.dom.lanesContainer) return 0;
+    const lanes = Array.from(state.dom.lanesContainer.querySelectorAll('.tl-lane'));
+    for (const lane of lanes) {
+      const r = lane.getBoundingClientRect();
+      if (clientY >= r.top && clientY <= r.bottom) {
+        return parseInt(lane.dataset.track, 10) || 0;
+      }
+    }
+    if (lanes.length) {
+      const last = lanes[lanes.length - 1];
+      if (clientY > last.getBoundingClientRect().bottom) {
+        return parseInt(last.dataset.track, 10) || 0;
+      }
+    }
+    return 0;
+  }
+
+  function getTimeFromClientX(clientX, applySnap, onsetSec) {
+    const rect = state.dom.lanesContainer
+      ? state.dom.lanesContainer.getBoundingClientRect()
+      : (state.dom.canvasWrap ? state.dom.canvasWrap.getBoundingClientRect() : { left: 0 });
+    const dropX = (typeof clientX === 'number' ? clientX : 0) - rect.left;
+    let t = Math.max(0, dropX / state.pixelsPerSecond);
+    if (applySnap) {
+      let snappedToBeat = false;
+      const magThresh = Math.min(0.08, 14 / state.pixelsPerSecond);
+      if (Array.isArray(state.stageEvents)) {
+        const onset = Number(onsetSec) || 0;
+        for (const ev of state.stageEvents) {
+          if (typeof ev.t === 'number') {
+            const aligned = Math.max(0, ev.t - onset);
+            if (Math.abs(t - aligned) < magThresh) {
+              t = aligned;
+              snappedToBeat = true;
+              break;
+            }
+            if (Math.abs(t - ev.t) < magThresh) {
+              t = ev.t;
+              snappedToBeat = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!snappedToBeat) {
+        t = quantizeTime(t);
+      }
+    }
+    return t;
+  }
+
+  function isPointInTimeline(clientX, clientY) {
+    if (state.isCollapsed || !state.dom.container) return false;
+    const target = state.dom.scrollViewport || state.dom.container;
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function clearTileHover() {
+    if (state.dom.scrollViewport) state.dom.scrollViewport.classList.remove('is-drag-over');
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => l.classList.remove('is-drop-target'));
+    }
+    if (state.dom.container) {
+      const hoverInd = state.dom.container.querySelector('#tlHoverIndicator');
+      if (hoverInd) hoverInd.classList.remove('is-visible');
+    }
+  }
+
+  function previewTileHover(clientX, clientY, soundId) {
+    if (!state.dom.scrollViewport) return;
+    state.dom.scrollViewport.classList.add('is-drag-over');
+    const targetTrack = getTrackIndexFromY(clientY);
+    if (state.dom.lanesContainer) {
+      state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => {
+        l.classList.toggle('is-drop-target', parseInt(l.dataset.track, 10) === targetTrack);
+      });
+    }
+    const meta = soundId ? resolveSoundMeta(soundId) : { onsetSec: 0 };
+    const t = getTimeFromClientX(clientX, state.snapEnabled, meta.onsetSec);
+    if (state.dom.container) {
+      const hoverInd = state.dom.container.querySelector('#tlHoverIndicator');
+      const hoverTime = state.dom.container.querySelector('#tlHoverTime');
+      if (hoverInd && hoverTime) {
+        hoverInd.classList.add('is-visible');
+        hoverInd.style.left = (t * state.pixelsPerSecond) + 'px';
+        if (isFrameZoom()) {
+          const fps = getActiveFps();
+          hoverTime.textContent = formatFrameTime(t, fps) + ' · ' + Math.round(t * fps) + 'f';
+        } else {
+          hoverTime.textContent = formatTime(t);
+        }
+      }
+    }
+  }
+
+  function dropTileAtPoint(soundId, clientX, clientY, fallbackEventId) {
+    if (!soundId) return null;
+    clearTileHover();
+    const meta = resolveSoundMeta(soundId);
+    const targetTrack = Math.min(2, Math.max(0, getTrackIndexFromY(clientY)));
+    const startTime = getTimeFromClientX(clientX, state.snapEnabled, meta.onsetSec);
+
+    let targetEvent = null;
+    if (Array.isArray(state.stageEvents) && state.stageEvents.length) {
+      let best = null;
+      let bestDist = Infinity;
+      const landTime = startTime + (meta.onsetSec || 0);
+      for (const ev of state.stageEvents) {
+        const d = Math.abs(ev.t - landTime);
+        if (d < bestDist) {
+          bestDist = d;
+          best = ev;
+        }
+      }
+      if (best && bestDist <= 0.15) {
+        targetEvent = best.id;
+      } else if (fallbackEventId) {
+        targetEvent = fallbackEventId;
+      } else if (best) {
+        targetEvent = best.id;
+      }
+    }
+
+    const evObj = targetEvent && Array.isArray(state.stageEvents)
+      ? state.stageEvents.find(e => e.id === targetEvent)
+      : null;
+
+    snapshotHistory();
+    let clip = null;
+    let clipIdx = targetEvent ? state.clips.findIndex(c => c.eventId === targetEvent) : -1;
+    if (clipIdx >= 0) {
+      clip = Object.assign(state.clips[clipIdx], {
+        id: meta.id,
+        name: meta.name,
+        path: meta.path,
+        originalDuration: meta.duration,
+        onsetSec: meta.onsetSec,
+        duration: meta.duration,
+        startTime: startTime,
+        track: targetTrack,
+        trimStart: 0,
+        trimEnd: 0,
+        muted: false,
+        gainDb: 0,
+        eventId: targetEvent,
+        beatTime: evObj ? evObj.t : null
+      });
+    } else {
+      clip = {
+        id: meta.id,
+        name: meta.name,
+        path: meta.path,
+        originalDuration: meta.duration,
+        onsetSec: meta.onsetSec,
+        duration: meta.duration,
+        startTime: startTime,
+        track: targetTrack,
+        trimStart: 0,
+        trimEnd: 0,
+        muted: false,
+        gainDb: 0,
+        isDetailExpanded: false,
+        eventId: targetEvent,
+        beatTime: evObj ? evObj.t : null
+      };
+      state.clips.push(clip);
+      clipIdx = state.clips.length - 1;
+    }
+
+    persistState();
+    renderAll();
+    const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + clipIdx + '"]') : null;
+    selectClip(clipIdx, el);
+    notifyClipChange('drop', clip);
+
+    return {
+      clip,
+      eventId: targetEvent,
+      startTime: clip.startTime,
+      track: targetTrack
+    };
+  }
+
+  function configureStageSync(opts) {
+    if (!opts || typeof opts !== 'object') return;
+    if (typeof opts.onSeekVideo === 'function') state.onSeekVideo = opts.onSeekVideo;
+    if (typeof opts.onPlayVideo === 'function') state.onPlayVideo = opts.onPlayVideo;
+    if (typeof opts.onPauseVideo === 'function') state.onPauseVideo = opts.onPauseVideo;
+    if (typeof opts.onClipChange === 'function') state.onClipChange = opts.onClipChange;
+    if (typeof opts.getVideoTime === 'function') state.getVideoTime = opts.getVideoTime;
+  }
+
+  function syncStageCues(opts) {
+    if (!opts) return;
+    if (state.activeSlot) {
+      state.clipsBySlot[state.activeSlot] = state.clips;
+    }
+    const stageKey = opts.stageKey || 'overlay';
+    const prevStageKey = state.stageKey;
+    const variantId = opts.variantId || 'default';
+    const newSlot = stageKey + ':' + variantId;
+
+    state.stageKey = stageKey;
+    state.stageDuration = Number.isFinite(Number(opts.durationSec)) ? Number(opts.durationSec) : 7.0;
+    state.stageFps = Number.isFinite(Number(opts.fps)) && Number(opts.fps) > 0 ? Math.round(Number(opts.fps)) : DEFAULT_FPS;
+    state.stageEvents = Array.isArray(opts.events) ? opts.events.slice() : [];
+    state.activeSlot = newSlot;
+
+    if (prevStageKey !== stageKey && state.stageDuration > 12) {
+      const vp = state.dom.scrollViewport;
+      const vpW = (vp && vp.clientWidth > 120) ? vp.clientWidth : 720;
+      const fitPps = Math.max(20, Math.min(100, Math.round(vpW / Math.min(state.stageDuration, 20))));
+      state.pixelsPerSecond = fitPps;
+      if (state.dom.zoomSlider) state.dom.zoomSlider.value = String(ppsToSlider(fitPps));
+      if (vp) vp.scrollLeft = 0;
+    }
+
+    const existingList = Array.isArray(state.clipsBySlot[newSlot]) ? state.clipsBySlot[newSlot] : [];
+    const picks = opts.picks || {};
+    const mutedIds = opts.mutedIds instanceof Set ? opts.mutedIds : new Set(Array.isArray(opts.mutedIds) ? opts.mutedIds : []);
+
+    const nextClips = existingList.filter(c => c.isCustom || !c.eventId);
+
+    state.stageEvents.forEach((ev, idx) => {
+      const sound = picks[ev.id];
+      if (!sound) return;
+      const meta = resolveSoundMeta(sound);
+      const prev = existingList.find(c => c.eventId === ev.id);
+      const isMuted = mutedIds.has(ev.id);
+
+      if (prev && prev.id === meta.id) {
+        prev.muted = isMuted || !!prev.userMuted;
+        prev.gainDb = clampGainDb(typeof prev.gainDb === 'number' ? prev.gainDb : 0);
+        prev.beatTime = ev.t;
+        prev.onsetSec = meta.onsetSec;
+        nextClips.push(prev);
+      } else {
+        const playAt = Math.max(0, Number((ev.t - (meta.onsetSec || 0)).toFixed(3)));
+        nextClips.push({
+          id: meta.id,
+          name: meta.name,
+          path: meta.path,
+          originalDuration: meta.duration,
+          onsetSec: meta.onsetSec,
+          duration: meta.duration,
+          startTime: playAt,
+          track: prev ? prev.track : (idx % 3),
+          trimStart: 0,
+          trimEnd: 0,
+          muted: isMuted,
+          gainDb: prev && typeof prev.gainDb === 'number' ? clampGainDb(prev.gainDb) : 0,
+          isDetailExpanded: prev ? !!prev.isDetailExpanded : false,
+          eventId: ev.id,
+          beatTime: ev.t
+        });
+      }
+    });
+
+    nextClips.sort((a, b) => a.startTime - b.startTime || a.track - b.track);
+    state.clips = nextClips;
+    state.clipsBySlot[newSlot] = nextClips;
+    if (state.selectedClipIndex >= state.clips.length) {
+      state.selectedClipIndex = -1;
+      hidePopover();
+    }
+    persistState();
+    renderAll();
+  }
+
+  function getCalibrationData() {
+    const fps = getActiveFps();
+    const eventsById = new Map((state.stageEvents || []).map(ev => [ev.id, ev]));
+    return state.clips.map(clip => {
+      const ev = clip.eventId ? eventsById.get(clip.eventId) : null;
+      const beatTime = ev ? ev.t : (typeof clip.beatTime === 'number' ? clip.beatTime : null);
+      const rawOnset = Number.isFinite(clip.onsetSec) ? clip.onsetSec : 0;
+      const effectiveOnset = Math.max(0, rawOnset - (clip.trimStart || 0));
+      const transientLandSec = Number((clip.startTime + effectiveOnset).toFixed(3));
+      const offsetFromBeatSec = beatTime != null ? Number((transientLandSec - beatTime).toFixed(3)) : null;
+      const trackCfg = state.tracks[clip.track || 0];
+      const trackVol = trackCfg ? trackCfg.volume : 0.8;
+      const trackGainDb = Number((20 * Math.log10(Math.max(0.01, trackVol))).toFixed(1));
+      const clipGainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
+      const netGainDb = Number((trackGainDb + clipGainDb).toFixed(1));
+      const startFrame = Math.round(clip.startTime * fps);
+      const beatFrame = beatTime != null ? Math.round(beatTime * fps) : null;
+      const transientFrame = Math.round(transientLandSec * fps);
+      const offsetFrames = offsetFromBeatSec != null ? Math.round(offsetFromBeatSec * fps) : null;
+      return {
+        clipId: clip.id,
+        name: clip.name,
+        eventId: clip.eventId || null,
+        fps: fps,
+        beatTime: beatTime,
+        startTime: Number(clip.startTime.toFixed(3)),
+        duration: Number(clip.duration.toFixed(3)),
+        trimStart: Number((clip.trimStart || 0).toFixed(3)),
+        trimEnd: Number((clip.trimEnd || 0).toFixed(3)),
+        onsetSec: rawOnset,
+        transientLandSec: transientLandSec,
+        offsetFromBeatSec: offsetFromBeatSec,
+        startFrame: startFrame,
+        beatFrame: beatFrame,
+        transientFrame: transientFrame,
+        offsetFrames: offsetFrames,
+        at: beatTime != null ? Number(beatTime.toFixed(3)) : transientLandSec,
+        start_s: Number(clip.startTime.toFixed(3)),
+        end_s: Number((clip.startTime + clip.duration).toFixed(3)),
+        dur_s: Number(clip.duration.toFixed(3)),
+        onset_in_clip_s: Number(effectiveOnset.toFixed(4)),
+        gainDb: clipGainDb,
+        trackGainDb: trackGainDb,
+        gain_db: netGainDb,
+        track: clip.track || 0,
+        trackVolume: trackVol,
+        muted: !!(clip.muted || (trackCfg && trackCfg.muted)),
+        isCustom: !!clip.isCustom
+      };
+    });
+  }
+
+  function initAudioDragAndDrop(viewport) {
+    if (!viewport) return;
+
+    viewport.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      viewport.classList.add('is-drag-over');
+    });
+
+    viewport.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      previewTileHover(e.clientX, e.clientY, null);
+    });
+
+    viewport.addEventListener('dragleave', (e) => {
+      if (!viewport.contains(e.relatedTarget)) {
+        clearTileHover();
+      }
+    });
+
+    viewport.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetTrack = getTrackIndexFromY(e.clientY);
+      clearTileHover();
+
+      const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+      const audioFile = files.find(f => (f.type && f.type.startsWith('audio/')) || /\.(wav|mp3|ogg|m4a|aac|flac)$/i.test(f.name));
+      if (!audioFile) {
+        if (typeof window !== 'undefined' && window.showToast) {
+          window.showToast('Please drop an audio file (.wav, .mp3, .ogg)');
+        }
+        return;
+      }
+
+      await handleDroppedAudioFile(audioFile, targetTrack, e.clientX);
+    });
+  }
+
+  async function handleDroppedAudioFile(file, trackIndex, clientX) {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      try { await ctx.resume(); } catch (_) {}
+    }
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+      const customId = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+      state.customAudioBuffers.set(customId, audioBuffer);
+      state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
+
+      const startTime = getTimeFromClientX(clientX, state.snapEnabled, 0);
+
+      const cleanName = (file.name || 'custom-audio').replace(/\.[^/.]+$/, '');
+      const newClip = {
+        id: customId,
+        name: cleanName,
+        path: customId,
+        originalDuration: audioBuffer.duration,
+        onsetSec: 0,
+        duration: audioBuffer.duration,
+        startTime: startTime,
+        track: Math.min(2, Math.max(0, typeof trackIndex === 'number' ? trackIndex : 0)),
+        trimStart: 0,
+        trimEnd: 0,
+        muted: false,
+        gainDb: 0,
+        isDetailExpanded: false,
+        isCustom: true,
+        eventId: null,
+        beatTime: null
+      };
+
+      snapshotHistory();
+      state.clips.push(newClip);
+      persistState();
+      renderAll();
+      selectClip(state.clips.length - 1);
+      notifyClipChange('add', newClip);
+
+      if (typeof window !== 'undefined' && window.showToast) {
+        window.showToast('Added audio: ' + cleanName + ' (' + audioBuffer.duration.toFixed(2) + 's)');
+      }
+      return newClip;
+    } catch (err) {
+      console.warn('[SFX-TIMELINE] Failed to decode dropped audio:', err);
+      if (typeof window !== 'undefined' && window.showToast) {
+        window.showToast('Could not decode audio file: ' + (file.name || ''));
+      }
+      return null;
+    }
+  }
+
+  // Public exports
+  return {
+    init,
+    play,
+    pause,
+    seek,
+    setZoom,
+    setLaneHeight,
+    toggleCollapse,
+    toggleSnap,
+    undo,
+    redo,
+    addClip,
+    removeClip,
+    deleteSelected: deleteSelectedClip,
+    duplicateSelected: duplicateSelectedClip,
+    toggleMuteSelected: toggleMuteSelectedClip,
+    splitSelected: splitSelectedClip,
+    resetStarter,
+    splitClipAtTime,
+    selectClip: (idx) => {
+      if (typeof idx === 'number' && state.clips[idx]) {
+        const el = state.dom.lanesContainer ? state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + idx + '"]') : null;
+        selectClip(idx, el);
+      }
+    },
+    deselectClip,
+    getState: () => ({
+      clips: state.clips.slice(),
+      tracks: state.tracks.slice(),
+      playheadTime: state.playheadTime,
+      pixelsPerSecond: state.pixelsPerSecond,
+      laneHeight: state.laneHeight,
+      isPlaying: state.isPlaying,
+      isCollapsed: state.isCollapsed,
+      snapEnabled: state.snapEnabled,
+      selectedClipIndex: state.selectedClipIndex,
+      totalDuration: getTotalDuration(),
+      stageKey: state.stageKey,
+      stageDuration: state.stageDuration,
+      stageFps: state.stageFps,
+      isFrameZoom: isFrameZoom()
+    }),
+    getPeaks: (clipOrPath, bins) => typeof clipOrPath === 'string' ? getClipPeaks({ path: clipOrPath }, bins) : getClipPeaks(clipOrPath, bins),
+    extractPeaks,
+    parseWavPCM,
+    formatTime,
+    formatFrameTime,
+    getAdaptiveRulerSteps,
+    formatRulerLabel,
+    getRenderWidth,
+    ppsToSlider,
+    sliderToPps,
+    setClipGain,
+    clampGainDb,
+    formatGainDb,
+    handleDroppedAudioFile,
+    configureStageSync,
+    syncStageCues,
+    isPointInTimeline,
+    previewTileHover,
+    clearTileHover,
+    dropTileAtPoint,
+    getCalibrationData
+  };
+});
