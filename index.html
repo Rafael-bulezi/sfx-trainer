@@ -4113,11 +4113,30 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   position: relative;
   overflow-x: auto;
   overflow-y: hidden;
+  padding-bottom: 10px;
   -webkit-overflow-scrolling: touch;
   background: var(--surface);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 148, 134, 0.45) transparent;
+}
+.tl-scroll-viewport::-webkit-scrollbar {
+  height: 7px;
+}
+.tl-scroll-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+.tl-scroll-viewport::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(128, 148, 134, 0.42);
+}
+.tl-scroll-viewport::-webkit-scrollbar-thumb:hover {
+  background: rgba(88, 204, 2, 0.72);
 }
 [data-theme="dark"] .tl-scroll-viewport {
   background: #0d140f;
+}
+.tl-headers-column {
+  padding-bottom: 10px;
 }
 .tl-scroll-viewport.is-drag-over {
   box-shadow: inset 0 0 0 2px var(--green);
@@ -4132,6 +4151,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   position: relative;
   height: 26px;
   min-width: 100%;
+  overflow: hidden;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   font-family: var(--mono);
@@ -4371,10 +4391,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  padding: 3px 5px;
+  padding: 2px 5px;
   position: relative;
 }
 .tl-clip-head {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4387,7 +4409,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   overflow: hidden;
   white-space: nowrap;
   line-height: 1;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .tl-clip-label {
   text-overflow: ellipsis;
@@ -4520,6 +4542,83 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 [data-theme="dark"] .tl-clip-expand-grip {
   color: var(--clip-accent);
+}
+.tl-clip-env {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+}
+.tl-fade-handle {
+  position: absolute;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid var(--clip-accent, var(--green));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  z-index: 8;
+  display: none;
+  padding: 0;
+}
+.tl-clip.is-selected:not(.is-gain-hidden) .tl-fade-handle,
+.tl-fade-handle.has-fade {
+  display: block;
+}
+.tl-clip.is-narrow .tl-fade-handle:not(.has-fade) {
+  display: none;
+}
+.tl-fade-handle:hover,
+.tl-fade-handle.is-dragging {
+  transform: translateX(-50%) scale(1.22);
+}
+.tl-kf-diamond {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 1.5px;
+  background: #FFD43B;
+  border: 1.5px solid #3B2900;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%) rotate(45deg);
+  cursor: move;
+  z-index: 9;
+}
+.tl-kf-diamond:hover,
+.tl-kf-diamond.is-dragging {
+  background: #FFF3BF;
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.24);
+}
+.tl-clip-kf-btn {
+  display: none;
+  pointer-events: auto;
+  align-items: center;
+  justify-content: center;
+  height: 13px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 212, 59, 0.65);
+  background: rgba(59, 41, 0, 0.65);
+  color: #FFD43B;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.tl-clip.is-selected:not(.is-narrow) .tl-clip-kf-btn {
+  display: inline-flex;
+}
+.tl-clip-kf-btn:hover {
+  background: #FFD43B;
+  color: #3B2900;
 }
 
 /* Full-Height Playhead with Pentagon/Badge Scrubber */
@@ -4792,7 +4891,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   grid-row:2;
   min-width:0;
   min-height:0;
-  max-height:min(360px,48dvh);
+  max-height:min(390px,52dvh);
   display:flex;
   flex-direction:column;
   border-top:1px solid var(--line);
@@ -4812,7 +4911,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
 /* Perf & stacking fixes across the app */
 .ov-vid-sound{backdrop-filter:none;background:rgba(12,18,14,.88);}
-.ov-tile-list,.sel-rows,.tl-lanes-container{contain:layout style paint;}
+.ov-tile-list,.sel-rows{contain:layout style paint;}
 .tl-clip{contain:layout style;}
 .tl-playhead,.tl-hover-indicator,.ov-ghost,.ed-sfx-ghost{will-change:transform;}
 .toast{z-index:500;}
@@ -5911,7 +6010,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
 <script src="video-editor.js?v=20261128b"></script>
-<script src="timeline.js?v=20261128b"></script>
+<script src="timeline.js?v=20261128d"></script>
 
 <script>
 (() => {
