@@ -63,7 +63,7 @@
     }
   }
 
-  function createMasterLimiter(audioCtx) {
+  function createMasterLimiter(audioCtx, destNode) {
     if (!audioCtx || typeof audioCtx.createDynamicsCompressor !== 'function') return null;
     const comp = audioCtx.createDynamicsCompressor();
     const now = audioCtx.currentTime || 0;
@@ -72,7 +72,8 @@
     comp.ratio.setValueAtTime(12, now);
     comp.attack.setValueAtTime(0.003, now);
     comp.release.setValueAtTime(0.12, now);
-    return comp;
+    if (destNode) comp.connect(destNode);
+    return { input: comp, output: destNode || comp, node: comp };
   }
 
   function formatTimecode(sec) {

@@ -186,6 +186,28 @@ test('timeline.js supports 5000ms fades, disposable Voice FX chains, auditionCli
   timeline.deselectClip();
   assert.ok(selections.some((s) => s && s.index === idx));
   assert.ok(selections.some((s) => s && s.index === -1));
+
+  // Verify addClip preserves fadeInMs/fadeOutMs/layerType/voiceFx and auto-selects when requested
+  const added = timeline.addClip('hf-pop.wav', 1, 2.25, { fadeInMs: 300, fadeOutMs: 500, layerType: 'music', voiceFx: 'bass', select: true });
+  assert.equal(added.fadeInMs, 300);
+  assert.equal(added.fadeOutMs, 500);
+  assert.equal(added.layerType, 'music');
+  assert.equal(added.voiceFx, 'bass');
+  assert.equal(timeline.getState().selectedClipIndex, timeline.getState().clips.length - 1);
+
+  // Verify createMasterLimiter connects compressor to destNode and exposes .input
+  let limiterDest = null;
+  const mockComp = {
+    threshold: { setValueAtTime() {} },
+    knee: { setValueAtTime() {} },
+    ratio: { setValueAtTime() {} },
+    attack: { setValueAtTime() {} },
+    release: { setValueAtTime() {} },
+    connect(d) { limiterDest = d; }
+  };
+  const bus = VED.createMasterLimiter({ currentTime: 0, createDynamicsCompressor: () => mockComp }, mockDest);
+  assert.equal(bus.input, mockComp);
+  assert.equal(limiterDest, mockDest);
 });
 
 test('index.html wires Round-3 Split-View Editor, Home Ambient Dots, Card SVG Animations, EXP Removal, Auto-Audition, and parses cleanly', () => {

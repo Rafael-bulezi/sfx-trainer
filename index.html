@@ -3448,8 +3448,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   border:1.5px solid var(--line);background:var(--surface-2);
   display:flex;flex-direction:column;gap:7px;
 }
-.ed-insp-trim-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.ed-insp-trim-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}
 .ed-insp-trim-row .ed-btn{height:26px;padding:0 4px;font-size:10px;border-radius:8px;}
+.ed-seg-strip{display:flex;flex-wrap:wrap;gap:4px;}
+.ed-seg-chip{
+  height:22px;padding:0 7px;border-radius:6px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink-soft);
+  font:800 9.5px/1 var(--mono);cursor:pointer;
+}
+.ed-seg-chip:hover{border-color:var(--green);color:var(--ink);}
+.ed-seg-chip.is-active{background:var(--green-soft);border-color:var(--green);color:var(--st-fit-ink);}
 .ed-fade-presets{display:flex;gap:4px;}
 .ed-fade-chip{
   flex:1 1 0;height:21px;border-radius:6px;
@@ -4756,9 +4764,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   display:flex;
   flex-direction:column;
   overflow:hidden;
+  container-type:inline-size;
+  container-name:ed-sfx;
 }
 [data-theme="dark"] #editorScreen .ed-sfx-col{border-right-color:#1c2d21;}
 #editorScreen .ed-sfx-list{contain:layout style paint;}
+@container ed-sfx (min-width:440px){
+  #editorScreen .ed-sfx-list{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start;
+    gap:5px 6px;
+  }
+  #editorScreen .ed-sfx-empty{grid-column:1 / -1;}
+}
 #editorScreen .ed-inspector{
   grid-column:2;
   min-width:0;
@@ -4773,7 +4792,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   grid-row:2;
   min-width:0;
   min-height:0;
-  max-height:min(404px,52%);
+  max-height:min(360px,48dvh);
   display:flex;
   flex-direction:column;
   border-top:1px solid var(--line);
@@ -5636,6 +5655,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         </div>
         <div id="edSfxPills" class="ed-sfx-pills" role="tablist" aria-label="SFX categories">
           <button type="button" class="ed-sfx-pill is-active" role="tab" aria-selected="true" data-kind="all">All</button>
+          <button type="button" class="ed-sfx-pill" role="tab" aria-selected="false" data-kind="own">Own</button>
+          <button type="button" class="ed-sfx-pill" role="tab" aria-selected="false" data-kind="reels">Reels</button>
           <button type="button" class="ed-sfx-pill" role="tab" aria-selected="false" data-kind="pop">Pop</button>
           <button type="button" class="ed-sfx-pill" role="tab" aria-selected="false" data-kind="click">Click</button>
           <button type="button" class="ed-sfx-pill" role="tab" aria-selected="false" data-kind="typing">Typing</button>
@@ -5750,10 +5771,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <button id="edInspSegMuteBtn" class="ed-btn" type="button" aria-pressed="false">Audio On</button>
             </div>
             <span id="edInspSegRange" class="ed-insp-sub">00:00.00 → 00:00.00</span>
+            <div id="edSegChips" class="ed-seg-strip hidden"></div>
             <div class="ed-insp-trim-row">
               <button id="edSetInBtn" class="ed-btn" type="button" title="Set In at playhead (I)">In</button>
               <button id="edSetOutBtn" class="ed-btn" type="button" title="Set Out at playhead (O)">Out</button>
               <button id="edSplitBtn" class="ed-btn" type="button" title="Split video at playhead (S)">Split</button>
+              <button id="edDelSegBtn" class="ed-btn danger" type="button" title="Remove selected cut segment" disabled>Del</button>
               <button id="edResetBtn" class="ed-btn" type="button" title="Reset trim &amp; cuts">Reset</button>
             </div>
           </div>
@@ -5887,8 +5910,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261117m"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
-<script src="video-editor.js?v=20261126a"></script>
-<script src="timeline.js?v=20261118b"></script>
+<script src="video-editor.js?v=20261128b"></script>
+<script src="timeline.js?v=20261128b"></script>
 
 <script>
 (() => {
@@ -12970,6 +12993,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   const edInspSegLabel    = $('#edInspSegLabel');
   const edInspSegMuteBtn  = $('#edInspSegMuteBtn');
   const edInspSegRange    = $('#edInspSegRange');
+  const edSegChips        = $('#edSegChips');
+  const edDelSegBtn       = $('#edDelSegBtn');
 
   let edSession = null;
   let edPlaying = false;
@@ -13362,6 +13387,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (edInspSegRange) edInspSegRange.textContent = VED.formatTimecode(seg.srcStart) + ' → ' + VED.formatTimecode(seg.srcEnd);
       if (edInspSegMuteBtn) { edInspSegMuteBtn.setAttribute('aria-pressed', String(!!seg.muted)); edInspSegMuteBtn.textContent = seg.muted ? 'Muted' : 'Audio On'; }
     }
+    if (edSegChips) {
+      if (edSession.segments.length > 1) {
+        edSegChips.classList.remove('hidden');
+        edSegChips.innerHTML = edSession.segments.map((s, si) =>
+          '<button type="button" class="ed-seg-chip' + (si === edSession.selectedSegmentIndex ? ' is-active' : '') + '" data-ed-seg="' + si + '">' +
+          esc(s.label) + ' · ' + (s.srcEnd - s.srcStart).toFixed(1) + 's</button>'
+        ).join('');
+      } else {
+        edSegChips.classList.add('hidden');
+        edSegChips.innerHTML = '';
+      }
+    }
+    if (edDelSegBtn) edDelSegBtn.disabled = edSession.segments.length <= 1;
     edApplyAudioProps();
   }
 
@@ -13374,6 +13412,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edSetInBtn) edSetInBtn.disabled = !hasSess;
     if (edSetOutBtn) edSetOutBtn.disabled = !hasSess;
     if (edSplitBtn) edSplitBtn.disabled = !hasSess;
+    if (edDelSegBtn) edDelSegBtn.disabled = !hasSess || edSession.segments.length <= 1;
     if (edResetBtn) edResetBtn.disabled = !hasSess;
     if (edExportBtn && !edExportAbort) edExportBtn.disabled = !hasSess;
   }
@@ -13611,6 +13650,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     };
     const all = edGetLibraryEntries().filter(([name, meta]) => {
       if (edAudioTab === 'favs') { if (!edFavs.has(name)) return false; }
+      else if (edSfxKind === 'own') { if (!name.startsWith('own-')) return false; }
+      else if (edSfxKind === 'reels') { if (!name.startsWith('reels/')) return false; }
       else if (edSfxKind === 'custom') { if (!meta._isCustom) return false; }
       else if (edSfxKind !== 'all') {
         const hay = (name + ' ' + (meta.label || '') + ' ' + (meta.role || '') + ' ' + (meta.kind || '') + ' ' + (meta.selectionGroup || '')).toLowerCase();
@@ -13653,14 +13694,26 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edSfxList.innerHTML = musicHtml + sfxHtml;
   }
 
+  function edFindFreeTrack(atTime, dur) {
+    const tl = window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+    const clips = (tl && Array.isArray(tl.clips)) ? tl.clips : [];
+    const endT = atTime + Math.max(0.08, Number(dur) || 0.25);
+    for (let tr = 0; tr < 3; tr++) {
+      const conflict = clips.some(c => (c.track || 0) === tr && c.startTime < endT - 0.01 && (c.startTime + (c.duration || 0.2)) > atTime + 0.01);
+      if (!conflict) return tr;
+    }
+    return 0;
+  }
+
   function edAddSoundAtPlayhead(name) {
     const allMap = new Map(edGetLibraryEntries());
     const meta = allMap.get(name) || (CATALOG.sounds || {})[name];
     if (!meta || !window.SFX_TIMELINE || !window.SFX_TIMELINE.addClip) return;
-    window.SFX_TIMELINE.addClip(name, 0, edCurrentTime, { fadeInMs: 0, fadeOutMs: 0 });
+    const trk = edFindFreeTrack(edCurrentTime, meta.duration);
+    window.SFX_TIMELINE.addClip(name, trk, edCurrentTime, { fadeInMs: 0, fadeOutMs: 0, select: true });
     edRenderInspector();
     const tc = VED ? VED.formatTimecode(edCurrentTime) : edCurrentTime.toFixed(2) + 's';
-    toast('Added ' + (meta.label || name) + ' @ ' + tc, 1500);
+    toast('Added ' + (meta.label || name) + ' on Track ' + (trk + 1) + ' @ ' + tc, 1500);
   }
 
   function edRefreshExportMeta() {
@@ -14037,6 +14090,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   if (edSetInBtn) edSetInBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimInAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSeek(0); edSyncTimeline(); toast('Trimmed In.', 1400); } });
   if (edSetOutBtn) edSetOutBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimOutAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSeek(Math.min(edCurrentTime, VED.getEditedDuration(edSession.segments))); edSyncTimeline(); toast('Trimmed Out.', 1400); } });
   if (edSplitBtn) edSplitBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.splitAtTime(edSession.segments, edCurrentTime); if (r.didSplit) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = r.splitIndex; edSyncTimeline(); edRenderInspector(); toast('Split @ ' + VED.formatTimecode(edCurrentTime), 1400); } });
+  if (edDelSegBtn) edDelSegBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.deleteSegment(edSession.segments, edSession.selectedSegmentIndex); if (r.didDelete) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = Math.max(0, Math.min(edSession.selectedSegmentIndex, edSession.segments.length - 1)); const nextT = VED.sourceToTimeline(edSession.segments, edSession.selectedSegmentIndex, edSession.segments[edSession.selectedSegmentIndex].srcStart); edSeek(nextT); edSyncTimeline(); toast('Removed segment.', 1400); } });
+  if (edSegChips) {
+    edSegChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-ed-seg]');
+      if (!chip || !edSession || !VED) return;
+      const idx = Number(chip.dataset.edSeg);
+      const seg = edSession.segments[idx];
+      if (!seg) return;
+      edPause();
+      edSession.selectedSegmentIndex = idx;
+      edSeek(VED.sourceToTimeline(edSession.segments, idx, seg.srcStart));
+    });
+  }
   if (edResetBtn) edResetBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = VED.createFullSegments(edSession.source.duration); edSession.selectedSegmentIndex = 0; edSeek(0); edSyncTimeline(); toast('Reset cuts.', 1400); });
 
   // Single Export Button + Popover

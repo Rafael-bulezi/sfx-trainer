@@ -2187,13 +2187,25 @@
       trimEnd: 0,
       muted: false,
       gainDb: clampGainDb((extraMeta && typeof extraMeta.gainDb === 'number') ? extraMeta.gainDb : 0),
+      fadeInMs: (extraMeta && extraMeta.fadeInMs !== undefined) ? clampFadeMs(extraMeta.fadeInMs) : 0,
+      fadeOutMs: (extraMeta && extraMeta.fadeOutMs !== undefined) ? clampFadeMs(extraMeta.fadeOutMs) : 0,
+      layerType: (extraMeta && extraMeta.layerType === 'music') ? 'music' : 'sfx',
+      voiceFx: (extraMeta && VOICE_FX_PRESETS[extraMeta.voiceFx]) ? extraMeta.voiceFx : 'none',
+      keyframes: (extraMeta && Array.isArray(extraMeta.keyframes)) ? extraMeta.keyframes.slice() : [],
+      isCustom: !!(extraMeta && extraMeta.isCustom),
       isDetailExpanded: false,
       eventId: (extraMeta && extraMeta.eventId) || null,
       beatTime: (extraMeta && typeof extraMeta.beatTime === 'number') ? extraMeta.beatTime : null
     };
     state.clips.push(newClip);
+    if (extraMeta && extraMeta.select) {
+      state.selectedClipIndex = state.clips.length - 1;
+    }
     persistState();
     renderAll();
+    if (extraMeta && extraMeta.select && typeof state.onClipSelect === 'function') {
+      state.onClipSelect({ index: state.selectedClipIndex, clip: newClip });
+    }
     notifyClipChange('add', newClip);
     return newClip;
   }
