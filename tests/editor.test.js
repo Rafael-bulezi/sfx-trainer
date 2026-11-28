@@ -315,3 +315,43 @@ test('non-stacking track placement prevents overlapping clips on the same layer'
   timeline.resolveAllTrackOverlaps(collided);
   assert.strictEqual(new Set(collided.map((c) => c.track)).size, 3, 'colliding clips spread across Tracks 0, 1, 2');
 });
+
+test('resolveSoundMeta and resolveFetchUrl handle custom pack blob URLs, house fallback, and non-wav extensions', () => {
+  const prevWindow = global.window;
+  global.window = {
+    SFX_CATALOG: {
+      sounds: {
+        'mixkit-click.wav': {
+          label: 'mixkit-click',
+          path: 'pack://p-test/mixkit-click.wav',
+          ref: 'pack://p-test/mixkit-click.wav',
+          src: 'blob:http://127.0.0.1:8777/fake-blob-id',
+          duration: 0.24
+        }
+      }
+    },
+    SFX_HOUSE_SOUNDS: {
+      'hf-click.wav': { label: 'hf-click', path: 'assets/sfx/hf-click.wav', duration: 0.37 },
+      'reels/kenney-ui_click1.ogg': { label: 'kenney-ui_click1', path: 'assets/sfx/reels/kenney-ui_click1.ogg', duration: 0.12 },
+      'reels/ytsfx_1-click-mouse.mp3': { label: 'ytsfx_1-click-mouse', path: 'assets/sfx/reels/ytsfx_1-click-mouse.mp3', duration: 0.18 }
+    }
+  };
+  try {
+    const packMeta = timeline.resolveSoundMeta('mixkit-click.wav');
+    assert.strictEqual(packMeta.path, 'blob:http://127.0.0.1:8777/fake-blob-id');
+    assert.strictEqual(timeline.resolveFetchUrl('pack://p-test/mixkit-click.wav'), 'blob:http://127.0.0.1:8777/fake-blob-id');
+
+    const houseMeta = timeline.resolveSoundMeta('hf-click.wav');
+    assert.strictEqual(houseMeta.path, 'assets/sfx/hf-click.wav');
+
+    const oggMeta = timeline.resolveSoundMeta('reels/kenney-ui_click1.ogg');
+    assert.strictEqual(oggMeta.id, 'reels/kenney-ui_click1.ogg');
+    assert.strictEqual(oggMeta.path, 'assets/sfx/reels/kenney-ui_click1.ogg');
+
+    const mp3Meta = timeline.resolveSoundMeta('reels/ytsfx_1-click-mouse.mp3');
+    assert.strictEqual(mp3Meta.id, 'reels/ytsfx_1-click-mouse.mp3');
+    assert.strictEqual(mp3Meta.path, 'assets/sfx/reels/ytsfx_1-click-mouse.mp3');
+  } finally {
+    global.window = prevWindow;
+  }
+});

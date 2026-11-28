@@ -386,16 +386,23 @@
   }
 
   function resolveSoundMeta(soundId) {
-    let cat = null;
-    if (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) {
-      cat = window.SFX_CATALOG.sounds;
+    const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
+    const house = (typeof window !== 'undefined' && window.SFX_HOUSE_SOUNDS) ? window.SFX_HOUSE_SOUNDS : null;
+    const raw = String(soundId || '');
+    const hasAudioExt = /\.(wav|mp3|ogg|m4a|flac|webm)$/i.test(raw);
+    let key = raw;
+    let entry = (cat && cat[raw]) || (house && house[raw]) || null;
+    if (!entry && !hasAudioExt) {
+      const wavKey = raw + '.wav';
+      entry = (cat && cat[wavKey]) || (house && house[wavKey]) || null;
+      key = wavKey;
     }
-    const key = soundId.endsWith('.wav') ? soundId : (soundId + '.wav');
-    const entry = (cat && cat[key]) || {};
+    entry = entry || {};
+    const resolvedPath = entry.src || entry.path || ('assets/sfx/' + key);
     return {
       id: key,
-      name: entry.label || entry.id || soundId.replace('.wav', ''),
-      path: entry.path || ('assets/sfx/' + key),
+      name: entry.label || entry.id || key.replace(/\.(wav|mp3|ogg|m4a|flac|webm)$/i, ''),
+      path: resolvedPath,
       duration: entry.duration || 1.0,
       onsetSec: Number.isFinite(Number(entry.onsetSec)) ? Number(entry.onsetSec) : 0,
       kindLabel: entry.kindLabel || 'SFX'
@@ -721,19 +728,59 @@
     }
   }
 
+  function resolveFetchUrl(pathOrId) {
+    if (!pathOrId || typeof pathOrId !== 'string') return pathOrId;
+    if (pathOrId.startsWith('blob:') || pathOrId.startsWith('data:') || pathOrId.startsWith('http://') || pathOrId.startsWith('https://')) {
+      return pathOrId;
+    }
+    const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
+    const house = (typeof window !== 'undefined' && window.SFX_HOUSE_SOUNDS) ? window.SFX_HOUSE_SOUNDS : null;
+    if (pathOrId.startsWith('pack://')) {
+      if (cat) {
+        const tail = pathOrId.slice(pathOrId.lastIndexOf('/') + 1);
+        let decodedTail = tail;
+        try { decodedTail = decodeURIComponent(tail); } catch (_) {}
+        for (const [k, entry] of Object.entries(cat)) {
+          if (!entry || !entry.src) continue;
+          if (entry.path === pathOrId || entry.ref === pathOrId || k === tail || k === decodedTail) {
+            return entry.src;
+          }
+        }
+      }
+      return pathOrId;
+    }
+    if (cat && cat[pathOrId] && (cat[pathOrId].src || cat[pathOrId].path)) {
+      return resolveFetchUrl(cat[pathOrId].src || cat[pathOrId].path);
+    }
+    if (house && house[pathOrId] && (house[pathOrId].src || house[pathOrId].path)) {
+      return house[pathOrId].src || house[pathOrId].path;
+    }
+    return pathOrId.replace(/\.(ogg|mp3|m4a|flac|webm)\.wav$/i, '.$1');
+  }
+
   async function fetchAndDecodeBuffer(path) {
+    const fetchUrl = resolveFetchUrl(path);
     if (state.audioBuffers.has(path)) return state.audioBuffers.get(path);
+    if (fetchUrl !== path && state.audioBuffers.has(fetchUrl)) {
+      const cached = state.audioBuffers.get(fetchUrl);
+      state.audioBuffers.set(path, cached);
+      if (state.rawPcmMap.has(fetchUrl)) state.rawPcmMap.set(path, state.rawPcmMap.get(fetchUrl));
+      return cached;
+    }
     if (state.pendingFetches && state.pendingFetches.has(path)) return state.pendingFetches.get(path);
     const ctx = getAudioContext();
     if (!ctx) return null;
     const p = (async () => {
       try {
-        const resp = await fetch(path);
-        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' loading ' + path);
+        const resp = await fetch(fetchUrl);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' loading ' + fetchUrl);
         const arrayBuffer = await resp.arrayBuffer();
         const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
         state.audioBuffers.set(path, audioBuffer);
-        state.rawPcmMap.set(path, audioBuffer.getChannelData(0));
+        if (fetchUrl !== path) state.audioBuffers.set(fetchUrl, audioBuffer);
+        const ch0 = audioBuffer.getChannelData(0);
+        state.rawPcmMap.set(path, ch0);
+        if (fetchUrl !== path) state.rawPcmMap.set(fetchUrl, ch0);
         return audioBuffer;
       } finally {
         if (state.pendingFetches) state.pendingFetches.delete(path);
@@ -743,8 +790,43 @@
     return p;
   }
 
+  function syncClipLivePath(c) {
+    if (!c || c.isCustom) return;
+    const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
+    const entry = cat && c.id ? cat[c.id] : null;
+    if (entry && entry.src) {
+      c.path = entry.src;
+    } else if (c.path && c.path.startsWith('pack://')) {
+      const next = resolveFetchUrl(c.path);
+      if (next && next !== c.path) c.path = next;
+    }
+  }
+
+  function refreshPackAudio() {
+    for (const key of Array.from(state.audioBuffers.keys())) {
+      if (typeof key === 'string' && key.startsWith('pack://')) state.audioBuffers.delete(key);
+    }
+    for (const key of Array.from(state.rawPcmMap.keys())) {
+      if (typeof key === 'string' && key.startsWith('pack://')) state.rawPcmMap.delete(key);
+    }
+    const lists = [];
+    if (Array.isArray(state.clips)) lists.push(state.clips);
+    if (state.clipsBySlot) {
+      for (const list of Object.values(state.clipsBySlot)) {
+        if (Array.isArray(list)) lists.push(list);
+      }
+    }
+    for (const list of lists) {
+      for (const c of list) syncClipLivePath(c);
+    }
+    if (state.dom && state.dom.lanesContainer) {
+      renderLanes();
+    }
+  }
+
   async function getClipPeaks(clip, numBins) {
     const bins = numBins || 100;
+    syncClipLivePath(clip);
     let pcm = state.rawPcmMap.get(clip.path);
     if (!pcm && clip.path && !clip.path.startsWith('custom-')) {
       try {
@@ -2574,6 +2656,7 @@
 
       const decodedPairs = await Promise.all(playable.map(async (item) => {
         try {
+          syncClipLivePath(item.clip);
           let buf = state.customAudioBuffers.get(item.clip.path);
           if (!buf && item.clip.path && !item.clip.path.startsWith('custom-')) {
             buf = await fetchAndDecodeBuffer(item.clip.path);
@@ -3860,6 +3943,9 @@
     findNearestValidStartOnTrack,
     resolveClipPlacement,
     resolveAllTrackOverlaps,
+    resolveSoundMeta,
+    resolveFetchUrl,
+    refreshPackAudio,
     VOICE_FX_PRESETS,
     connectVoiceFxChain,
     clampFadeMs,

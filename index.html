@@ -6147,7 +6147,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
 <script src="video-editor.js?v=20261128b"></script>
-<script src="timeline.js?v=20261128h"></script>
+<script src="timeline.js?v=20261128k"></script>
 
 <script>
 (() => {
@@ -7118,6 +7118,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   /* ---------- sound packs ---------- */
 
   const HOUSE_SOUNDS = JSON.parse(JSON.stringify(CATALOG.sounds || {}));
+  window.SFX_HOUSE_SOUNDS = HOUSE_SOUNDS;
   const HOUSE_VERSION = CATALOG.version;
   const PACK_DB = 'sfx-trainer-pack';
   let ACTIVE_PACK = null;
@@ -7128,8 +7129,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   function soundSrc(name) {
-    const m = SOUND_MAP.get(name) || {};
-    return m.src || ('assets/sfx/' + name);
+    const m = SOUND_MAP.get(name) || HOUSE_SOUNDS[name] || {};
+    return m.src || m.path || ('assets/sfx/' + name);
   }
 
   function curationMap() {
@@ -7187,6 +7188,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     setPackUi();
     renderSelection();
     renderPackPanel();
+    if (typeof edRenderSfxLibrary === 'function') edRenderSfxLibrary();
+    if (window.SFX_TIMELINE && window.SFX_TIMELINE.refreshPackAudio) window.SFX_TIMELINE.refreshPackAudio();
     if (!trainerScreen.classList.contains('hidden')) showStart();
   }
 
@@ -7199,6 +7202,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     setPackUi();
     renderSelection();
     renderPackPanel();
+    if (typeof edRenderSfxLibrary === 'function') edRenderSfxLibrary();
+    if (window.SFX_TIMELINE && window.SFX_TIMELINE.refreshPackAudio) window.SFX_TIMELINE.refreshPackAudio();
     if (!trainerScreen.classList.contains('hidden')) showStart();
   }
 
@@ -7349,23 +7354,34 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   function initAudio() {
     for (const name of SOUNDS) {
-      const m = SOUND_MAP.get(name) || {};
-      const a = new Audio(m.src || soundSrc(name));
-      a.preload = 'auto';
-      a.volume = 0.7;
-      a.addEventListener('error', () => {
-        missingAudio.add(name);
-        syncAudioStatus();
-      });
-      a.addEventListener('canplaythrough', () => {
-        if (missingAudio.has(name)) {
-          missingAudio.delete(name);
-          syncAudioStatus();
-        }
-      });
-      audioMap.set(name, a);
-      try { a.load(); } catch (e) { /* ignore */ }
+      registerAudioEntry(name);
     }
+  }
+
+  function registerAudioEntry(name) {
+    const m = SOUND_MAP.get(name) || HOUSE_SOUNDS[name] || {};
+    const a = new Audio(m.src || soundSrc(name));
+    a.preload = 'auto';
+    a.volume = 0.7;
+    a.addEventListener('error', () => {
+      missingAudio.add(name);
+      syncAudioStatus();
+    });
+    a.addEventListener('canplaythrough', () => {
+      if (missingAudio.has(name)) {
+        missingAudio.delete(name);
+        syncAudioStatus();
+      }
+    });
+    a.addEventListener('ended', () => {
+      if (typeof edPlayingPreviewSound !== 'undefined' && edPlayingPreviewSound === name) {
+        edPlayingPreviewSound = null;
+        if (typeof edRenderSfxLibrary === 'function') edRenderSfxLibrary();
+      }
+    });
+    audioMap.set(name, a);
+    try { a.load(); } catch (e) { /* ignore */ }
+    return a;
   }
 
   function syncAudioStatus() {
@@ -8923,7 +8939,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   function previewSound(name) {
-    const a = audioMap.get(name);
+    let a = audioMap.get(name);
+    if (!a && (SOUND_MAP.has(name) || HOUSE_SOUNDS[name])) {
+      a = registerAudioEntry(name);
+    }
     if (!a) {
       toast('No audio registered for ' + name + '.');
       return;
@@ -14155,6 +14174,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if (mv.pointerId !== startPointerId) return;
         if (!dragging && Math.hypot(mv.clientX - startX, mv.clientY - startY) >= 7) {
           dragging = true; row.classList.add('is-dragging');
+          document.querySelectorAll('.ed-sfx-ghost').forEach(g => g.remove());
           ghost = document.createElement('div'); ghost.className = 'ed-sfx-ghost';
           ghost.textContent = row.querySelector('.ed-sfx-name')?.textContent || sound;
           document.body.appendChild(ghost);
