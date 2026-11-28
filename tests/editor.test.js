@@ -268,4 +268,50 @@ test('index.html wires Round-3 Split-View Editor, Home Ambient Dots, Card SVG An
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   const appScript = scripts[scripts.length - 1][1];
   assert.doesNotThrow(() => new Function(appScript), 'App inline script must parse cleanly');
+
+  // Hover-expand (>1.2s) & direct tile keyframe delete styles/hooks
+  assert.ok(html.includes('.tl-clip.is-hover-expanded'));
+  assert.ok(html.includes('.tl-kf-del-btn'));
+  const tlSrc = fs.readFileSync(path.join(ROOT, 'timeline.js'), 'utf8');
+  assert.ok(tlSrc.includes('HOVER_EXPAND_DELAY_MS = 1200'));
+  assert.ok(tlSrc.includes("btn.addEventListener('contextmenu'"));
+  assert.ok(tlSrc.includes('getTrackIndexFromY(ev.clientY)'));
+});
+
+test('non-stacking track placement prevents overlapping clips on the same layer', () => {
+  timeline.resetStarter();
+  timeline.setZoom(100);
+
+  // Fill Track 0..2 at t=5.0s via repeated addClip at same timestamp/track
+  const cA = timeline.addClip('bubble-pop.wav', 0, 6.0);
+  const cB = timeline.addClip('bubble-pop.wav', 0, 6.0);
+  const cC = timeline.addClip('bubble-pop.wav', 0, 6.0);
+  const cD = timeline.addClip('bubble-pop.wav', 0, 6.0);
+
+  assert.strictEqual(cA.track, 0);
+  assert.strictEqual(cB.track, 1);
+  assert.strictEqual(cC.track, 2);
+  // 4th clip at same time cannot stack on Track 0..2 so it shifts cleanly past cA
+  assert.ok(cD.startTime >= cA.startTime + cA.duration - 0.002, '4th clip slides to free slot without stacking');
+
+  // Verify no two clips on any single track overlap
+  const all = timeline.getState().clips;
+  for (let trk = 0; trk < 3; trk++) {
+    const lane = all.filter((c) => (c.track || 0) === trk).sort((a, b) => a.startTime - b.startTime);
+    for (let i = 1; i < lane.length; i++) {
+      assert.ok(
+        lane[i].startTime >= lane[i - 1].startTime + lane[i - 1].duration - 0.002,
+        `Track ${trk} clips ${i - 1} & ${i} must not overlap`
+      );
+    }
+  }
+
+  // Test resolveAllTrackOverlaps unstacks deliberately colliding clips
+  const collided = [
+    { id: 'hf-pop.wav', startTime: 1.0, duration: 0.72, track: 0 },
+    { id: 'hf-click.wav', startTime: 1.1, duration: 0.37, track: 0 },
+    { id: 'swoosh-quick.wav', startTime: 1.15, duration: 0.75, track: 0 }
+  ];
+  timeline.resolveAllTrackOverlaps(collided);
+  assert.strictEqual(new Set(collided.map((c) => c.track)).size, 3, 'colliding clips spread across Tracks 0, 1, 2');
 });

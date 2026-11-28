@@ -345,6 +345,11 @@
     isInteracting: false,
     snapEnabled: true,
     selectedClipIndex: -1,
+    selectedKeyframe: { clipIndex: -1, kfIndex: -1 },
+    hoverExpandTimerId: null,
+    hoverRedrawTimerId: null,
+    hoverExpandedClipEl: null,
+    hoveredClipEl: null,
     history: [],
     redoStack: [],
     audioCtx: null,
@@ -397,10 +402,125 @@
     };
   }
 
+  const OVERLAP_EPS = 0.002;
+
+  function intervalsOverlap(aStart, aDur, bStart, bDur, eps) {
+    const margin = typeof eps === 'number' ? eps : OVERLAP_EPS;
+    return (aStart + Math.max(0.02, aDur)) > (bStart + margin) && (bStart + Math.max(0.02, bDur)) > (aStart + margin);
+  }
+
+  function hasTrackConflict(trackIdx, startTime, duration, excludeIndex, listRef) {
+    const list = listRef || state.clips;
+    for (let i = 0; i < list.length; i++) {
+      if (i === excludeIndex) continue;
+      const other = list[i];
+      if (!other || (other.track || 0) !== trackIdx) continue;
+      if (intervalsOverlap(startTime, duration, other.startTime || 0, other.duration || 0.05)) {
+        return other;
+      }
+    }
+    return null;
+  }
+
+  function findNearestValidStartOnTrack(trackIdx, targetStart, duration, excludeIndex, listRef) {
+    const list = listRef || state.clips;
+    const dur = Math.max(0.02, Number(duration) || 0.2);
+    const req = Math.max(0, Math.round((Number(targetStart) || 0) * 1000) / 1000);
+    if (!hasTrackConflict(trackIdx, req, dur, excludeIndex, list)) return req;
+
+    const siblings = list
+      .map((c, idx) => ({ c, idx }))
+      .filter(({ c, idx }) => idx !== excludeIndex && c && (c.track || 0) === trackIdx)
+      .sort((a, b) => (a.c.startTime || 0) - (b.c.startTime || 0));
+
+    let bestCand = null;
+    let bestDist = Infinity;
+    let cursor = 0;
+
+    for (let s = 0; s <= siblings.length; s++) {
+      const gapEnd = s < siblings.length ? Math.max(cursor, siblings[s].c.startTime || 0) : Infinity;
+      if (gapEnd - cursor >= dur - OVERLAP_EPS) {
+        const maxStart = gapEnd === Infinity ? Infinity : Math.max(cursor, gapEnd - dur);
+        const cand = Math.max(cursor, Math.min(maxStart, req));
+        if (!hasTrackConflict(trackIdx, cand, dur, excludeIndex, list)) {
+          const d = Math.abs(cand - req);
+          if (d < bestDist - 1e-6) {
+            bestDist = d;
+            bestCand = cand;
+          }
+        }
+      }
+      if (s < siblings.length) {
+        const sc = siblings[s].c;
+        cursor = Math.max(cursor, (sc.startTime || 0) + Math.max(0.02, sc.duration || 0.05));
+      }
+    }
+
+    return Math.round(Math.max(0, bestCand !== null ? bestCand : req) * 1000) / 1000;
+  }
+
+  function resolveClipPlacement(startTime, duration, preferredTrack, opts) {
+    const trackCount = state.tracks ? state.tracks.length : 3;
+    const pref = Math.max(0, Math.min(trackCount - 1, Number(preferredTrack) || 0));
+    const excludeIdx = opts && typeof opts.excludeIndex === 'number' ? opts.excludeIndex : -1;
+    const listRef = (opts && opts.listRef) || state.clips;
+    const dur = Math.max(0.02, Number(duration) || 0.2);
+    const reqStart = Math.max(0, Math.round((Number(startTime) || 0) * 1000) / 1000);
+
+    if (!hasTrackConflict(pref, reqStart, dur, excludeIdx, listRef)) {
+      return { track: pref, startTime: reqStart };
+    }
+    if (opts && opts.keepTrack) {
+      return { track: pref, startTime: findNearestValidStartOnTrack(pref, reqStart, dur, excludeIdx, listRef) };
+    }
+
+    for (let offset = 1; offset < trackCount; offset++) {
+      const alt = (pref + offset) % trackCount;
+      if (state.tracks[alt] && state.tracks[alt].visible === false) continue;
+      if (!hasTrackConflict(alt, reqStart, dur, excludeIdx, listRef)) {
+        return { track: alt, startTime: reqStart };
+      }
+    }
+
+    let bestTrack = pref;
+    let bestStart = findNearestValidStartOnTrack(pref, reqStart, dur, excludeIdx, listRef);
+    let bestDist = Math.abs(bestStart - reqStart);
+    for (let offset = 1; offset < trackCount; offset++) {
+      const alt = (pref + offset) % trackCount;
+      if (state.tracks[alt] && state.tracks[alt].visible === false) continue;
+      const cand = findNearestValidStartOnTrack(alt, reqStart, dur, excludeIdx, listRef);
+      const d = Math.abs(cand - reqStart);
+      if (d < bestDist - 0.01) {
+        bestDist = d;
+        bestStart = cand;
+        bestTrack = alt;
+      }
+    }
+    return { track: bestTrack, startTime: bestStart };
+  }
+
+  function resolveAllTrackOverlaps(listRef) {
+    const list = listRef || state.clips;
+    if (!Array.isArray(list) || list.length <= 1) return;
+    const placed = [];
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      if (!c) continue;
+      const trk = Math.max(0, Math.min((state.tracks ? state.tracks.length : 3) - 1, c.track || 0));
+      const res = resolveClipPlacement(c.startTime || 0, c.duration || 0.2, trk, { listRef: placed });
+      c.track = res.track;
+      c.startTime = res.startTime;
+      placed.push(c);
+    }
+  }
+
   function snapshotHistory() {
     const cleanClips = state.clips.map((c) => {
       const copy = Object.assign({}, c);
       delete copy.peaks;
+      if (Array.isArray(c.keyframes)) {
+        copy.keyframes = c.keyframes.map((k) => ({ t: k.t, gainDb: k.gainDb }));
+      }
       return copy;
     });
     state.history.push(JSON.stringify({
@@ -569,6 +689,10 @@
 
     if (!state.clips.length && !state.activeSlot) {
       state.clips = STARTER_CLIPS.map(c => hydrateClip(c));
+    }
+    resolveAllTrackOverlaps(state.clips);
+    if (state.clipsBySlot) {
+      Object.values(state.clipsBySlot).forEach(list => resolveAllTrackOverlaps(list));
     }
   }
 
@@ -1037,8 +1161,94 @@
     });
   }
 
+  const HOVER_EXPAND_DELAY_MS = 1200;
+
+  function clearHoverTimers() {
+    if (state.hoverExpandTimerId) {
+      clearTimeout(state.hoverExpandTimerId);
+      state.hoverExpandTimerId = null;
+    }
+    if (state.hoverRedrawTimerId) {
+      clearTimeout(state.hoverRedrawTimerId);
+      state.hoverRedrawTimerId = null;
+    }
+  }
+
+  function redrawClipCanvasEl(clipEl, clip) {
+    if (!clipEl || !clip || !clip.peaks) return;
+    const canvas = clipEl.querySelector('.tl-clip-canvas');
+    if (canvas) {
+      drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isCurrentDarkTheme(), clip.gainDb, clip);
+    }
+  }
+
+  function collapseHoverExpand(targetEl, immediate) {
+    clearHoverTimers();
+    const el = targetEl || state.hoverExpandedClipEl;
+    if (!el) return;
+    if (el.dataset.baseLeft !== undefined) el.style.left = el.dataset.baseLeft;
+    if (el.dataset.baseWidth !== undefined) el.style.width = el.dataset.baseWidth;
+    if (el.dataset.wasNarrow === '1') el.classList.add('is-narrow');
+    if (el.dataset.wasGainHidden === '1') el.classList.add('is-gain-hidden');
+    el.classList.remove('is-hover-expanded', 'is-expand-down', 'is-expand-center', 'is-expand-up');
+    delete el.dataset.collapseOnUp;
+    if (state.hoverExpandedClipEl === el) state.hoverExpandedClipEl = null;
+
+    const idx = parseInt(el.dataset.index, 10);
+    const clip = (!Number.isNaN(idx) && state.clips[idx]) ? state.clips[idx] : null;
+    if (immediate) {
+      redrawClipCanvasEl(el, clip);
+    } else if (clip) {
+      state.hoverRedrawTimerId = setTimeout(() => {
+        state.hoverRedrawTimerId = null;
+        if (el.isConnected && !el.classList.contains('is-hover-expanded')) {
+          redrawClipCanvasEl(el, clip);
+        }
+      }, 250);
+    }
+  }
+
+  function expandTileForHover(clipEl, clip) {
+    if (!clipEl || !clipEl.isConnected || state.isInteracting || !clip) return;
+    if (state.hoverExpandedClipEl && state.hoverExpandedClipEl !== clipEl) {
+      collapseHoverExpand(state.hoverExpandedClipEl, true);
+    }
+    const lanes = state.dom.lanesContainer ? Array.from(state.dom.lanesContainer.querySelectorAll('.tl-lane')) : [];
+    const visIdx = lanes.indexOf(clipEl.parentElement);
+    const dirClass = (lanes.length <= 1 || visIdx <= 0)
+      ? 'is-expand-down'
+      : (visIdx >= lanes.length - 1 ? 'is-expand-up' : 'is-expand-center');
+
+    const baseLeft = (clip.startTime || 0) * state.pixelsPerSecond;
+    const baseWidth = Math.max(8, (clip.duration || 0.2) * state.pixelsPerSecond);
+    const expWidth = baseWidth < 210
+      ? Math.min(280, Math.max(180, Math.round(baseWidth * 2)))
+      : Math.round(baseWidth * 1.12);
+    const expLeft = Math.max(0, Math.round(baseLeft - (expWidth - baseWidth) / 2));
+
+    clipEl.dataset.baseLeft = baseLeft + 'px';
+    clipEl.dataset.baseWidth = baseWidth + 'px';
+    clipEl.dataset.wasNarrow = clipEl.classList.contains('is-narrow') ? '1' : '0';
+    clipEl.dataset.wasGainHidden = clipEl.classList.contains('is-gain-hidden') ? '1' : '0';
+
+    clipEl.classList.remove('is-narrow', 'is-gain-hidden', 'is-expand-down', 'is-expand-center', 'is-expand-up');
+    clipEl.classList.add('is-hover-expanded', dirClass);
+    clipEl.style.left = expLeft + 'px';
+    clipEl.style.width = expWidth + 'px';
+    state.hoverExpandedClipEl = clipEl;
+
+    redrawClipCanvasEl(clipEl, clip);
+    state.hoverRedrawTimerId = setTimeout(() => {
+      state.hoverRedrawTimerId = null;
+      if (clipEl.isConnected && clipEl.classList.contains('is-hover-expanded')) {
+        redrawClipCanvasEl(clipEl, clip);
+      }
+    }, 250);
+  }
+
   // Render Lanes and multi-track clips
   function renderLanes() {
+    collapseHoverExpand(null, true);
     if (!state.dom.lanesContainer) return;
     state.dom.lanesContainer.innerHTML = '';
     const renderWidth = getRenderWidth();
@@ -1142,23 +1352,59 @@
 
     const waveArea = clipEl.querySelector('.tl-clip-wave-area');
     if (waveArea) {
-      waveArea.querySelectorAll('.tl-kf-diamond').forEach(el => el.remove());
+      waveArea.querySelectorAll('.tl-kf-anchor, .tl-kf-diamond').forEach(el => el.remove());
       const kfs = Array.isArray(clip.keyframes) ? clip.keyframes : [];
       kfs.forEach((kf, kfIdx) => {
+        const leftPct = Math.max(3, Math.min(97, (kf.t / dur) * 100));
+        const topPct = gainDbToPercent(kf.gainDb);
+        const isActiveKf = state.selectedKeyframe &&
+          state.selectedKeyframe.clipIndex === index &&
+          state.selectedKeyframe.kfIndex === kfIdx;
+
+        const anchor = document.createElement('div');
+        anchor.className = 'tl-kf-anchor' + (isActiveKf ? ' is-active-kf' : '');
+        anchor.style.left = leftPct + '%';
+        anchor.style.top = topPct.toFixed(1) + '%';
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tl-kf-diamond';
-        btn.style.left = Math.max(3, Math.min(97, (kf.t / dur) * 100)) + '%';
-        btn.style.top = gainDbToPercent(kf.gainDb).toFixed(1) + '%';
-        btn.title = `Keyframe ${(clip.startTime + kf.t).toFixed(2)}s · ${formatGainDb(kf.gainDb)} (Drag to move, double-click to delete)`;
+        btn.title = `Keyframe ${(clip.startTime + kf.t).toFixed(2)}s · ${formatGainDb(kf.gainDb)} (Drag · Right-click, × or Del to delete)`;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'tl-kf-del-btn' + (topPct < 30 ? ' flip-below' : '') + (leftPct > 78 ? ' flip-left' : '');
+        delBtn.textContent = '×';
+        delBtn.title = 'Delete keyframe';
+        delBtn.setAttribute('aria-label', 'Delete keyframe');
+        delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          removeClipKeyframe(index, kfIdx);
+        });
+
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          removeClipKeyframe(index, kfIdx);
+        });
         btn.addEventListener('dblclick', (e) => {
           e.stopPropagation();
           removeClipKeyframe(index, kfIdx);
         });
         btn.addEventListener('pointerdown', (e) => {
+          if (e.button === 2) {
+            e.stopPropagation();
+            return;
+          }
           if (e.button !== 0) return;
           e.stopPropagation();
+          state.selectedKeyframe = { clipIndex: index, kfIndex };
           selectClip(index, clipEl);
+          waveArea.querySelectorAll('.tl-kf-anchor').forEach((el, ai) => {
+            el.classList.toggle('is-active-kf', ai === kfIdx);
+          });
+          try { btn.focus({ preventScroll: true }); } catch (_) {}
           snapshotHistory();
           state.isInteracting = true;
           btn.classList.add('is-dragging');
@@ -1171,8 +1417,12 @@
             const nextDb = clampGainDb(Math.abs(rawDb) < 0.35 ? 0 : rawDb);
             kf.t = nextT;
             kf.gainDb = nextDb;
-            btn.style.left = Math.max(3, Math.min(97, (nextT / dur) * 100)) + '%';
-            btn.style.top = gainDbToPercent(nextDb).toFixed(1) + '%';
+            const nx = Math.max(3, Math.min(97, (nextT / dur) * 100));
+            const ny = gainDbToPercent(nextDb);
+            anchor.style.left = nx + '%';
+            anchor.style.top = ny.toFixed(1) + '%';
+            delBtn.classList.toggle('flip-below', ny < 30);
+            delBtn.classList.toggle('flip-left', nx > 78);
             if (envSvg) {
               envSvg.innerHTML = buildEnvelopeSvgMarkup(clip, dur).svgParts;
             }
@@ -1184,15 +1434,24 @@
             btn.classList.remove('is-dragging');
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
-            if (Array.isArray(clip.keyframes)) clip.keyframes.sort((a, b) => a.t - b.t);
+            if (Array.isArray(clip.keyframes)) {
+              const movedKf = kf;
+              clip.keyframes.sort((a, b) => a.t - b.t);
+              state.selectedKeyframe = { clipIndex: index, kfIndex: clip.keyframes.indexOf(movedKf) };
+            }
             renderClipEnvelopeDOM(clipEl, clip, index);
             persistState();
             notifyClipChange('keyframe', clip);
+            if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
+              collapseHoverExpand(clipEl);
+            }
           }
           window.addEventListener('pointermove', onMove);
           window.addEventListener('pointerup', onUp);
         });
-        waveArea.appendChild(btn);
+        anchor.appendChild(btn);
+        anchor.appendChild(delBtn);
+        waveArea.appendChild(anchor);
       });
     }
   }
@@ -1320,6 +1579,9 @@
     if (kfIndex < 0 || kfIndex >= clip.keyframes.length) return clip.keyframes.slice();
     if (!(opts && opts.skipHistory)) snapshotHistory();
     clip.keyframes.splice(kfIndex, 1);
+    if (state.selectedKeyframe && state.selectedKeyframe.clipIndex === index) {
+      state.selectedKeyframe = { clipIndex: -1, kfIndex: -1 };
+    }
     if (state.dom.lanesContainer) {
       const clipEl = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + index + '"]');
       if (clipEl) {
@@ -1421,6 +1683,38 @@
       });
     }
 
+    // Hover > 1.2s subtle 2x calibration expansion
+    clipEl.addEventListener('pointerenter', () => {
+      state.hoveredClipEl = clipEl;
+      if (state.isInteracting) return;
+      clearHoverTimers();
+      state.hoverExpandTimerId = setTimeout(() => {
+        state.hoverExpandTimerId = null;
+        if (!state.isInteracting && state.hoveredClipEl === clipEl) {
+          expandTileForHover(clipEl, clip);
+        }
+      }, HOVER_EXPAND_DELAY_MS);
+    });
+    clipEl.addEventListener('pointerleave', () => {
+      if (state.hoveredClipEl === clipEl) state.hoveredClipEl = null;
+      if (state.hoverExpandTimerId) {
+        clearTimeout(state.hoverExpandTimerId);
+        state.hoverExpandTimerId = null;
+      }
+      if (state.isInteracting) {
+        if (clipEl.classList.contains('is-hover-expanded')) clipEl.dataset.collapseOnUp = '1';
+        return;
+      }
+      if (clipEl.classList.contains('is-hover-expanded')) {
+        state.hoverExpandTimerId = setTimeout(() => {
+          state.hoverExpandTimerId = null;
+          if (!state.isInteracting && state.hoveredClipEl !== clipEl) {
+            collapseHoverExpand(clipEl);
+          }
+        }, 120);
+      }
+    });
+
     // Draggable CapCut Fade In / Fade Out corner handles inside the clip wave area
     ['in', 'out'].forEach((side) => {
       const fh = clipEl.querySelector('.tl-fade-handle.' + side);
@@ -1449,6 +1743,9 @@
           window.removeEventListener('pointerup', onUp);
           persistState();
           notifyClipChange('fade', clip);
+          if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
+            collapseHoverExpand(clipEl);
+          }
         }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
@@ -1460,6 +1757,7 @@
     if (gainWrap) {
       gainWrap.addEventListener('dblclick', (e) => {
         e.stopPropagation();
+        if (e.target && e.target.closest && e.target.closest('.tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn')) return;
         if (e.target && e.target.classList && e.target.classList.contains('tl-clip-gain-handle')) {
           setClipGain(index, 0);
           return;
@@ -1502,6 +1800,9 @@
           gainWrap.removeEventListener('pointerup', onUp);
           persistState();
           notifyClipChange('gain', clip);
+          if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
+            collapseHoverExpand(clipEl);
+          }
         }
 
         window.addEventListener('pointermove', onMove);
@@ -1525,10 +1826,12 @@
     const leftHandle = clipEl.querySelector('.tl-handle-left');
     leftHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      collapseHoverExpand(clipEl, true);
       selectClip(index, clipEl);
       try { leftHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
       state.isInteracting = true;
+      clipEl.classList.add('is-interacting');
       document.body.style.cursor = 'ew-resize';
 
       const startX = e.clientX;
@@ -1538,6 +1841,11 @@
       const initialTrimStart = clip.trimStart || 0;
       const fps = getActiveFps();
       const minDur = isFrameZoom() ? (1 / fps) : 0.05;
+      const prevEndLimit = state.clips.reduce((acc, other, oi) => {
+        if (oi === index || !other || (other.track || 0) !== (clip.track || 0)) return acc;
+        const otherEnd = (other.startTime || 0) + (other.duration || 0);
+        return (otherEnd <= initialStartTime + OVERLAP_EPS && otherEnd > acc) ? otherEnd : acc;
+      }, 0);
 
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
@@ -1545,11 +1853,12 @@
         if (state.snapEnabled && isFrameZoom()) {
           deltaSec = Math.round(deltaSec * fps) / fps;
         }
-        const newTrimStart = Math.max(0, Math.min(origDur - minDur, initialTrimStart + deltaSec));
+        const minTrimForNeighbor = initialTrimStart + (prevEndLimit - initialStartTime);
+        const newTrimStart = Math.max(Math.max(0, minTrimForNeighbor), Math.min(origDur - minDur - (clip.trimEnd || 0), initialTrimStart + deltaSec));
         const appliedTrimChange = newTrimStart - initialTrimStart;
 
         clip.trimStart = newTrimStart;
-        clip.startTime = Math.max(0, initialStartTime + appliedTrimChange);
+        clip.startTime = Math.max(prevEndLimit, initialStartTime + appliedTrimChange);
         clip.duration = Math.max(minDur, initialDur - appliedTrimChange);
 
         clipEl.style.left = (clip.startTime * state.pixelsPerSecond) + 'px';
@@ -1559,11 +1868,12 @@
         clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb, clip));
+          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip));
       }
 
       function onUp() {
         state.isInteracting = false;
+        clipEl.classList.remove('is-interacting');
         document.body.style.cursor = '';
         try { leftHandle.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
@@ -1585,10 +1895,12 @@
     const rightHandle = clipEl.querySelector('.tl-handle-right');
     rightHandle.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      collapseHoverExpand(clipEl, true);
       selectClip(index, clipEl);
       try { rightHandle.setPointerCapture(e.pointerId); } catch (_) {}
       snapshotHistory();
       state.isInteracting = true;
+      clipEl.classList.add('is-interacting');
       document.body.style.cursor = 'ew-resize';
 
       const startX = e.clientX;
@@ -1597,6 +1909,11 @@
       const initialTrimEnd = clip.trimEnd || 0;
       const fps = getActiveFps();
       const minDur = isFrameZoom() ? (1 / fps) : 0.05;
+      const nextStartLimit = state.clips.reduce((acc, other, oi) => {
+        if (oi === index || !other || (other.track || 0) !== (clip.track || 0)) return acc;
+        const otherStart = other.startTime || 0;
+        return (otherStart >= clip.startTime + initialDur - OVERLAP_EPS && otherStart < acc) ? otherStart : acc;
+      }, Infinity);
 
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
@@ -1604,7 +1921,8 @@
         if (state.snapEnabled && isFrameZoom()) {
           deltaSec = Math.round(deltaSec * fps) / fps;
         }
-        const maxAllowedDur = origDur - (clip.trimStart || 0);
+        const neighborCap = Number.isFinite(nextStartLimit) ? Math.max(minDur, nextStartLimit - clip.startTime) : Infinity;
+        const maxAllowedDur = Math.min(origDur - (clip.trimStart || 0), neighborCap);
         const newDur = Math.max(minDur, Math.min(maxAllowedDur, initialDur + deltaSec));
 
         clip.duration = newDur;
@@ -1616,11 +1934,12 @@
         clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, trackIdx, isDark, clip.gainDb, clip));
+          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip));
       }
 
       function onUp() {
         state.isInteracting = false;
+        clipEl.classList.remove('is-interacting');
         document.body.style.cursor = '';
         try { rightHandle.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
@@ -1638,20 +1957,26 @@
       rightHandle.addEventListener('pointerup', onUp);
     });
 
-    // Clip body click and drag
+    // Clip body click and drag (supports horizontal timing + vertical layer shift + zero stacking)
     clipEl.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.tl-clip-handle') || e.target.closest('.tl-clip-expand-grip') || e.target.closest('.tl-clip-gain-wrap')) return;
+      if (e.target.closest('.tl-clip-handle, .tl-clip-expand-grip, .tl-clip-gain-wrap, .tl-fade-handle, .tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn, .tl-clip-kf-btn')) return;
       if (e.button !== 0) return;
 
-      selectClip(index, clipEl);
+      collapseHoverExpand(clipEl, true);
+      selectClip(index, clipEl, true);
 
       const startX = e.clientX;
+      const startY = e.clientY;
       const initialStartTime = clip.startTime;
+      const initialTrack = clip.track || 0;
+      let currentTrack = initialTrack;
       let hasDragged = false;
+      let historyTaken = false;
       state.isInteracting = true;
+      clipEl.classList.add('is-interacting');
       try { clipEl.setPointerCapture(e.pointerId); } catch (_) {}
 
-      function snapTime(sec) {
+      function snapTime(sec, trackTarget) {
         if (!state.snapEnabled) return sec;
         const magThresh = Math.min(0.06, 12 / state.pixelsPerSecond);
         if (Array.isArray(state.stageEvents)) {
@@ -1664,33 +1989,95 @@
             }
           }
         }
+        const dur = clip.duration || 0.2;
+        for (let oi = 0; oi < state.clips.length; oi++) {
+          if (oi === index) continue;
+          const other = state.clips[oi];
+          if (!other) continue;
+          const oStart = other.startTime || 0;
+          const oEnd = oStart + (other.duration || 0);
+          if (Math.abs(sec - oEnd) < magThresh) return oEnd;
+          if (Math.abs((sec + dur) - oStart) < magThresh) return Math.max(0, oStart - dur);
+          if ((other.track || 0) !== trackTarget && Math.abs(sec - oStart) < magThresh) return oStart;
+        }
         return quantizeTime(sec);
+      }
+
+      function applyClipTrackVisuals(trkIdx) {
+        clipEl.classList.remove('track-0', 'track-1', 'track-2');
+        clipEl.classList.add('track-' + trkIdx);
+        const trkCfg = TRACK_CONFIG[trkIdx % TRACK_CONFIG.length];
+        const darkNow = isCurrentDarkTheme();
+        clipEl.style.setProperty('--clip-accent', darkNow ? trkCfg.colorDark : trkCfg.colorLight);
+        clipEl.style.setProperty('--clip-bg', darkNow ? trkCfg.bgDark : trkCfg.bgLight);
+        clipEl.style.setProperty('--clip-border', darkNow ? trkCfg.borderDark : trkCfg.borderLight);
+        const canvas = clipEl.querySelector('.tl-clip-canvas');
+        if (canvas && clip.peaks) {
+          drawWaveformOnCanvas(canvas, clip.peaks, trkIdx, darkNow, clip.gainDb, clip);
+        }
+        if (state.dom.lanesContainer) {
+          const targetLane = state.dom.lanesContainer.querySelector('.tl-lane[data-track="' + trkIdx + '"]');
+          if (targetLane && clipEl.parentElement !== targetLane) {
+            targetLane.appendChild(clipEl);
+          }
+          state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach((l) => {
+            l.classList.toggle('is-drop-target', parseInt(l.dataset.track, 10) === trkIdx && trkIdx !== initialTrack);
+          });
+        }
       }
 
       function onMove(ev) {
         const deltaX = ev.clientX - startX;
-        if (Math.abs(deltaX) > 3) hasDragged = true;
-        let newStartTime = Math.max(0, initialStartTime + (deltaX / state.pixelsPerSecond));
-        document.body.style.cursor = 'move';
-        newStartTime = snapTime(newStartTime);
+        const deltaY = ev.clientY - startY;
+        if (!hasDragged && Math.hypot(deltaX, deltaY) > 3) {
+          hasDragged = true;
+          if (!historyTaken) {
+            snapshotHistory();
+            historyTaken = true;
+          }
+        }
+        if (!hasDragged) return;
 
-        clip.startTime = newStartTime;
-        clipEl.style.left = (newStartTime * state.pixelsPerSecond) + 'px';
+        let candidateTrack = currentTrack;
+        if (Math.abs(deltaY) > 6 || currentTrack !== initialTrack) {
+          const hoveredTrack = getTrackIndexFromY(ev.clientY);
+          const laneCount = state.tracks ? state.tracks.length : 3;
+          candidateTrack = Math.max(0, Math.min(laneCount - 1, hoveredTrack));
+        }
+
+        let rawStart = Math.max(0, initialStartTime + (deltaX / state.pixelsPerSecond));
+        rawStart = snapTime(rawStart, candidateTrack);
+        const resolvedStart = findNearestValidStartOnTrack(candidateTrack, rawStart, clip.duration, index);
+
+        document.body.style.cursor = 'move';
+        clip.startTime = resolvedStart;
+        clip.track = candidateTrack;
+        clipEl.style.left = (resolvedStart * state.pixelsPerSecond) + 'px';
+        if (candidateTrack !== currentTrack) {
+          currentTrack = candidateTrack;
+          applyClipTrackVisuals(candidateTrack);
+        }
         updateTimelineWidth();
         positionPopover(clipEl);
       }
 
       function onUp() {
         state.isInteracting = false;
+        clipEl.classList.remove('is-interacting');
         document.body.style.cursor = '';
+        if (state.dom.lanesContainer) {
+          state.dom.lanesContainer.querySelectorAll('.tl-lane').forEach(l => l.classList.remove('is-drop-target'));
+        }
         try { clipEl.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         clipEl.removeEventListener('pointermove', onMove);
         clipEl.removeEventListener('pointerup', onUp);
-        if (hasDragged) {
-          snapshotHistory();
+        if (hasDragged && (clip.startTime !== initialStartTime || (clip.track || 0) !== initialTrack)) {
           persistState();
+          renderAll();
+          const newIdx = state.clips.indexOf(clip);
+          if (newIdx >= 0) selectClip(newIdx, null, true);
           notifyClipChange('move', clip);
         }
       }
@@ -1705,9 +2092,12 @@
   }
 
   // Clip Popover beside selected clip
-  function selectClip(index, clipEl) {
+  function selectClip(index, clipEl, showMenu) {
     if (!clipEl && state.dom.lanesContainer && typeof index === 'number' && index >= 0) {
       clipEl = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + index + '"]');
+    }
+    if (state.selectedClipIndex !== index) {
+      state.selectedKeyframe = { clipIndex: -1, kfIndex: -1 };
     }
     state.selectedClipIndex = index;
     const clip = state.clips[index];
@@ -1721,24 +2111,34 @@
     }
 
     const edScr = typeof document !== 'undefined' ? document.getElementById('editorScreen') : null;
-    if (!edScr || edScr.classList.contains('hidden')) {
-      showPopover(clip, clipEl);
+    const inEditor = !!(edScr && !edScr.classList.contains('hidden'));
+    if (!inEditor) {
+      showPopover(clip, clipEl, false);
+    } else if (showMenu) {
+      showPopover(clip, clipEl, true);
+    } else {
+      hidePopover();
     }
     notifyClipSelect();
   }
 
   function deselectClip() {
     state.selectedClipIndex = -1;
+    state.selectedKeyframe = { clipIndex: -1, kfIndex: -1 };
     if (state.dom.lanesContainer) {
       state.dom.lanesContainer.querySelectorAll('.tl-clip').forEach(el => {
         el.classList.remove('is-selected');
+        el.querySelectorAll('.tl-kf-anchor.is-active-kf').forEach(a => a.classList.remove('is-active-kf'));
       });
     }
     hidePopover();
     notifyClipSelect();
   }
 
-  function showPopover(clip, clipEl) {
+  const SVG_POP_OFF = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  const SVG_POP_ON = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+  function showPopover(clip, clipEl, compact) {
     if (typeof document === 'undefined') return;
     let popover = state.dom.popover;
     if (!popover) {
@@ -1748,13 +2148,18 @@
       document.body.appendChild(popover);
       state.dom.popover = popover;
     }
+    popover.classList.toggle('is-compact', !!compact);
 
     const gainDb = clampGainDb(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
     clip.gainDb = gainDb;
 
     popover.innerHTML = `
-      <div class="tl-popover-title">${clip.name}</div>
-      <div class="tl-pop-gain">
+      <div class="tl-popover-title">${clip.name}${clip.muted ? ' · OFF' : ''}</div>
+      <button type="button" class="tl-pop-action tl-pop-toggle ${clip.muted ? 'is-off' : ''}" id="tlPopToggle" role="menuitem">
+        ${clip.muted ? SVG_POP_ON : SVG_POP_OFF}
+        ${clip.muted ? 'Activate SFX' : 'Deactivate SFX'}
+      </button>
+      <div class="tl-pop-gain" ${compact ? 'hidden' : ''}>
         <div class="tl-pop-gain-head">
           <span class="tl-pop-gain-label">Gain</span>
           <button type="button" class="tl-pop-gain-val ${Math.abs(gainDb) >= 0.05 ? 'is-modified' : ''}" id="tlPopGainReset" title="Click to reset to 0.0 dB">${formatGainDb(gainDb)}</button>
@@ -1768,10 +2173,6 @@
       <button type="button" class="tl-pop-action" id="tlPopDup">
         <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         Duplicate
-      </button>
-      <button type="button" class="tl-pop-action" id="tlPopMute">
-        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        ${clip.muted ? 'Unmute' : 'Mute'}
       </button>
       <button type="button" class="tl-pop-action" id="tlPopRazor">
         <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
@@ -1815,7 +2216,7 @@
       hidePopover();
     };
     popover.querySelector('#tlPopDup').onclick = duplicateSelectedClip;
-    popover.querySelector('#tlPopMute').onclick = toggleMuteSelectedClip;
+    popover.querySelector('#tlPopToggle').onclick = toggleMuteSelectedClip;
     popover.querySelector('#tlPopRazor').onclick = splitSelectedClip;
     popover.querySelector('#tlPopDelete').onclick = deleteSelectedClip;
 
@@ -1858,7 +2259,9 @@
     if (!clip) return false;
     snapshotHistory();
     const newClip = JSON.parse(JSON.stringify(clip));
-    newClip.startTime = clip.startTime + clip.duration + 0.1;
+    const placed = resolveClipPlacement(clip.startTime + clip.duration + 0.1, newClip.duration, clip.track || 0);
+    newClip.startTime = placed.startTime;
+    newClip.track = placed.track;
     newClip.eventId = null;
     state.clips.push(newClip);
     persistState();
@@ -1873,8 +2276,11 @@
     if (!clip) return false;
     snapshotHistory();
     clip.muted = !clip.muted;
+    if (clip.eventId) clip.userMuted = clip.muted;
     persistState();
     renderAll();
+    const keepIdx = state.clips.indexOf(clip);
+    if (keepIdx >= 0 && state.popoverOpen !== false) selectClip(keepIdx, null, true);
     notifyClipChange('mute', clip);
     return true;
   }
@@ -2425,8 +2831,11 @@
   function addClip(soundId, trackIndex, startTime, extraMeta) {
     snapshotHistory();
     const meta = resolveSoundMeta(soundId);
-    const trk = typeof trackIndex === 'number' ? trackIndex : 0;
-    const start = typeof startTime === 'number' ? startTime : state.playheadTime;
+    const reqTrack = typeof trackIndex === 'number' ? trackIndex : 0;
+    const reqStart = typeof startTime === 'number' ? startTime : state.playheadTime;
+    const placed = resolveClipPlacement(reqStart, meta.duration, reqTrack, {
+      keepTrack: !!(extraMeta && extraMeta.keepTrack)
+    });
     const newClip = {
       id: meta.id,
       name: meta.name,
@@ -2434,8 +2843,8 @@
       originalDuration: meta.duration,
       onsetSec: meta.onsetSec,
       duration: meta.duration,
-      startTime: Math.round(Math.max(0, start) * 1000) / 1000,
-      track: Math.min(2, Math.max(0, trk)),
+      startTime: placed.startTime,
+      track: placed.track,
       trimStart: 0,
       trimEnd: 0,
       muted: false,
@@ -2775,6 +3184,17 @@
 
       const fps = getActiveFps();
       if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (state.selectedKeyframe &&
+            state.selectedKeyframe.clipIndex === state.selectedClipIndex &&
+            state.selectedKeyframe.clipIndex >= 0 &&
+            state.clips[state.selectedKeyframe.clipIndex] &&
+            Array.isArray(state.clips[state.selectedKeyframe.clipIndex].keyframes) &&
+            state.selectedKeyframe.kfIndex >= 0 &&
+            state.selectedKeyframe.kfIndex < state.clips[state.selectedKeyframe.clipIndex].keyframes.length) {
+          e.preventDefault();
+          removeClipKeyframe(state.selectedKeyframe.clipIndex, state.selectedKeyframe.kfIndex);
+          return;
+        }
         if (deleteSelectedClip()) {
           e.preventDefault();
           return;
@@ -3013,6 +3433,7 @@
     snapshotHistory();
     let clip = null;
     let clipIdx = targetEvent ? state.clips.findIndex(c => c.eventId === targetEvent) : -1;
+    const placed = resolveClipPlacement(startTime, meta.duration, targetTrack, { excludeIndex: clipIdx });
     if (clipIdx >= 0) {
       clip = Object.assign(state.clips[clipIdx], {
         id: meta.id,
@@ -3021,8 +3442,8 @@
         originalDuration: meta.duration,
         onsetSec: meta.onsetSec,
         duration: meta.duration,
-        startTime: startTime,
-        track: targetTrack,
+        startTime: placed.startTime,
+        track: placed.track,
         trimStart: 0,
         trimEnd: 0,
         muted: false,
@@ -3038,8 +3459,8 @@
         originalDuration: meta.duration,
         onsetSec: meta.onsetSec,
         duration: meta.duration,
-        startTime: startTime,
-        track: targetTrack,
+        startTime: placed.startTime,
+        track: placed.track,
         trimStart: 0,
         trimEnd: 0,
         muted: false,
@@ -3062,7 +3483,7 @@
       clip,
       eventId: targetEvent,
       startTime: clip.startTime,
-      track: targetTrack
+      track: clip.track
     };
   }
 
@@ -3145,6 +3566,7 @@
     });
 
     nextClips.sort((a, b) => a.startTime - b.startTime || a.track - b.track);
+    resolveAllTrackOverlaps(nextClips);
     state.clips = nextClips;
     state.clipsBySlot[newSlot] = nextClips;
     if (state.selectedClipIndex >= state.clips.length) {
@@ -3262,6 +3684,7 @@
       state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
 
       const startTime = getTimeFromClientX(clientX, state.snapEnabled, 0);
+      const placed = resolveClipPlacement(startTime, audioBuffer.duration, trackIndex, { keepTrack: true });
 
       const cleanName = (file.name || 'custom-audio').replace(/\.[^/.]+$/, '');
       const newClip = {
@@ -3271,8 +3694,8 @@
         originalDuration: audioBuffer.duration,
         onsetSec: 0,
         duration: audioBuffer.duration,
-        startTime: startTime,
-        track: Math.min(2, Math.max(0, typeof trackIndex === 'number' ? trackIndex : 0)),
+        startTime: placed.startTime,
+        track: placed.track,
         trimStart: 0,
         trimEnd: 0,
         muted: false,
@@ -3334,13 +3757,14 @@
       const maxFade = Math.floor(clipDur * 350);
       const fin = clampFadeMs(extraMeta && extraMeta.fadeInMs !== undefined ? Math.min(extraMeta.fadeInMs, maxFade) : (isMusic ? Math.min(600, maxFade) : 0));
       const fout = clampFadeMs(extraMeta && extraMeta.fadeOutMs !== undefined ? Math.min(extraMeta.fadeOutMs, maxFade) : (isMusic ? Math.min(1000, maxFade) : 0));
+      const placed = resolveClipPlacement(startSec, clipDur, tIdx, { keepTrack: !!(extraMeta && extraMeta.keepTrack) });
 
       const newClip = {
         id: customId,
         name: cleanName,
         path: customId,
-        track: tIdx,
-        startTime: Math.round(startSec * 1000) / 1000,
+        track: placed.track,
+        startTime: placed.startTime,
         duration: Math.round(clipDur * 1000) / 1000,
         originalDuration: audioBuffer.duration,
         trimStart: 0,
@@ -3432,6 +3856,10 @@
     cancelAutoStop: clearAutoStop,
     addClipKeyframe,
     removeClipKeyframe,
+    hasTrackConflict,
+    findNearestValidStartOnTrack,
+    resolveClipPlacement,
+    resolveAllTrackOverlaps,
     VOICE_FX_PRESETS,
     connectVoiceFxChain,
     clampFadeMs,

@@ -4337,8 +4337,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   display: flex;
   align-items: stretch;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  transition: box-shadow 120ms ease, border-color 120ms ease;
+  transition:
+    box-shadow 200ms ease,
+    border-color 180ms ease,
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 240ms cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
+}
+.tl-clip.is-interacting {
+  transition: box-shadow 120ms ease, border-color 120ms ease !important;
 }
 .tl-clip:hover {
   cursor: move;
@@ -4347,10 +4356,71 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   height: calc(var(--tl-lane-h, 52px) + 8px);
   z-index: 15;
 }
-.tl-clip.is-muted {
-  opacity: 0.55;
-  filter: grayscale(0.5);
+.tl-clip.is-hover-expanded {
+  height: calc((var(--tl-lane-h, 52px) - 8px) * 2);
+  z-index: 60 !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68), 0 0 0 2px var(--clip-accent, var(--green));
+  backdrop-filter: blur(4px);
 }
+.tl-clip.is-hover-expanded.is-expand-down {
+  top: 2px;
+}
+.tl-clip.is-hover-expanded.is-expand-center {
+  top: calc(-0.5 * (var(--tl-lane-h, 52px) - 8px) + 4px);
+}
+.tl-clip.is-hover-expanded.is-expand-up {
+  top: calc(-1 * (var(--tl-lane-h, 52px) - 8px) + 4px);
+}
+.tl-clip.is-hover-expanded .tl-clip-head {
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+.tl-clip.is-hover-expanded .tl-clip-dur,
+.tl-clip.is-hover-expanded .tl-clip-kf-btn,
+.tl-clip.is-hover-expanded .tl-fade-handle {
+  display: inline-flex;
+}
+.tl-clip.is-hover-expanded .tl-fade-handle {
+  display: block;
+}
+.tl-clip.is-hover-expanded .tl-clip-gain-wrap {
+  display: block;
+}
+.tl-clip.is-hover-expanded .tl-clip-gain-line {
+  opacity: 0.92;
+}
+.tl-clip.is-hover-expanded .tl-clip-gain-handle {
+  opacity: 1;
+}
+.tl-clip.is-muted {
+  opacity: 0.62;
+  filter: grayscale(0.85);
+  border-style: dashed;
+}
+.tl-clip.is-muted::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(0,0,0,0.38) 0 4px, transparent 4px 9px);
+}
+.tl-clip.is-muted::after {
+  content: "OFF";
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  z-index: 8;
+  pointer-events: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(10, 14, 11, 0.88);
+  color: #FF8A8A;
+  border: 1px solid rgba(255, 110, 110, 0.7);
+  font: 800 7.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+}
+.tl-clip.is-muted.is-gain-hidden::after { display: none; }
 .tl-clip.is-selected {
   border-color: #fff !important;
   box-shadow: 0 0 0 2px var(--clip-accent, var(--green)), 0 4px 14px rgba(0, 0, 0, 0.4);
@@ -4412,15 +4482,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   margin-bottom: 1px;
 }
 .tl-clip-label {
+  flex: 1 1 auto;
+  min-width: 0;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  max-width: 100%;
 }
 .tl-clip-dur {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0.85;
-  margin-left: 4px;
+  margin-left: 3px;
 }
 .tl-clip.is-narrow .tl-clip-dur {
   display: none;
@@ -4577,26 +4651,84 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .tl-fade-handle.is-dragging {
   transform: translateX(-50%) scale(1.22);
 }
-.tl-kf-diamond {
+.tl-kf-anchor {
   position: absolute;
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  border-radius: 1.5px;
-  background: #FFD43B;
-  border: 1.5px solid #3B2900;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-  transform: translate(-50%, -50%) rotate(45deg);
-  cursor: move;
+  width: 0;
+  height: 0;
   z-index: 9;
 }
+.tl-kf-anchor:hover,
+.tl-kf-anchor.is-active-kf {
+  z-index: 14;
+}
+.tl-kf-diamond {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 2px;
+  background: #FFD43B;
+  border: 1.5px solid #3B2900;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%) rotate(45deg);
+  cursor: move;
+  outline: none;
+}
+.tl-kf-diamond::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
 .tl-kf-diamond:hover,
-.tl-kf-diamond.is-dragging {
+.tl-kf-diamond.is-dragging,
+.tl-kf-anchor.is-active-kf .tl-kf-diamond {
   background: #FFF3BF;
-  transform: translate(-50%, -50%) rotate(45deg) scale(1.24);
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.5), 0 2px 8px rgba(0, 0, 0, 0.75);
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
+}
+.tl-kf-del-btn {
+  position: absolute;
+  left: 7px;
+  top: -15px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 110, 110, 0.9);
+  background: rgba(24, 14, 16, 0.94);
+  color: #FF8A8A;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  z-index: 15;
+}
+.tl-kf-del-btn.flip-below {
+  top: 6px;
+}
+.tl-kf-del-btn.flip-left {
+  left: -20px;
+}
+.tl-kf-anchor:hover .tl-kf-del-btn,
+.tl-kf-anchor.is-active-kf .tl-kf-del-btn {
+  display: inline-flex;
+}
+.tl-kf-del-btn:hover {
+  background: #FF4B4B;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
 }
 .tl-clip-kf-btn {
   display: none;
+  flex: none;
   pointer-events: auto;
   align-items: center;
   justify-content: center;
@@ -4762,6 +4894,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .tl-pop-action:hover {
   background: #233729;
 }
+.tl-popover.is-compact { min-width: 150px; animation: tlPopUp 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes tlPopUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.tl-pop-toggle { font-weight: 800; color: var(--green); }
+.tl-pop-gain[hidden] { display: none !important; }
+.tl-pop-toggle.is-off { color: #FF8A8A; }
 .tl-pop-action.danger { color: var(--red); }
 .tl-pop-action.danger:hover {
   background: var(--red-soft);
@@ -6010,7 +6147,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
 <script src="video-editor.js?v=20261128b"></script>
-<script src="timeline.js?v=20261128d"></script>
+<script src="timeline.js?v=20261128h"></script>
 
 <script>
 (() => {
@@ -13809,10 +13946,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const meta = allMap.get(name) || (CATALOG.sounds || {})[name];
     if (!meta || !window.SFX_TIMELINE || !window.SFX_TIMELINE.addClip) return;
     const trk = edFindFreeTrack(edCurrentTime, meta.duration);
-    window.SFX_TIMELINE.addClip(name, trk, edCurrentTime, { fadeInMs: 0, fadeOutMs: 0, select: true });
+    const added = window.SFX_TIMELINE.addClip(name, trk, edCurrentTime, { fadeInMs: 0, fadeOutMs: 0, select: true });
     edRenderInspector();
-    const tc = VED ? VED.formatTimecode(edCurrentTime) : edCurrentTime.toFixed(2) + 's';
-    toast('Added ' + (meta.label || name) + ' on Track ' + (trk + 1) + ' @ ' + tc, 1500);
+    const actualTrack = added && typeof added.track === 'number' ? added.track : trk;
+    const tc = VED ? VED.formatTimecode(added ? added.startTime : edCurrentTime) : edCurrentTime.toFixed(2) + 's';
+    toast('Added ' + (meta.label || name) + ' on Track ' + (actualTrack + 1) + ' @ ' + tc, 1500);
   }
 
   function edRefreshExportMeta() {
