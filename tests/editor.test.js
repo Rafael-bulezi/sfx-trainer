@@ -1,0 +1,249 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const VED = require(path.join(ROOT, 'video-editor.js'));
+const timeline = require(path.join(ROOT, 'timeline.js'));
+
+test('video-editor module exports expected API including DSP & Agent Summary helpers', () => {
+  for (const fn of [
+    'createSession',
+    'getEditedDuration',
+    'getSegmentTimelineRanges',
+    'timelineToSource',
+    'sourceToTimeline',
+    'trimSegment',
+    'trimInAtPlayhead',
+    'trimOutAtPlayhead',
+    'splitAtTime',
+    'deleteSegment',
+    'toggleSegmentMute',
+    'pushHistory',
+    'undoSegments',
+    'redoSegments',
+    'buildSegmentBoundaryEvents',
+    'buildEDL',
+    'buildAgentSummaryMarkdown',
+    'downloadAgentSummary',
+    'sanitizeFilename',
+    'applyClipFadeEnvelope',
+    'createMasterLimiter',
+    'exportWebM'
+  ]) {
+    assert.equal(typeof VED[fn], 'function', `Expected export ${fn}`);
+  }
+});
+
+test('session initialization, trim in/out, clamping, and NaN safety guards', () => {
+  const session = VED.createSession({ id: 'clip-a', name: 'Demo.mp4', duration: 10, fps: 30 });
+  assert.equal(session.segments.length, 1);
+  assert.equal(session.videoVoiceFx, 'none');
+  assert.equal(VED.getEditedDuration(session.segments), 10);
+
+  const r1 = VED.trimSegment(session.segments, 0, { srcStart: 2.0, srcEnd: 8.5 }, 10);
+  assert.equal(r1.didChange, true);
+  assert.equal(VED.getEditedDuration(r1.segments), 6.5);
+
+  const r2 = VED.trimSegment(r1.segments, 0, { srcStart: 9.99, srcEnd: 12.0 }, 10);
+  assert.ok(r2.segments[0].srcEnd <= 10);
+  assert.ok(r2.segments[0].srcEnd - r2.segments[0].srcStart >= VED.MIN_SEGMENT_SEC - 1e-6);
+
+  // NaN index & bounds safety
+  assert.equal(VED.trimSegment(session.segments, NaN, { srcStart: 1 }, 10).didChange, false);
+  assert.equal(VED.deleteSegment(session.segments, NaN).didDelete, false);
+  assert.equal(VED.toggleSegmentMute(session.segments, NaN).didChange, false);
+  const rNan = VED.trimSegment(session.segments, 0, { srcEnd: NaN }, 10);
+  assert.equal(rNan.segments[0].srcEnd, 10);
+});
+
+test('split, delete segment, ripple duration, and timeline<->source mapping', () => {
+  const session = VED.createSession({ id: 'clip-b', name: 'Cut.mp4', duration: 10, fps: 30 });
+  const s1 = VED.splitAtTime(session.segments, 3.0);
+  assert.equal(s1.didSplit, true);
+  const s2 = VED.splitAtTime(s1.segments, 7.0);
+  assert.equal(s2.segments.length, 3);
+
+  const d1 = VED.deleteSegment(s2.segments, 1);
+  assert.equal(d1.didDelete, true);
+  assert.equal(VED.getEditedDuration(d1.segments), 6);
+
+  const mapped = VED.timelineToSource(d1.segments, 4.5);
+  assert.equal(mapped.segmentIndex, 1);
+  assert.equal(mapped.sourceTime, 8.5);
+  assert.equal(VED.sourceToTimeline(d1.segments, 1, 8.5), 4.5);
+
+  const d2 = VED.deleteSegment(d1.segments, 0);
+  const d3 = VED.deleteSegment(d2.segments, 0);
+  assert.equal(d3.didDelete, false);
+});
+
+test('trimInAtPlayhead, trimOutAtPlayhead, undo and redo', () => {
+  const session = VED.createSession({ id: 'clip-c', name: 'Trim.mp4', duration: 8, fps: 30 });
+  VED.pushHistory(session);
+  session.segments = VED.trimInAtPlayhead(session.segments, 1.5, 8).segments;
+  assert.equal(VED.getEditedDuration(session.segments), 6.5);
+
+  VED.pushHistory(session);
+  session.segments = VED.trimOutAtPlayhead(session.segments, 4.0, 8).segments;
+  assert.equal(VED.getEditedDuration(session.segments), 4.0);
+
+  assert.equal(VED.undoSegments(session), true);
+  assert.equal(VED.getEditedDuration(session.segments), 6.5);
+  assert.equal(VED.redoSegments(session), true);
+  assert.equal(VED.getEditedDuration(session.segments), 4.0);
+});
+
+test('buildEDL and buildAgentSummaryMarkdown escape pipes, respect muted tracks, and include Voice FX & keyframes', () => {
+  const session = VED.createSession({ id: 'podcast', name: 'Podcast.mp4', duration: 7, width: 1024, height: 1536, fps: 30 });
+  session.videoVoiceFx = 'bass';
+
+  const tlState = {
+    tracks: [
+      { id: 'sfx-1', name: 'SFX 1', volume: 0.85, muted: false },
+      { id: 'sfx-2', name: 'SFX 2', volume: 0.85, muted: true },
+      { id: 'sfx-3', name: 'Music', volume: 0.85, muted: false }
+    ],
+    clips: [
+      { id: 'c1', name: 'Pop|Bang', path: 'assets/sfx/hf-pop.wav', layerType: 'sfx', track: 0, startTime: 1.2, trimStart: 0, duration: 0.25, gainDb: -2, fadeInMs: 40, fadeOutMs: 80, voiceFx: 'loud', keyframes: [{ t: 0.1, gainDb: -4 }], muted: false },
+      { id: 'c-muted-track', name: 'Hidden', path: 'assets/sfx/hf-pop.wav', layerType: 'sfx', track: 1, startTime: 2.0, trimStart: 0, duration: 0.2, gainDb: 0, muted: false },
+      { id: 'm1', name: 'Ambient | Bed.mp3', path: 'custom-music-1', layerType: 'music', track: 2, startTime: 0, trimStart: 0, duration: 7, gainDb: -12, fadeInMs: 1200, fadeOutMs: 2500, voiceFx: 'harmonious', keyframes: [{ t: 3.0, gainDb: -18 }], muted: false }
+    ]
+  };
+
+  const edl = VED.buildEDL(session, tlState);
+  assert.equal(edl.schema, 'soundfit-video-edl/v1');
+  assert.equal(edl.agentSchema, 'soundfit-agent-mix/v2');
+  assert.equal(edl.videoAudio.voiceFx, 'bass');
+
+  const md = VED.buildAgentSummaryMarkdown(session, tlState);
+  assert.ok(md.includes('# SOUNDFIT Agent Audio Mix Summary'));
+  assert.ok(md.includes('1 SFX · 1 Music'), 'Muted track clip must be excluded from active count');
+  assert.ok(!md.includes('Hidden'));
+  assert.ok(md.includes('Ambient \\| Bed.mp3'), 'Pipes in filenames must be escaped');
+  assert.ok(md.includes('1200ms / 2500ms'));
+  assert.ok(md.includes('`harmonious`'));
+  assert.ok(md.includes('-14 LUFS'));
+});
+
+test('timeline.js supports 5000ms fades, disposable Voice FX chains, auditionClip (+2s auto-stop), keyframes, and onClipSelect', () => {
+  assert.equal(typeof timeline.getAudioBuffer, 'function');
+  assert.equal(typeof timeline.setClipFades, 'function');
+  assert.equal(typeof timeline.setClipMuted, 'function');
+  assert.equal(typeof timeline.setClipVoiceFx, 'function');
+  assert.equal(typeof timeline.auditionClip, 'function');
+  assert.equal(typeof timeline.cancelAutoStop, 'function');
+  assert.equal(typeof timeline.addClipKeyframe, 'function');
+  assert.equal(typeof timeline.removeClipKeyframe, 'function');
+  assert.equal(typeof timeline.decodeAudioFile, 'function');
+  assert.equal(typeof timeline.addCustomAudioFile, 'function');
+  assert.equal(typeof timeline.connectVoiceFxChain, 'function');
+  assert.ok(timeline.VOICE_FX_PRESETS && timeline.VOICE_FX_PRESETS.harmonious && timeline.VOICE_FX_PRESETS.whisper);
+
+  // Verify disposable connectVoiceFxChain contract (bypass mode)
+  let connectedTo = null;
+  const mockSrc = { connect(dest) { connectedTo = dest; }, disconnect() {} };
+  const mockDest = { id: 'dest' };
+  const chain = timeline.connectVoiceFxChain({}, mockSrc, mockDest, 'none');
+  assert.equal(connectedTo, mockDest);
+  assert.equal(typeof chain.dispose, 'function');
+  assert.doesNotThrow(() => chain.dispose());
+
+  assert.equal(timeline.clampFadeMs(-50), 0);
+  assert.equal(timeline.clampFadeMs(2500), 2500);
+  assert.equal(timeline.clampFadeMs(9999), 5000);
+
+  const selections = [];
+  timeline.configureStageSync({ onClipSelect: (p) => selections.push(p) });
+  timeline.resetStarter();
+  timeline.addClip('hf-pop.wav', 0, 1.5);
+  const idx = timeline.getState().clips.length - 1;
+
+  // Audition seeks to clip.startTime and targets clipEnd + 2.0s
+  const aud = timeline.auditionClip(idx, { tailSec: 2.0 });
+  assert.equal(aud.auditioned, true);
+  assert.equal(aud.startTime, 1.5);
+  assert.ok(aud.stopAt >= aud.clipEnd && aud.stopAt <= aud.clipEnd + 2.01);
+  timeline.pause();
+
+  assert.deepEqual(timeline.setClipFades(idx, 600, 1500), { fadeInMs: 600, fadeOutMs: 1500 });
+  assert.equal(timeline.setClipVoiceFx(idx, 'distorted'), 'distorted');
+  const kfs = timeline.addClipKeyframe(idx, 0.12, -6);
+  assert.equal(kfs.length, 1);
+  assert.equal(kfs[0].gainDb, -6);
+  assert.equal(timeline.removeClipKeyframe(idx, 0).length, 0);
+
+  // Muted clip skips audition cleanly
+  assert.equal(timeline.setClipMuted(idx, true), true);
+  const audMuted = timeline.auditionClip(idx, { tailSec: 2.0 });
+  assert.equal(audMuted.auditioned, false);
+  assert.equal(audMuted.reason, 'clip-muted');
+
+  timeline.selectClip(idx);
+  timeline.deselectClip();
+  assert.ok(selections.some((s) => s && s.index === idx));
+  assert.ok(selections.some((s) => s && s.index === -1));
+});
+
+test('index.html wires Round-3 Split-View Editor, Home Ambient Dots, Card SVG Animations, EXP Removal, Auto-Audition, and parses cleanly', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="editorBtn"'));
+  assert.ok(html.includes('id="editorScreen"'));
+  assert.ok(html.includes('id="edTimelineSlot"'));
+
+  // EXP gauge surgically removed
+  assert.ok(!html.includes('id="startXp"'), 'Top-right EXP chip must be removed');
+  assert.ok(!html.includes('class="xp-chip"'), 'xp-chip markup must be removed');
+  assert.ok(!html.includes('function renderXp'), 'renderXp must be removed');
+
+  // Home ambient rising dots + animated card SVGs (without breaking mode-art count)
+  assert.ok(html.includes('class="start-ambient"'));
+  assert.ok(html.includes('@keyframes startDotRise'));
+  assert.ok(html.includes('@keyframes startOrbFloatUp'));
+  assert.ok(html.includes('class="ma-cap-word"'));
+  assert.ok(html.includes('class="ma-ov-badge ma-ov-b1"'));
+  assert.ok(html.includes('class="ma-mo-beats"'));
+  assert.ok(html.includes('class="ma-ed-play"'));
+  assert.equal((html.match(/class="mode-art"/g) || []).length, 4, 'Must preserve exact 4 mode-art spans for selection.test.js');
+
+  const edStart = html.indexOf('id="editorScreen"');
+  const edEnd = html.indexOf('id="edVideoFileInput"', edStart);
+  const edHtml = html.slice(edStart, edEnd);
+
+  // Full-height left split-view layout (like Overlay)
+  assert.ok(edHtml.includes('class="ed-workspace"'));
+  assert.ok(edHtml.includes('class="ed-studio-col"'));
+  assert.ok(edHtml.includes('class="ed-studio-top"'));
+  assert.ok(html.includes('@container ed-stage'));
+  assert.ok(html.includes('--ed-ar'));
+
+  // Single Export button + Export Popover
+  assert.ok(edHtml.includes('id="edExportBtn"'));
+  assert.ok(edHtml.includes('id="edExportPop"'));
+  assert.ok(edHtml.includes('id="edExportDetails"'));
+  assert.ok(edHtml.includes('id="edExportCopyBtn"'));
+
+  // Left 3-tab Audio Sidebar (SFX | Music | ★ Favs)
+  assert.ok(edHtml.includes('id="edAudioTabs"'));
+  assert.ok(edHtml.includes('data-audio-tab="sfx"'));
+  assert.ok(edHtml.includes('data-audio-tab="music"'));
+  assert.ok(edHtml.includes('data-audio-tab="favs"'));
+  assert.ok(!edHtml.includes('data-audio-tab="voicefx"'));
+  assert.equal((edHtml.match(/data-audio-tab="/g) || []).length, 3);
+
+  // Right Inspector 2-tab sector navigation (Basic | Voice FX) + Auto-Audition wiring
+  assert.ok(edHtml.includes('id="edInspTabs"'));
+  assert.ok(edHtml.includes('data-insp-tab="basic"'));
+  assert.ok(edHtml.includes('data-insp-tab="voicefx"'));
+  assert.ok(edHtml.includes('id="edInspVoiceFxBody"'));
+  assert.ok(edHtml.includes('id="edVfxGrid"'));
+  assert.ok(html.includes('window.SFX_TIMELINE.auditionClip'));
+
+  // App script parses cleanly
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const appScript = scripts[scripts.length - 1][1];
+  assert.doesNotThrow(() => new Function(appScript), 'App inline script must parse cleanly');
+});
