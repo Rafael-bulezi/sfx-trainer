@@ -355,3 +355,50 @@ test('resolveSoundMeta and resolveFetchUrl handle custom pack blob URLs, house f
     global.window = prevWindow;
   }
 });
+
+test('persistent editor memory, selected-clip drag hitbox, customId audio, and local blob export guards are wired', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes("ED_MEDIA_DB = 'soundfit-editor-media-v1'"));
+  assert.ok(html.includes("ED_PROJECTS_KEY = 'soundfit-editor-projects-v1'"));
+  assert.ok(html.includes('function edSaveCurrentProject()'));
+  assert.ok(html.includes('async function edRestorePersistedMedia()'));
+  assert.ok(html.includes('function edStableFileId('));
+
+  const gainWrapIdx = html.indexOf('\n.tl-clip-gain-wrap {');
+  assert.ok(gainWrapIdx > 0);
+  assert.ok(html.slice(gainWrapIdx, gainWrapIdx + 240).includes('pointer-events: none'));
+  const gainLineIdx = html.indexOf('\n.tl-clip-gain-line {');
+  assert.ok(gainLineIdx > 0);
+  assert.ok(html.slice(gainLineIdx, gainLineIdx + 260).includes('pointer-events: auto'));
+
+  const vedSrc = fs.readFileSync(path.join(ROOT, 'video-editor.js'), 'utf8');
+  assert.ok(vedSrc.includes("String(session.source.src || '').startsWith('blob:') ? null : 'anonymous'") || vedSrc.includes("session.source.isLocal || String(session.source.src || '').startsWith('blob:')"), 'local/blob video omits crossOrigin=anonymous during export');
+
+  assert.strictEqual(typeof timeline.registerCustomAudio, 'function');
+  const wavBuf = fs.readFileSync(path.join(ROOT, 'assets/sfx/bubble-pop.wav'));
+  const pcm = timeline.parseWavPCM(wavBuf);
+  const origAudioCtx = global.AudioContext;
+  global.AudioContext = class MockAudioContext {
+    constructor() { this.state = 'running'; }
+    async decodeAudioData() {
+      return {
+        duration: pcm.duration,
+        sampleRate: pcm.sampleRate,
+        numberOfChannels: 1,
+        getChannelData: () => pcm.channelData
+      };
+    }
+  };
+  try {
+    const mockFile = {
+      name: 'persisted-music.wav',
+      arrayBuffer: async () => wavBuf.buffer.slice(wavBuf.byteOffset, wavBuf.byteOffset + wavBuf.byteLength)
+    };
+    const added = await timeline.addCustomAudioFile(mockFile, 2, 0.5, { customId: 'custom-m-fixed123', layerType: 'music' });
+    assert.ok(added, 'customId music clip created');
+    assert.strictEqual(added.id, 'custom-m-fixed123');
+    assert.strictEqual(added.path, 'custom-m-fixed123');
+  } finally {
+    global.AudioContext = origAudioCtx;
+  }
+});

@@ -587,7 +587,7 @@
 
     try {
       expVideo = document.createElement('video');
-      expVideo.crossOrigin = 'anonymous';
+      expVideo.crossOrigin = (session.source.isLocal || String(session.source.src || '').startsWith('blob:')) ? null : 'anonymous';
       expVideo.preload = 'auto';
       expVideo.playsInline = true;
       expVideo.muted = false;

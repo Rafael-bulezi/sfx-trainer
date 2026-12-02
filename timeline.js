@@ -1834,17 +1834,18 @@
       });
     });
 
-    // Direct vertical dB gain handle interaction + double-click to place Keyframe ◇ on clip
-    const gainWrap = clipEl.querySelector('.tl-clip-gain-wrap');
-    if (gainWrap) {
-      gainWrap.addEventListener('dblclick', (e) => {
+    // Direct vertical dB gain line drag + double-click on wave area to add Keyframe ◇ (or dblclick gain line to reset 0dB)
+    const waveAreaEl = clipEl.querySelector('.tl-clip-wave-area');
+    const gainLine = clipEl.querySelector('.tl-clip-gain-line');
+    if (waveAreaEl) {
+      waveAreaEl.addEventListener('dblclick', (e) => {
         e.stopPropagation();
-        if (e.target && e.target.closest && e.target.closest('.tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn')) return;
-        if (e.target && e.target.classList && e.target.classList.contains('tl-clip-gain-handle')) {
+        if (e.target && e.target.closest && e.target.closest('.tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn, .tl-fade-handle')) return;
+        if (e.target && e.target.closest && e.target.closest('.tl-clip-gain-line, .tl-clip-gain-handle')) {
           setClipGain(index, 0);
           return;
         }
-        const waveRect = gainWrap.getBoundingClientRect();
+        const waveRect = waveAreaEl.getBoundingClientRect();
         const dur = Math.max(0.05, Number(clip.duration) || 0.25);
         const rx = Math.max(0, Math.min(1, (e.clientX - waveRect.left) / Math.max(12, waveRect.width)));
         const ry = Math.max(0, Math.min(1, (e.clientY - waveRect.top) / Math.max(12, waveRect.height)));
@@ -1852,10 +1853,12 @@
         const snapDb = clampGainDb(Math.abs(rawDb) < 0.35 ? 0 : rawDb);
         addClipKeyframe(index, rx * dur, snapDb);
       });
-      gainWrap.addEventListener('pointerdown', (e) => {
+    }
+    if (gainLine) {
+      gainLine.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.stopPropagation();
-        try { gainWrap.setPointerCapture(e.pointerId); } catch (_) {}
+        try { gainLine.setPointerCapture(e.pointerId); } catch (_) {}
         snapshotHistory();
         state.isInteracting = true;
         clipEl.classList.add('is-adjusting-gain');
@@ -1875,11 +1878,11 @@
           state.isInteracting = false;
           clipEl.classList.remove('is-adjusting-gain');
           document.body.style.cursor = '';
-          try { gainWrap.releasePointerCapture(e.pointerId); } catch (_) {}
+          try { gainLine.releasePointerCapture(e.pointerId); } catch (_) {}
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
-          gainWrap.removeEventListener('pointermove', onMove);
-          gainWrap.removeEventListener('pointerup', onUp);
+          gainLine.removeEventListener('pointermove', onMove);
+          gainLine.removeEventListener('pointerup', onUp);
           persistState();
           notifyClipChange('gain', clip);
           if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
@@ -1889,8 +1892,8 @@
 
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        gainWrap.addEventListener('pointermove', onMove);
-        gainWrap.addEventListener('pointerup', onUp);
+        gainLine.addEventListener('pointermove', onMove);
+        gainLine.addEventListener('pointerup', onUp);
       });
     }
 
@@ -2041,7 +2044,7 @@
 
     // Clip body click and drag (supports horizontal timing + vertical layer shift + zero stacking)
     clipEl.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.tl-clip-handle, .tl-clip-expand-grip, .tl-clip-gain-wrap, .tl-fade-handle, .tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn, .tl-clip-kf-btn')) return;
+      if (e.target.closest('.tl-clip-handle, .tl-clip-expand-grip, .tl-clip-gain-line, .tl-fade-handle, .tl-kf-anchor, .tl-kf-diamond, .tl-kf-del-btn, .tl-clip-kf-btn')) return;
       if (e.button !== 0) return;
 
       collapseHoverExpand(clipEl, true);
@@ -2671,6 +2674,9 @@
 
       const startAudioTime = ctx.currentTime;
       state.playbackStartAudioTime = startAudioTime;
+      const decodeNowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const decodeElapsed = Math.max(0, (decodeNowMs - state.playbackStartPerfTime) / 1000);
+      const effectivePlayhead = startPlayhead + decodeElapsed;
 
       for (const { clip, trackCfg, effectiveDur, buf } of decodedPairs) {
         if (!buf) continue;
@@ -2679,12 +2685,12 @@
           let offset = clip.trimStart || 0;
           let playDuration = Math.min(effectiveDur, Math.max(0, buf.duration - offset));
 
-          if (clip.startTime >= startPlayhead) {
-            delay = clip.startTime - startPlayhead;
+          if (clip.startTime >= effectivePlayhead) {
+            delay = clip.startTime - effectivePlayhead;
           } else {
             delay = 0;
-            offset += (startPlayhead - clip.startTime);
-            playDuration -= (startPlayhead - clip.startTime);
+            offset += (effectivePlayhead - clip.startTime);
+            playDuration -= (effectivePlayhead - clip.startTime);
           }
 
           if (playDuration <= 0.001) continue;
@@ -2698,7 +2704,7 @@
           const clipGainLin = dbToLinear(typeof clip.gainDb === 'number' ? clip.gainDb : 0);
           const targetGain = trackVol * clipGainLin;
           const schedStart = startAudioTime + delay;
-          const clipElapsed = clip.startTime < startPlayhead ? (startPlayhead - clip.startTime) : 0;
+          const clipElapsed = clip.startTime < effectivePlayhead ? (effectivePlayhead - clip.startTime) : 0;
 
           kfGain.gain.setValueAtTime(targetGain, schedStart);
           if (Array.isArray(clip.keyframes) && clip.keyframes.length) {
@@ -3822,12 +3828,29 @@
     return await ctx.decodeAudioData(arrayBuffer);
   }
 
+  async function registerCustomAudio(customId, fileOrBlob) {
+    if (!customId || !fileOrBlob) return null;
+    try {
+      const audioBuffer = await decodeAudioFile(fileOrBlob);
+      if (!audioBuffer) return null;
+      state.customAudioBuffers.set(String(customId), audioBuffer);
+      state.rawPcmMap.set(String(customId), audioBuffer.getChannelData(0));
+      const usedInClips = Array.isArray(state.clips) && state.clips.some(c => c && (c.id === customId || c.path === customId));
+      if (usedInClips && state.dom && state.dom.lanesContainer) {
+        renderLanes();
+      }
+      return audioBuffer;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function addCustomAudioFile(file, trackIdx, startTimeSec, extraMeta) {
     if (!file) return null;
     try {
       const audioBuffer = (extraMeta && extraMeta.audioBuffer) ? extraMeta.audioBuffer : await decodeAudioFile(file);
       if (!audioBuffer) return null;
-      const customId = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const customId = (extraMeta && extraMeta.customId) ? String(extraMeta.customId) : ('custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
       state.customAudioBuffers.set(customId, audioBuffer);
       state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
 
@@ -3954,6 +3977,7 @@
     formatGainDb,
     handleDroppedAudioFile,
     decodeAudioFile,
+    registerCustomAudio,
     addCustomAudioFile,
     configureStageSync,
     syncStageCues,

@@ -4528,7 +4528,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .tl-clip-gain-wrap {
   position: absolute;
   inset: 0;
-  cursor: ns-resize;
+  pointer-events: none;
   z-index: 6;
   display: none;
 }
@@ -4542,8 +4542,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   height: 1.5px;
   background: rgba(255, 255, 255, 0.85);
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: ns-resize;
   transform: translateY(-50%);
+}
+.tl-clip-gain-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6px;
+  bottom: -6px;
 }
 [data-theme="light"] .tl-clip-gain-line {
   background: rgba(17, 24, 20, 0.78);
@@ -6146,8 +6155,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261117m"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261117u"></script>
-<script src="video-editor.js?v=20261128b"></script>
-<script src="timeline.js?v=20261128k"></script>
+<script src="video-editor.js?v=20261202a"></script>
+<script src="timeline.js?v=20261202a"></script>
 
 <script>
 (() => {
@@ -13289,6 +13298,214 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRenderSfxLibrary();
   }
 
+  // Persistent Editor Media (IndexedDB) + Cut/Audio Project Memory (localStorage)
+  const ED_MEDIA_DB = 'soundfit-editor-media-v1';
+  const ED_PROJECTS_KEY = 'soundfit-editor-projects-v1';
+  let edUserSelectedSource = false;
+  let edMediaRestorePromise = null;
+
+  function edStableFileId(prefix, file) {
+    const raw = (file.name || 'file') + ':' + (file.size || 0) + ':' + (file.lastModified || 0);
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const hash = (h >>> 0).toString(36);
+    const slug = String(file.name || 'clip').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 22);
+    return prefix + '-' + hash + (slug ? '-' + slug : '');
+  }
+
+  function edOpenMediaDb() {
+    if (typeof indexedDB === 'undefined') return Promise.reject(new Error('No IndexedDB'));
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(ED_MEDIA_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('music')) db.createObjectStore('music', { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function edDbPut(storeName, record) {
+    const db = await edOpenMediaDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function edDbDelete(storeName, id) {
+    const db = await edOpenMediaDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function edDbGetAll(storeName) {
+    const db = await edOpenMediaDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => reject(req.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function edUpdateSavedVideoMeta(id, patch) {
+    if (!id || !patch) return;
+    try {
+      const db = await edOpenMediaDb();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('videos', 'readwrite');
+          const store = tx.objectStore('videos');
+          const req = store.get(id);
+          req.onsuccess = () => {
+            if (req.result) {
+              store.put(Object.assign({}, req.result, patch));
+            }
+          };
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    } catch (e) {}
+  }
+
+  function edReadProjectStore() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(ED_PROJECTS_KEY) || '{}');
+      return {
+        lastSourceId: typeof parsed.lastSourceId === 'string' ? parsed.lastSourceId : '',
+        projects: (parsed.projects && typeof parsed.projects === 'object' && !Array.isArray(parsed.projects)) ? parsed.projects : {}
+      };
+    } catch (e) {
+      return { lastSourceId: '', projects: {} };
+    }
+  }
+
+  function edWriteProjectStore(store) {
+    try {
+      localStorage.setItem(ED_PROJECTS_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function edSaveCurrentProject() {
+    if (!edSession || !edSession.source || !edSession.source.id || !VED) return;
+    const store = edReadProjectStore();
+    store.lastSourceId = edSession.source.id;
+    store.projects[edSession.source.id] = {
+      segments: VED.cloneSegments(edSession.segments),
+      selectedSegmentIndex: Math.max(0, Math.min(edSession.segments.length - 1, Number(edSession.selectedSegmentIndex) || 0)),
+      videoMuted: !!edSession.videoMuted,
+      videoVolume: Math.max(0, Math.min(1, typeof edSession.videoVolume === 'number' ? edSession.videoVolume : 0.85)),
+      videoVoiceFx: edSession.videoVoiceFx || 'none',
+      currentTime: Math.max(0, Number(edCurrentTime) || 0),
+      updatedAt: Date.now()
+    };
+    edWriteProjectStore(store);
+  }
+
+  function edRestoreProjectIntoSession(session) {
+    if (!session || !session.source || !session.source.id || !VED) return 0;
+    const store = edReadProjectStore();
+    const saved = store.projects[session.source.id];
+    if (!saved || !Array.isArray(saved.segments) || !saved.segments.length) return 0;
+    session.segments = VED.cloneSegments(saved.segments);
+    session.selectedSegmentIndex = Math.max(0, Math.min(session.segments.length - 1, Number(saved.selectedSegmentIndex) || 0));
+    session.videoMuted = !!saved.videoMuted;
+    if (typeof saved.videoVolume === 'number') session.videoVolume = Math.max(0, Math.min(1, saved.videoVolume));
+    session.videoVoiceFx = saved.videoVoiceFx || 'none';
+    session._restoredSegments = true;
+    const editedDur = VED.getEditedDuration(session.segments);
+    return Math.max(0, Math.min(editedDur, Number(saved.currentTime) || 0));
+  }
+
+  async function edRestorePersistedMedia() {
+    try {
+      const [videos, music] = await Promise.all([
+        edDbGetAll('videos').catch(() => []),
+        edDbGetAll('music').catch(() => [])
+      ]);
+      videos.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0));
+      for (const rec of videos) {
+        if (!rec || !rec.id || !rec.blob) continue;
+        if (edLocalClips.some(c => c.id === rec.id)) continue;
+        const entry = {
+          id: rec.id,
+          name: rec.name || 'Saved video',
+          src: URL.createObjectURL(rec.blob),
+          poster: rec.poster || '',
+          duration: Number(rec.duration) || 5,
+          width: Number(rec.width) || 0,
+          height: Number(rec.height) || 0,
+          fps: Number(rec.fps) || 30,
+          sizeLabel: rec.sizeLabel || edFormatBytes(rec.size || rec.blob.size || 0),
+          isLocal: true
+        };
+        if (rec.poster) edThumbCache.set(rec.id, rec.poster);
+        edLocalClips.unshift(entry);
+      }
+      music.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0));
+      for (const rec of music) {
+        if (!rec || !rec.id || !rec.blob) continue;
+        if (edMusicLibrary.some(m => m.id === rec.id || (rec.sig && m.sig === rec.sig))) continue;
+        const item = {
+          id: rec.id,
+          sig: rec.sig || rec.id,
+          name: rec.name || 'Music track',
+          file: rec.blob,
+          objectUrl: URL.createObjectURL(rec.blob),
+          sizeLabel: rec.sizeLabel || edFormatBytes(rec.blob.size || 0),
+          durationSec: typeof rec.durationSec === 'number' ? rec.durationSec : null,
+          audioBuffer: null
+        };
+        edMusicLibrary.unshift(item);
+        if (window.SFX_TIMELINE && typeof window.SFX_TIMELINE.registerCustomAudio === 'function') {
+          window.SFX_TIMELINE.registerCustomAudio(rec.id, rec.blob).then(buf => {
+            if (buf) {
+              item.durationSec = buf.duration;
+              item.audioBuffer = buf;
+              edRenderSfxLibrary();
+            }
+          }).catch(() => {});
+        }
+      }
+      edPopulateSourceSelect();
+      edRenderSfxLibrary();
+      if (!edUserSelectedSource && editorScreen && !editorScreen.classList.contains('hidden')) {
+        const pStore = edReadProjectStore();
+        const savedSource = pStore.lastSourceId ? edListSources().find(s => s.id === pStore.lastSourceId) : null;
+        if (savedSource && (!edSession || !edSession.source || edSession.source.id !== savedSource.id)) {
+          edLoadSource(savedSource, { skipSaveOutgoing: true, isAutoRestore: true });
+        }
+      }
+    } catch (e) {}
+  }
+
   // Visual metadata + crisp duotone SVG icons for CapCut × Duolingo Voice FX 3x3 grid
   const ED_VFX_META = [
     { id: 'none',       label: 'Clean',      accent: '#58CC02', lip: '#3E9B00', tint: 'var(--green-soft)',  svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3.5 12h2M8.5 8.5v7M12 5.5v13M15.5 8.5v7M18.5 12h2"/></svg>' },
@@ -13364,7 +13581,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edSession && VED && VED.undoSegments(edSession)) {
       edRedoLedger.push('video'); edPause();
       edSeek(Math.min(edCurrentTime, VED.getEditedDuration(edSession.segments)));
-      edSyncTimeline(); edRenderInspector(); toast('Undid cut.', 1400);
+      edSaveCurrentProject(); edSyncTimeline(); edRenderInspector(); toast('Undid cut.', 1400);
     } else if (window.SFX_TIMELINE && window.SFX_TIMELINE.undo) { window.SFX_TIMELINE.undo(); edRenderInspector(); }
   }
   function edPerformRedo() {
@@ -13373,7 +13590,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edSession && VED && VED.redoSegments(edSession)) {
       edUndoLedger.push('video'); edPause();
       edSeek(Math.min(edCurrentTime, VED.getEditedDuration(edSession.segments)));
-      edSyncTimeline(); edRenderInspector(); toast('Redid cut.', 1400);
+      edSaveCurrentProject(); edSyncTimeline(); edRenderInspector(); toast('Redid cut.', 1400);
     } else if (window.SFX_TIMELINE && window.SFX_TIMELINE.redo) { window.SFX_TIMELINE.redo(); edRenderInspector(); }
   }
 
@@ -13418,6 +13635,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edApplyThumbToDom(sourceId, dataUrl) {
     if (!sourceId || !dataUrl) return;
     edThumbCache.set(sourceId, dataUrl);
+    if (String(sourceId).startsWith('local-')) edUpdateSavedVideoMeta(sourceId, { poster: dataUrl });
     if (edVideosList) {
       const slot = edVideosList.querySelector('[data-ed-thumb="' + CSS.escape(sourceId) + '"]');
       if (slot) {
@@ -13529,10 +13747,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const [removed] = edLocalClips.splice(idx, 1);
     if (removed && removed.src && removed.src.startsWith('blob:')) { try { URL.revokeObjectURL(removed.src); } catch (e) {} }
     edThumbCache.delete(clipId); edThumbPending.delete(clipId);
+    edDbDelete('videos', clipId).catch(() => {});
+    const pStore = edReadProjectStore();
+    if (pStore.projects[clipId]) { delete pStore.projects[clipId]; }
+    if (pStore.lastSourceId === clipId) pStore.lastSourceId = '';
+    edWriteProjectStore(pStore);
     if (edSession && edSession.source && edSession.source.id === clipId) {
       const next = edListSources()[0] || null;
       if (next) {
-        edLoadSource(next);
+        edLoadSource(next, { skipSaveOutgoing: true });
       } else {
         edPause();
         edSession = null;
@@ -13785,39 +14008,62 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRafId = requestAnimationFrame(edTick);
   }
 
-  function edLoadSource(source) {
+  function edLoadSource(source, opts) {
     if (!source || !VED || !edVideo) return;
+    if (!(opts && opts.skipSaveOutgoing)) edSaveCurrentProject();
+    if (!(opts && opts.isAutoRestore)) edUserSelectedSource = true;
     if (edExportAbort) { try { edExportAbort.abort(); } catch (_) {} }
     edPause();
     const myLoadSeq = ++edLoadSeq;
     edSession = VED.createSession(source);
     edSession._loadSeq = myLoadSeq;
+    const restoredTime = edRestoreProjectIntoSession(edSession);
     edUndoLedger.length = 0; edRedoLedger.length = 0;
     edExportNameDirty = false;
-    edCurrentTime = 0; edActiveSegIdx = 0;
+    edCurrentTime = restoredTime || 0;
+    const restoredHit = VED.timelineToSource(edSession.segments, edCurrentTime);
+    edActiveSegIdx = restoredHit ? restoredHit.segmentIndex : 0;
     edVideo.classList.remove('hidden');
     if (edEmpty) edEmpty.classList.add('hidden');
     edVideo.crossOrigin = source.isLocal ? null : 'anonymous';
     edVideo.poster = source.poster || '';
     edVideo.src = source.src;
     edVideo.load();
-    edApplyLiveVideoVoiceFx('none', { skipResume: true });
+    edApplyLiveVideoVoiceFx(edSession.videoVoiceFx || 'none', { skipResume: true });
     edApplyAudioProps();
     edPopulateSourceSelect();
     edRenderTransport();
     edSyncTimeline();
     edRenderInspector();
-    if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) window.SFX_TIMELINE.seek(0, { fromVideo: true });
+    if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) window.SFX_TIMELINE.seek(edCurrentTime, { fromVideo: true });
+    if (!(opts && opts.skipSaveLast)) edSaveCurrentProject();
   }
 
   function edLoadLocalFile(file) {
     if (!file) return;
+    const stableId = edStableFileId('local', file);
+    const existing = edLocalClips.find(c => c.id === stableId);
     const objUrl = URL.createObjectURL(file);
-    const entry = {
-      id: 'local-' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 26),
-      name: file.name, src: objUrl, poster: '', duration: 5, width: 0, height: 0, fps: 30, sizeLabel: edFormatBytes(file.size), isLocal: true
-    };
-    edLocalClips.unshift(entry);
+    let entry;
+    if (existing) {
+      const oldSrc = existing.src;
+      existing.src = objUrl;
+      existing.name = file.name;
+      existing.sizeLabel = edFormatBytes(file.size);
+      entry = existing;
+      if (oldSrc && oldSrc.startsWith('blob:') && oldSrc !== objUrl) { try { URL.revokeObjectURL(oldSrc); } catch (e) {} }
+    } else {
+      entry = {
+        id: stableId,
+        name: file.name, src: objUrl, poster: '', duration: 5, width: 0, height: 0, fps: 30, sizeLabel: edFormatBytes(file.size), isLocal: true
+      };
+      edLocalClips.unshift(entry);
+    }
+    edDbPut('videos', {
+      id: entry.id, name: file.name, size: file.size || 0, lastModified: file.lastModified || 0,
+      sizeLabel: entry.sizeLabel, duration: entry.duration, width: entry.width, height: entry.height,
+      fps: entry.fps || 30, poster: entry.poster || '', blob: file, savedAt: Date.now()
+    }).catch(() => {});
     edSetVideosMenuOpen(false);
     edLoadSource(entry);
     toast('Loaded ' + file.name + ' (' + entry.sizeLabel + ')', 2000);
@@ -13828,8 +14074,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (!files.length) { toast('Drop a video file (MP4, MOV, WebM, MKV).', 2000); return; }
     for (let i = files.length - 1; i >= 1; i--) {
       const f = files[i];
-      const entry = { id: 'local-' + Date.now() + '-' + i + '-' + f.name.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 22), name: f.name, src: URL.createObjectURL(f), poster: '', duration: 0, width: 0, height: 0, fps: 30, sizeLabel: edFormatBytes(f.size), isLocal: true };
+      const stableId = edStableFileId('local', f);
+      if (edLocalClips.some(c => c.id === stableId)) continue;
+      const entry = { id: stableId, name: f.name, src: URL.createObjectURL(f), poster: '', duration: 0, width: 0, height: 0, fps: 30, sizeLabel: edFormatBytes(f.size), isLocal: true };
       edLocalClips.unshift(entry); edCaptureThumb(entry);
+      edDbPut('videos', {
+        id: entry.id, name: f.name, size: f.size || 0, lastModified: f.lastModified || 0,
+        sizeLabel: entry.sizeLabel, duration: 0, width: 0, height: 0, fps: 30, poster: '', blob: f, savedAt: Date.now()
+      }).catch(() => {});
     }
     edLoadLocalFile(files[0]);
   }
@@ -13840,17 +14092,22 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     let added = 0;
     for (const f of files) {
       const sig = f.name + ':' + f.size + ':' + f.lastModified;
-      if (edMusicLibrary.some(m => m.sig === sig)) continue;
+      const stableId = edStableFileId('custom-m', f);
+      if (edMusicLibrary.some(m => m.id === stableId || m.sig === sig)) continue;
       const item = {
-        id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        id: stableId,
         sig, name: f.name, file: f, objectUrl: URL.createObjectURL(f),
         sizeLabel: edFormatBytes(f.size), durationSec: null, audioBuffer: null
       };
       edMusicLibrary.unshift(item);
       added++;
+      edDbPut('music', { id: stableId, sig, name: f.name, sizeLabel: item.sizeLabel, durationSec: null, blob: f, savedAt: Date.now() }).catch(() => {});
       if (window.SFX_TIMELINE && window.SFX_TIMELINE.decodeAudioFile) {
         window.SFX_TIMELINE.decodeAudioFile(f).then(buf => {
-          if (buf) { item.durationSec = buf.duration; item.audioBuffer = buf; edRenderSfxLibrary(); }
+          if (buf) {
+            item.durationSec = buf.duration; item.audioBuffer = buf; edRenderSfxLibrary();
+            edDbPut('music', { id: stableId, sig, name: f.name, sizeLabel: item.sizeLabel, durationSec: buf.duration, blob: f, savedAt: Date.now() }).catch(() => {});
+          }
         }).catch(() => {});
       }
     }
@@ -14009,7 +14266,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRenderSfxLibrary();
     if (!edSession) {
       const sources = edListSources();
-      if (sources.length) edLoadSource(sources[0]);
+      const pStore = edReadProjectStore();
+      const saved = pStore.lastSourceId ? sources.find(s => s.id === pStore.lastSourceId) : null;
+      if (saved || sources.length) edLoadSource(saved || sources[0], { skipSaveOutgoing: true, isAutoRestore: true });
     } else { edSyncTimeline(); }
     edRenderTransport();
     edRenderInspector();
@@ -14035,9 +14294,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         const ar = Math.max(0.45, Math.min(1.2, edVideo.videoWidth / edVideo.videoHeight));
         editorScreen.style.setProperty('--ed-ar', ar.toFixed(4));
       }
-      if (changed && edSession.segments.length === 1 && edSession.segments[0].srcStart === 0) edSession.segments = VED.createFullSegments(realDur);
+      if (changed && !edSession._restoredSegments && edSession.segments.length === 1 && edSession.segments[0].srcStart === 0) {
+        edSession.segments = VED.createFullSegments(realDur);
+      } else if (edSession._restoredSegments && realDur > 0.1) {
+        for (const s of edSession.segments) {
+          if (s.srcEnd > realDur) s.srcEnd = Math.round(realDur * 1000) / 1000;
+          if (s.srcStart > s.srcEnd - 0.08) s.srcStart = Math.max(0, Math.round((s.srcEnd - 0.08) * 1000) / 1000);
+        }
+      }
       const lc = edLocalClips.find(c => c.id === edSession.source.id);
-      if (lc) { lc.duration = edSession.source.duration; lc.width = edSession.source.width; lc.height = edSession.source.height; }
+      if (lc) {
+        lc.duration = edSession.source.duration; lc.width = edSession.source.width; lc.height = edSession.source.height;
+        edUpdateSavedVideoMeta(lc.id, { duration: lc.duration, width: lc.width, height: lc.height });
+      }
+      if (edVideo.readyState >= 1 && edCurrentTime > 0) {
+        const hit = VED.timelineToSource(edSession.segments, edCurrentTime);
+        if (hit) { try { edVideo.currentTime = hit.sourceTime; } catch (e) {} }
+      }
       edPopulateSourceSelect(); edRenderTransport(); edSyncTimeline(); edRenderInspector();
     });
     edVideo.addEventListener('loadeddata', () => {
@@ -14136,7 +14409,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if (m && window.SFX_TIMELINE && window.SFX_TIMELINE.addCustomAudioFile) {
           const remaining = edSession && VED ? Math.max(1, VED.getEditedDuration(edSession.segments) - edCurrentTime) : 0;
           window.SFX_TIMELINE.addCustomAudioFile(m.file, 2, edCurrentTime, {
-            layerType: 'music', fadeInMs: 600, fadeOutMs: 1000, audioBuffer: m.audioBuffer, maxDurationSec: remaining || undefined
+            customId: m.id, layerType: 'music', fadeInMs: 600, fadeOutMs: 1000, audioBuffer: m.audioBuffer, maxDurationSec: remaining || undefined
           }).then((clip) => {
             if (clip) { edRecordUndo('sfx'); edRenderInspector(); toast('Added music "' + m.name + '" (0.6s / 1.0s fade)', 2000); }
           });
@@ -14252,6 +14525,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edSession) {
       edSession.videoVoiceFx = id;
       edApplyLiveVideoVoiceFx(id);
+      edSaveCurrentProject();
     }
     edRenderInspector();
     toast('Voice FX: ' + label, 1400);
@@ -14334,20 +14608,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   if (edInspSplitBtn) edInspSplitBtn.addEventListener('click', () => { if (window.SFX_TIMELINE?.splitSelected) { window.SFX_TIMELINE.splitSelected(); edRecordUndo('sfx'); edRenderInspector(); } });
   if (edInspDupBtn) edInspDupBtn.addEventListener('click', () => { if (window.SFX_TIMELINE?.duplicateSelected) { window.SFX_TIMELINE.duplicateSelected(); edRecordUndo('sfx'); edRenderInspector(); } });
   if (edInspDelBtn) edInspDelBtn.addEventListener('click', () => { if (window.SFX_TIMELINE?.deleteSelected) { window.SFX_TIMELINE.deleteSelected(); edRecordUndo('sfx'); edRenderInspector(); } });
-  if (edInspVidVol) edInspVidVol.addEventListener('input', () => { if (!edSession) return; edSession.videoVolume = Math.max(0, Math.min(1, Number(edInspVidVol.value) / 100)); if (edSession.videoVolume > 0.01 && edSession.videoMuted) edSession.videoMuted = false; edApplyAudioProps(); });
-  if (edInspVidMuteBtn) edInspVidMuteBtn.addEventListener('click', () => { if (!edSession) return; edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); });
-  if (edInspSegMuteBtn) edInspSegMuteBtn.addEventListener('click', () => { if (!edSession || !VED) return; VED.pushHistory(edSession); edRecordUndo('video'); const r = VED.toggleSegmentMute(edSession.segments, edSession.selectedSegmentIndex); if (r.didChange) { edSession.segments = r.segments; edApplyAudioProps(); edRenderInspector(); } });
+  if (edInspVidVol) edInspVidVol.addEventListener('input', () => { if (!edSession) return; edSession.videoVolume = Math.max(0, Math.min(1, Number(edInspVidVol.value) / 100)); if (edSession.videoVolume > 0.01 && edSession.videoMuted) edSession.videoMuted = false; edApplyAudioProps(); edSaveCurrentProject(); });
+  if (edInspVidMuteBtn) edInspVidMuteBtn.addEventListener('click', () => { if (!edSession) return; edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); edSaveCurrentProject(); });
+  if (edInspSegMuteBtn) edInspSegMuteBtn.addEventListener('click', () => { if (!edSession || !VED) return; VED.pushHistory(edSession); edRecordUndo('video'); const r = VED.toggleSegmentMute(edSession.segments, edSession.selectedSegmentIndex); if (r.didChange) { edSession.segments = r.segments; edSaveCurrentProject(); edApplyAudioProps(); edRenderInspector(); } });
 
   // Transport & Video Trim buttons
   if (edPlayBtn) edPlayBtn.addEventListener('click', () => { if (edPlaying) edPause(); else edPlay(); });
   if (edStepBackBtn) edStepBackBtn.addEventListener('click', () => { if (edSession) { edPause(); edSeek(edCurrentTime - 1 / (edSession.source.fps || 30)); } });
   if (edStepFwdBtn) edStepFwdBtn.addEventListener('click', () => { if (edSession) { edPause(); edSeek(edCurrentTime + 1 / (edSession.source.fps || 30)); } });
-  if (edMuteBtn) edMuteBtn.addEventListener('click', () => { if (edSession) { edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); } });
-  if (edVolSlider) edVolSlider.addEventListener('input', () => { if (!edSession) return; edSession.videoVolume = Math.max(0, Math.min(1, Number(edVolSlider.value) / 100)); if (edSession.videoVolume > 0.01 && edSession.videoMuted) edSession.videoMuted = false; edApplyAudioProps(); });
-  if (edSetInBtn) edSetInBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimInAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSeek(0); edSyncTimeline(); toast('Trimmed In.', 1400); } });
-  if (edSetOutBtn) edSetOutBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimOutAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSeek(Math.min(edCurrentTime, VED.getEditedDuration(edSession.segments))); edSyncTimeline(); toast('Trimmed Out.', 1400); } });
-  if (edSplitBtn) edSplitBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.splitAtTime(edSession.segments, edCurrentTime); if (r.didSplit) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = r.splitIndex; edSyncTimeline(); edRenderInspector(); toast('Split @ ' + VED.formatTimecode(edCurrentTime), 1400); } });
-  if (edDelSegBtn) edDelSegBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.deleteSegment(edSession.segments, edSession.selectedSegmentIndex); if (r.didDelete) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = Math.max(0, Math.min(edSession.selectedSegmentIndex, edSession.segments.length - 1)); const nextT = VED.sourceToTimeline(edSession.segments, edSession.selectedSegmentIndex, edSession.segments[edSession.selectedSegmentIndex].srcStart); edSeek(nextT); edSyncTimeline(); toast('Removed segment.', 1400); } });
+  if (edMuteBtn) edMuteBtn.addEventListener('click', () => { if (edSession) { edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); edSaveCurrentProject(); } });
+  if (edVolSlider) edVolSlider.addEventListener('input', () => { if (!edSession) return; edSession.videoVolume = Math.max(0, Math.min(1, Number(edVolSlider.value) / 100)); if (edSession.videoVolume > 0.01 && edSession.videoMuted) edSession.videoMuted = false; edApplyAudioProps(); edSaveCurrentProject(); });
+  if (edSetInBtn) edSetInBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimInAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession._restoredSegments = true; edSeek(0); edSaveCurrentProject(); edSyncTimeline(); toast('Trimmed In.', 1400); } });
+  if (edSetOutBtn) edSetOutBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.trimOutAtPlayhead(edSession.segments, edCurrentTime, edSession.source.duration); if (r.didChange) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession._restoredSegments = true; edSeek(Math.min(edCurrentTime, VED.getEditedDuration(edSession.segments))); edSaveCurrentProject(); edSyncTimeline(); toast('Trimmed Out.', 1400); } });
+  if (edSplitBtn) edSplitBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.splitAtTime(edSession.segments, edCurrentTime); if (r.didSplit) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = r.splitIndex; edSession._restoredSegments = true; edSaveCurrentProject(); edSyncTimeline(); edRenderInspector(); toast('Split @ ' + VED.formatTimecode(edCurrentTime), 1400); } });
+  if (edDelSegBtn) edDelSegBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); const r = VED.deleteSegment(edSession.segments, edSession.selectedSegmentIndex); if (r.didDelete) { VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = r.segments; edSession.selectedSegmentIndex = Math.max(0, Math.min(edSession.selectedSegmentIndex, edSession.segments.length - 1)); edSession._restoredSegments = true; const nextT = VED.sourceToTimeline(edSession.segments, edSession.selectedSegmentIndex, edSession.segments[edSession.selectedSegmentIndex].srcStart); edSeek(nextT); edSaveCurrentProject(); edSyncTimeline(); toast('Removed segment.', 1400); } });
   if (edSegChips) {
     edSegChips.addEventListener('click', (e) => {
       const chip = e.target.closest('[data-ed-seg]');
@@ -14360,7 +14634,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edSeek(VED.sourceToTimeline(edSession.segments, idx, seg.srcStart));
     });
   }
-  if (edResetBtn) edResetBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = VED.createFullSegments(edSession.source.duration); edSession.selectedSegmentIndex = 0; edSeek(0); edSyncTimeline(); toast('Reset cuts.', 1400); });
+  if (edResetBtn) edResetBtn.addEventListener('click', () => { if (!edSession || !VED) return; edPause(); VED.pushHistory(edSession); edRecordUndo('video'); edSession.segments = VED.createFullSegments(edSession.source.duration); edSession.selectedSegmentIndex = 0; edSession._restoredSegments = false; edSeek(0); edSaveCurrentProject(); edSyncTimeline(); toast('Reset cuts.', 1400); });
 
   // Single Export Button + Popover
   if (edExportBtn) edExportBtn.addEventListener('click', () => { if (edExportOpen) edCloseExportPop(); else edOpenExportPop(); });
@@ -14619,6 +14893,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
   }
 
+  edMediaRestorePromise = edRestorePersistedMedia();
+
   if (state.session) {
     if (state.session.ended) {
       showReport();
@@ -14632,6 +14908,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   window.addEventListener('pagehide', () => {
+    edSaveCurrentProject();
     edLocalClips.forEach(c => { try { if (c.src && c.src.startsWith('blob:')) URL.revokeObjectURL(c.src); } catch (_) {} });
     edMusicLibrary.forEach(m => { try { if (m.objectUrl && m.objectUrl.startsWith('blob:')) URL.revokeObjectURL(m.objectUrl); } catch (_) {} });
     const g = edVideo && edVideoAudioGraphMap.get(edVideo);
