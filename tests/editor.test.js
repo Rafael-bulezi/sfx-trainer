@@ -402,3 +402,29 @@ test('persistent editor memory, selected-clip drag hitbox, customId audio, and l
     global.AudioContext = origAudioCtx;
   }
 });
+
+test('editor UI preferences, music favorites key matching, M mute save, and custom clip hydration persist cleanly', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes("const ED_PREFS_KEY = 'soundfit-editor-prefs-v1';"));
+  assert.ok(html.includes('function edLoadPrefs()'));
+  assert.ok(html.includes('function edSavePrefs()'));
+  assert.ok(html.includes('function edApplyPrefsToUi()'));
+  assert.ok(html.includes('edApplyPrefsToUi();'));
+  assert.ok(!html.includes("edFavs.has('music:' + (m.sig || m.id))"), 'Must use edIsMusicFav(m) instead of mismatched m.sig lookup');
+  assert.ok(html.includes('function edMusicFavKey(m)'));
+  assert.ok(html.includes('function edIsMusicFav(m)'));
+  assert.ok(html.includes("else if (edSession) { edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); edSaveCurrentProject(); }"));
+
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  const appScript = scripts[scripts.length - 1][1];
+  assert.doesNotThrow(() => new Function(appScript), 'App inline script must still parse cleanly');
+
+  const tlSrc = fs.readFileSync(path.join(ROOT, 'timeline.js'), 'utf8');
+  const hydStart = tlSrc.indexOf('function hydrateClip(c) {');
+  const hydCustomEnd = tlSrc.indexOf('const meta = resolveSoundMeta(c.id);', hydStart);
+  assert.ok(hydStart > 0 && hydCustomEnd > hydStart);
+  const customBranch = tlSrc.slice(hydStart, hydCustomEnd);
+  for (const field of ['fadeInMs', 'fadeOutMs', 'voiceFx', 'keyframes', 'layerType']) {
+    assert.ok(customBranch.includes(field + ':'), `custom- hydrateClip branch must preserve ${field}`);
+  }
+});

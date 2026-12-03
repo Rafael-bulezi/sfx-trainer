@@ -13274,11 +13274,67 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edVideosOpen = false;
   let edExportAbort = null;
   let edExportOpen = false;
-  let edExportFormat = 'webm';
+  const ED_PREFS_KEY = 'soundfit-editor-prefs-v1';
+  function edLoadPrefs() {
+    const def = { audioTab: 'sfx', sfxKind: 'all', inspTab: 'basic', exportFormat: 'webm' };
+    try {
+      const raw = JSON.parse(localStorage.getItem(ED_PREFS_KEY) || '{}');
+      if (!raw || typeof raw !== 'object') return def;
+      return {
+        audioTab: (raw.audioTab === 'music' || raw.audioTab === 'favs') ? raw.audioTab : 'sfx',
+        sfxKind: (typeof raw.sfxKind === 'string' && raw.sfxKind) ? raw.sfxKind : 'all',
+        inspTab: raw.inspTab === 'voicefx' ? 'voicefx' : 'basic',
+        exportFormat: (raw.exportFormat === 'edl' || raw.exportFormat === 'md') ? raw.exportFormat : 'webm'
+      };
+    } catch (e) { return def; }
+  }
+  const edInitPrefs = edLoadPrefs();
+  let edExportFormat = edInitPrefs.exportFormat;
   let edExportNameDirty = false;
-  let edSfxKind = 'all';
-  let edAudioTab = 'sfx';
-  let edInspTab = 'basic';
+  let edSfxKind = edInitPrefs.sfxKind;
+  let edAudioTab = edInitPrefs.audioTab;
+  let edInspTab = edInitPrefs.inspTab;
+  function edSavePrefs() {
+    try {
+      localStorage.setItem(ED_PREFS_KEY, JSON.stringify({
+        audioTab: edAudioTab,
+        sfxKind: edSfxKind,
+        inspTab: edInspTab,
+        exportFormat: edExportFormat
+      }));
+    } catch (e) {}
+  }
+  function edApplyPrefsToUi() {
+    if (edAudioTabs) {
+      edAudioTabs.querySelectorAll('[data-audio-tab]').forEach(b => {
+        const a = (b.dataset.audioTab || 'sfx') === edAudioTab;
+        b.classList.toggle('is-active', a);
+        b.setAttribute('aria-selected', String(a));
+      });
+    }
+    if (edSfxPills) {
+      const pills = Array.from(edSfxPills.querySelectorAll('.ed-sfx-pill'));
+      const matched = pills.some(p => (p.dataset.kind || 'all') === edSfxKind);
+      if (!matched) edSfxKind = 'all';
+      pills.forEach(p => {
+        const a = (p.dataset.kind || 'all') === edSfxKind;
+        p.classList.toggle('is-active', a);
+        p.setAttribute('aria-selected', String(a));
+      });
+    }
+    if (edInspTabs) {
+      edInspTabs.querySelectorAll('[data-insp-tab]').forEach(b => {
+        const a = (b.dataset.inspTab === 'voicefx' ? 'voicefx' : 'basic') === edInspTab;
+        b.classList.toggle('is-active', a);
+        b.setAttribute('aria-selected', String(a));
+      });
+    }
+    if (edExportPop) {
+      edExportPop.querySelectorAll('input[name="edExportFmt"]').forEach(r => {
+        r.checked = r.value === edExportFormat;
+      });
+    }
+  }
   let edPlayingPreviewSound = null;
   let edPlayingPreviewMusicId = null;
   const edMusicPreviewAudio = typeof Audio !== 'undefined' ? new Audio() : null;
@@ -13291,9 +13347,26 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     try { const raw = JSON.parse(localStorage.getItem(ED_FAVS_KEY) || '[]'); return Array.isArray(raw) ? raw : []; } catch (e) { return []; }
   })());
   function edSaveFavs() { try { localStorage.setItem(ED_FAVS_KEY, JSON.stringify(Array.from(edFavs))); } catch (e) {} }
+  function edMusicFavKey(m) { return 'music:' + m.id; }
+  function edIsMusicFav(m) {
+    return !!(m && (edFavs.has('music:' + m.id) || (m.sig && edFavs.has('music:' + m.sig))));
+  }
   function edToggleFav(key) {
     if (!key) return;
-    if (edFavs.has(key)) edFavs.delete(key); else edFavs.add(key);
+    if (key.startsWith('music:')) {
+      const mId = key.slice(6);
+      const m = edMusicLibrary.find(x => x.id === mId || (x.sig && ('music:' + x.sig) === key));
+      const sigKey = (m && m.sig) ? ('music:' + m.sig) : null;
+      const isFav = edFavs.has(key) || (sigKey && edFavs.has(sigKey));
+      if (isFav) {
+        edFavs.delete(key);
+        if (sigKey) edFavs.delete(sigKey);
+      } else {
+        edFavs.add(key);
+      }
+    } else {
+      if (edFavs.has(key)) edFavs.delete(key); else edFavs.add(key);
+    }
     edSaveFavs();
     edRenderSfxLibrary();
   }
@@ -14141,14 +14214,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         return;
       }
       edSfxList.innerHTML = list.map(m => {
-        const fav = edFavs.has('music:' + (m.sig || m.id));
+        const fav = edIsMusicFav(m);
         const playing = edPlayingPreviewMusicId === m.id;
         const dur = m.durationSec ? edFormatShortDur(m.durationSec) : '…';
         return '<div class="ed-sfx-row' + (playing ? ' is-playing' : '') + (fav ? ' is-fav' : '') + '" data-ed-music="' + esc(m.id) + '">' +
           '<span class="ed-sfx-play" aria-hidden="true">' + (playing ? '❚❚' : '♪') + '</span>' +
           '<div class="ed-sfx-info"><span class="ed-sfx-name">' + esc(m.name) + '</span><span class="ed-sfx-meta">Music · ' + esc(m.sizeLabel) + '</span></div>' +
           '<span class="ed-sfx-dur">' + esc(dur) + '</span>' +
-          '<button type="button" class="ed-sfx-star' + (fav ? ' is-starred' : '') + '" data-ed-fav="music:' + esc(m.id) + '" title="Favorite">★</button>' +
+          '<button type="button" class="ed-sfx-star' + (fav ? ' is-starred' : '') + '" data-ed-fav="' + esc(edMusicFavKey(m)) + '" title="Favorite">★</button>' +
           '<button type="button" class="ed-sfx-add" data-ed-add-music="' + esc(m.id) + '" title="Add music track at playhead">+</button></div>';
       }).join('');
       return;
@@ -14173,7 +14246,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (!q) return true;
       return name.toLowerCase().includes(q) || (meta.label || '').toLowerCase().includes(q) || (meta.kind || '').toLowerCase().includes(q) || (meta.role || '').toLowerCase().includes(q);
     });
-    const favMusic = edAudioTab === 'favs' ? edMusicLibrary.filter(m => edFavs.has('music:' + (m.sig || m.id)) && (!q || m.name.toLowerCase().includes(q))) : [];
+    const favMusic = edAudioTab === 'favs' ? edMusicLibrary.filter(m => edIsMusicFav(m) && (!q || m.name.toLowerCase().includes(q))) : [];
     if (edSfxCount) edSfxCount.textContent = String(all.length + favMusic.length);
     if (!all.length && !favMusic.length) {
       edSfxList.innerHTML = edAudioTab === 'favs'
@@ -14189,7 +14262,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       '<span class="ed-sfx-play" aria-hidden="true">♪</span>' +
       '<div class="ed-sfx-info"><span class="ed-sfx-name">' + esc(m.name) + '</span><span class="ed-sfx-meta">Music · ' + esc(m.sizeLabel) + '</span></div>' +
       '<span class="ed-sfx-dur">' + esc(m.durationSec ? edFormatShortDur(m.durationSec) : '…') + '</span>' +
-      '<button type="button" class="ed-sfx-star is-starred" data-ed-fav="music:' + esc(m.id) + '" title="Unfavorite">★</button>' +
+      '<button type="button" class="ed-sfx-star is-starred" data-ed-fav="' + esc(edMusicFavKey(m)) + '" title="Unfavorite">★</button>' +
       '<button type="button" class="ed-sfx-add" data-ed-add-music="' + esc(m.id) + '" title="Add music track">+</button></div>'
     ).join('');
     const sfxHtml = all.map(([name, meta]) => {
@@ -14263,6 +14336,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const tl = document.getElementById('sfxTimeline');
     if (tl && edTimelineSlot && tl.parentNode !== edTimelineSlot) edTimelineSlot.appendChild(tl);
     edPopulateSourceSelect();
+    edApplyPrefsToUi();
     edRenderSfxLibrary();
     if (!edSession) {
       const sources = edListSources();
@@ -14366,6 +14440,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const tab = e.target.closest('[data-audio-tab]');
       if (!tab) return;
       edAudioTab = tab.dataset.audioTab || 'sfx';
+      edSavePrefs();
       edAudioTabs.querySelectorAll('[data-audio-tab]').forEach(b => { const a = b === tab; b.classList.toggle('is-active', a); b.setAttribute('aria-selected', String(a)); });
       edRenderSfxLibrary();
     });
@@ -14387,6 +14462,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const pill = e.target.closest('.ed-sfx-pill');
       if (!pill) return;
       edSfxKind = pill.dataset.kind || 'all';
+      edSavePrefs();
       edSfxPills.querySelectorAll('.ed-sfx-pill').forEach(p => { const a = p === pill; p.classList.toggle('is-active', a); p.setAttribute('aria-selected', String(a)); });
       edRenderSfxLibrary();
     });
@@ -14499,6 +14575,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const tab = e.target.closest('[data-insp-tab]');
       if (!tab) return;
       edInspTab = tab.dataset.inspTab === 'voicefx' ? 'voicefx' : 'basic';
+      edSavePrefs();
       edInspTabs.querySelectorAll('[data-insp-tab]').forEach(b => { const a = b === tab; b.classList.toggle('is-active', a); b.setAttribute('aria-selected', String(a)); });
       edRenderInspector();
     });
@@ -14646,6 +14723,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edExportPop.addEventListener('change', (e) => {
       if (e.target && e.target.name === 'edExportFmt') {
         edExportFormat = (e.target.value === 'edl' || e.target.value === 'md') ? e.target.value : 'webm';
+        edSavePrefs();
         edRefreshExportMeta();
       }
     });
@@ -14764,7 +14842,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       e.preventDefault(); e._sfxHandled = true;
       if (!e.repeat) {
         if (edHasSelectedSfxClip() && window.SFX_TIMELINE.toggleMuteSelected) { window.SFX_TIMELINE.toggleMuteSelected(); edRecordUndo('sfx'); edRenderInspector(); }
-        else if (edSession) { edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); }
+        else if (edSession) { edSession.videoMuted = !edSession.videoMuted; edApplyAudioProps(); edSaveCurrentProject(); }
       }
       return;
     }
