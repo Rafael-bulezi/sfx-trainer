@@ -762,6 +762,7 @@ kbd{
 .sel-act.class1.on{background:var(--purple);border-color:var(--purple-deep);color:var(--purple-ink);box-shadow:0 2px 0 var(--purple-deep);}
 .sel-act.class2.on{background:var(--green-soft);border-color:var(--green-deep);color:var(--green-deep);box-shadow:0 2px 0 var(--green-deep);}
 .sel-act.class3.on{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);box-shadow:0 2px 0 var(--red);}
+.sel-act.dl{padding:0 9px;font-size:12px;line-height:1;}
 .sel-empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:12px;}
 
 /* ---------- trainer ---------- */
@@ -10701,6 +10702,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     let ownCount = 0;
     let reelsCount = 0;
     let quarantineCount = 0;
+    let class1Count = 0;
+    let class2Count = 0;
     SOUNDS.forEach(name => {
       if (binned.has(name)) return;
       live++;
@@ -10709,14 +10712,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (name.startsWith('reels/')) reelsCount++;
       const s = (CATALOG.sounds || {})[name];
       if (s && String(s.origin || '').startsWith('quarantine_')) quarantineCount++;
+      const tier = selectionPick(name);
+      if (tier === 'class1') class1Count++;
+      else if (tier === 'class2') class2Count++;
       const kind = s && s.kind;
       if (kind) counts[kind] = (counts[kind] || 0) + 1;
     });
     const kinds = Object.keys(counts).sort();
-    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && ovKindFilter !== 'own' && ovKindFilter !== 'reels' && ovKindFilter !== 'quarantine' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
+    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && ovKindFilter !== 'own' && ovKindFilter !== 'reels' && ovKindFilter !== 'quarantine' && ovKindFilter !== 'class1' && ovKindFilter !== 'class2' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
     const opts = ['<option value="element">For this element</option>',
       '<option value="all">All sounds · ' + live + '</option>',
       '<option value="starred">Starred · ' + starred + '</option>',
+      '<option value="class1">1st Class SFX · ' + class1Count + '</option>',
+      '<option value="class2">2nd Class SFX · ' + class2Count + '</option>',
       '<option value="own">Own sounds · ' + ownCount + '</option>',
       '<option value="reels">Reels SFX · ' + reelsCount + '</option>',
       '<option value="quarantine">Quarantine SFX · ' + quarantineCount + '</option>'];
@@ -10776,6 +10784,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           if (binned.has(name)) return false;
           if (wanted === 'all') return true;
           if (wanted === 'starred') return isStarred(name);
+          if (wanted === 'class1') return selectionPick(name) === 'class1';
+          if (wanted === 'class2') return selectionPick(name) === 'class2';
           if (wanted === 'own') return name.startsWith('own-');
           if (wanted === 'reels') return name.startsWith('reels/');
           if (wanted === 'quarantine') return String(s.origin || '').startsWith('quarantine_');
@@ -11961,6 +11971,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           '</div>' +
           (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
           '<div class="sel-acts">' +
+            '<button type="button" class="sel-act dl" data-sel-dl="' + esc(name) + '" title="Download SFX" aria-label="Download ' + esc(shortSound(name)) + '">↓</button>' +
             '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '" title="Premium, ship-ready">1st Class</button>' +
             '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '" title="Usable / decent">2nd Class</button>' +
             '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '" title="Low quality / super niche">3rd Class</button>' +
@@ -11991,6 +12002,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           '</div>' +
           (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
           '<div class="sel-acts">' +
+            '<button type="button" class="sel-act dl" data-sel-dl="' + esc(name) + '" title="Download SFX" aria-label="Download ' + esc(shortSound(name)) + '">↓</button>' +
             '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '">1st Class</button>' +
             '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '">2nd Class</button>' +
             '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '">3rd Class</button>' +
@@ -12042,6 +12054,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       keep: c1.map(entry),
       groups
     };
+  }
+
+  function downloadSoundFile(name) {
+    const meta = soundMeta(name);
+    const href = meta.objectUrl || meta.path;
+    if (!href) { toast('Audio file unavailable.'); return; }
+    const filename = (meta.path || name).split('/').pop();
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function downloadSelection() {
@@ -12829,6 +12854,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     selGroups.addEventListener('click', e => {
       const play = e.target.closest('[data-sel-play]');
       if (play) { previewSound(play.dataset.selPlay); return; }
+      const dl = e.target.closest('[data-sel-dl]');
+      if (dl) { downloadSoundFile(dl.dataset.selDl); return; }
       const cls = e.target.closest('[data-sel-class]');
       if (cls) setSelection(cls.dataset.selSound, cls.dataset.selClass);
     });
