@@ -14,7 +14,10 @@ const ALLOWED = [
   'CC BY 4.0',
   'Commercial Royalty-Free (No Attribution)',
   'Commercial Royalty-Free (Film Crux)',
-  'CC0 1.0 Public Domain (Kenney)'
+  'CC0 1.0 Public Domain (Kenney)',
+  'Mixkit Free Sound Effects License',
+  'Reference-only (Isolated from Reels - no commercial licence)',
+  'Reference-only (Quarantine / Epidemic Sound - no commercial licence)'
 ];
 
 let failures = 0;

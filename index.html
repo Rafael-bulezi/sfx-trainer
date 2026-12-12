@@ -706,6 +706,24 @@ kbd{
 .sel-body{width:min(1080px,100%);margin:0 auto;padding:20px clamp(14px,3vw,28px) 64px;}
 .sel-intro{max-width:74ch;margin:0 0 18px;font:500 13px/1.6 var(--body);color:var(--ink-soft);}
 .sel-intro b{color:var(--ink);font-weight:800;}
+.sel-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px;}
+.sel-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.sel-pill{
+  height:30px;padding:0 11px;border-radius:999px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink-soft);
+  font:700 10.5px/1 var(--mono);letter-spacing:.04em;cursor:pointer;
+  transition:background 90ms ease,color 90ms ease,border-color 90ms ease;
+}
+.sel-pill:hover{background:var(--surface-2);}
+.sel-pill.on{background:var(--ink);border-color:var(--ink);color:var(--surface);}
+.sel-pill.c1.on{background:var(--purple);border-color:var(--purple-deep);color:var(--purple-ink);}
+.sel-pill.c2.on{background:var(--green-soft);border-color:var(--green-deep);color:var(--green-deep);}
+.sel-pill.c3.on{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);}
+.sel-search{
+  margin-left:auto;height:30px;min-width:190px;padding:0 10px;border-radius:9px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  font:500 12px/1 var(--body);
+}
 .sel-groups{display:flex;flex-direction:column;gap:16px;}
 .sel-group{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden;box-shadow:0 8px 22px rgba(19,34,56,.04);}
 .sel-group-head{
@@ -722,25 +740,28 @@ kbd{
   transition:background 120ms ease,opacity 120ms ease;
 }
 .sel-row:first-child{border-top:0;}
-.sel-row.is-keep{background:linear-gradient(90deg,var(--purple-soft),transparent 72%);}
-.sel-row.is-weed{opacity:.5;}
+.sel-row.is-class1{background:linear-gradient(90deg,var(--purple-soft),transparent 72%);}
+.sel-row.is-class2{background:linear-gradient(90deg,var(--green-soft),transparent 72%);}
+.sel-row.is-class3{opacity:.48;}
 .sel-row:hover{background:var(--surface-2);}
-.sel-row.is-keep:hover{background:linear-gradient(90deg,var(--purple-soft),var(--surface-2) 78%);}
+.sel-row.is-class1:hover{background:linear-gradient(90deg,var(--purple-soft),var(--surface-2) 78%);}
+.sel-row.is-class2:hover{background:linear-gradient(90deg,var(--green-soft),var(--surface-2) 78%);}
 .sel-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}
 .sel-name{font:800 12px/1.2 var(--mono);letter-spacing:.02em;color:var(--ink);}
 .sel-note{font:500 11.5px/1.45 var(--body);color:var(--muted);}
 .sel-dur{flex:none;font:700 10px/1 var(--mono);color:var(--muted);}
 .sel-acts{flex:none;display:flex;align-items:center;gap:6px;}
 .sel-act{
-  height:30px;padding:0 12px;border-radius:9px;
+  height:30px;padding:0 10px;border-radius:9px;
   border:2px solid var(--line-strong);background:var(--surface);color:var(--ink-soft);
-  font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+  font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
   box-shadow:0 2px 0 var(--line-strong);
   transition:background 90ms ease,color 90ms ease,border-color 90ms ease,box-shadow 90ms ease,transform 90ms ease;
 }
 .sel-act:active{transform:translateY(2px);box-shadow:none;}
-.sel-act.keep.on{background:var(--purple);border-color:var(--purple-deep);color:var(--purple-ink);box-shadow:0 2px 0 var(--purple-deep);}
-.sel-act.weed.on{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);box-shadow:0 2px 0 var(--red);}
+.sel-act.class1.on{background:var(--purple);border-color:var(--purple-deep);color:var(--purple-ink);box-shadow:0 2px 0 var(--purple-deep);}
+.sel-act.class2.on{background:var(--green-soft);border-color:var(--green-deep);color:var(--green-deep);box-shadow:0 2px 0 var(--green-deep);}
+.sel-act.class3.on{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);box-shadow:0 2px 0 var(--red);}
 .sel-empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:12px;}
 
 /* ---------- trainer ---------- */
@@ -5324,7 +5345,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <span class="mode-name">Selection</span>
             <span class="mode-go" aria-hidden="true">→</span>
           </span>
-          <span class="mode-sub">Thirty candidates in six families of five. Play each one, keep what ships, weed the rest.</span>
+          <span class="mode-sub">Triage the catalog into 1st Class (premium), 2nd Class (usable), and 3rd Class (low quality / super niche).</span>
         </span>
       </button>
     </div>
@@ -5474,10 +5495,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   <header class="sel-top">
     <div class="sel-title">
       <h1>Selection</h1>
-      <span class="sub">CANDIDATE SFX · KEEP OR WEED</span>
+      <span class="sub">1ST · 2ND · 3RD CLASS SFX</span>
     </div>
     <div class="sel-top-end">
-      <span id="selMeta" class="counter-pill">0 KEPT · 0 WEEDED · 0 OPEN</span>
+      <span id="selMeta" class="counter-pill">0 1ST · 0 2ND · 0 3RD · 0 OPEN</span>
       <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Switch theme">
         <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.1 14.2A8.2 8.2 0 0 1 9.8 3.9a8.3 8.3 0 1 0 10.3 10.3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -5487,7 +5508,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     </div>
   </header>
   <div class="sel-body">
-    <p class="sel-intro">Every family below states one idea, so like is compared with like. Play a sound, then <b>keep</b> the ones worth shipping or <b>weed</b> the rest. Anything left open stays a candidate. Weeded sounds drop out of the trainer's rounds; <b>Send picks</b> puts the decision on the server for the pipeline, and only falls back to a download when offline.</p>
+    <p class="sel-intro">Classify every sound in the catalog: <b>1st Class</b> for premium ship-ready SFX, <b>2nd Class</b> for usable / decent SFX, or <b>3rd Class</b> for low-quality, super-niche SFX that are almost impossible to use. 3rd Class sounds drop out of trainer rounds; <b>Send picks</b> saves your classification on the server and falls back to a download when offline.</p>
+    <div class="sel-toolbar">
+      <div id="selPills" class="sel-pills" role="tablist" aria-label="Filter by class">
+        <button type="button" class="sel-pill on" data-sel-filter="all">All</button>
+        <button type="button" class="sel-pill" data-sel-filter="open">Open</button>
+        <button type="button" class="sel-pill c1" data-sel-filter="class1">1st Class</button>
+        <button type="button" class="sel-pill c2" data-sel-filter="class2">2nd Class</button>
+        <button type="button" class="sel-pill c3" data-sel-filter="class3">3rd Class</button>
+      </div>
+      <select id="selSource" class="sel-search" style="margin-left:0;min-width:150px;" aria-label="Filter by category">
+        <option value="all">All categories</option>
+        <option value="quarantine">Quarantine SFX</option>
+        <option value="reels">Reels SFX</option>
+        <option value="own">Own sounds</option>
+      </select>
+      <input id="selSearch" class="sel-search" type="search" placeholder="Search name, note, or reels…" aria-label="Filter sounds">
+    </div>
     <div id="selGroups" class="sel-groups" aria-live="polite"></div>
   </div>
 </main>
@@ -6148,7 +6185,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <div id="dropVeil" class="drop-veil hidden" aria-hidden="true"><div class="drop-veil-inner">Drop your SFX pack</div></div>
 
 
-<script src="catalog.js?v=20261117q"></script>
+<script src="catalog.js?v=20261211a"></script>
 <script src="inference.js?v=20261027b"></script>
 <script src="adaptive.js?v=20261027b"></script>
 <script src="fit-scores.js?v=20261027b"></script>
@@ -6516,6 +6553,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   const selectionScreen = $('#selectionScreen');
   const selectionCloseBtn = $('#selectionCloseBtn');
   const selGroups       = $('#selGroups');
+  const selPills        = $('#selPills');
+  const selSource       = $('#selSource');
+  const selSearch       = $('#selSearch');
+  let selFilter         = 'all';
+  let selSourceFilter   = 'all';
+  let selQuery          = '';
   const selMeta         = $('#selMeta');
   const selExportBtn    = $('#selExportBtn');
   const stageTabOverlay = $('#stageTabOverlay');
@@ -6820,7 +6863,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (s.motion.activeVariant === undefined) s.motion.activeVariant = null;
     if (!s.curation || typeof s.curation !== 'object' || Array.isArray(s.curation)) s.curation = {};
     for (const [name, pick] of Object.entries(s.curation)) {
-      if (pick !== 'keep' && pick !== 'weed') delete s.curation[name];
+      if (pick === 'keep') s.curation[name] = 'class1';
+      else if (pick === 'weed') s.curation[name] = 'class3';
+      else if (pick !== 'class1' && pick !== 'class2' && pick !== 'class3') delete s.curation[name];
     }
     if (!s.bins || typeof s.bins !== 'object' || Array.isArray(s.bins)) s.bins = { text: [], overlay: [], motion: [] };
     ['text', 'overlay', 'motion'].forEach(k => { if (!Array.isArray(s.bins[k])) s.bins[k] = []; });
@@ -7492,7 +7537,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   function weededSet() {
     const curation = state.curation || {};
-    return new Set(Object.keys(curation).filter(n => curation[n] === 'weed'));
+    return new Set(Object.keys(curation).filter(n => curation[n] === 'class3' || curation[n] === 'weed'));
   }
 
   function pendingSweep(inf) {
@@ -10655,22 +10700,26 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     let starred = 0;
     let ownCount = 0;
     let reelsCount = 0;
+    let quarantineCount = 0;
     SOUNDS.forEach(name => {
       if (binned.has(name)) return;
       live++;
       if (isStarred(name)) starred++;
       if (name.startsWith('own-')) ownCount++;
       if (name.startsWith('reels/')) reelsCount++;
-      const kind = (CATALOG.sounds || {})[name] && CATALOG.sounds[name].kind;
+      const s = (CATALOG.sounds || {})[name];
+      if (s && String(s.origin || '').startsWith('quarantine_')) quarantineCount++;
+      const kind = s && s.kind;
       if (kind) counts[kind] = (counts[kind] || 0) + 1;
     });
     const kinds = Object.keys(counts).sort();
-    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && ovKindFilter !== 'own' && ovKindFilter !== 'reels' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
+    if (ovKindFilter !== 'element' && ovKindFilter !== 'all' && ovKindFilter !== 'starred' && ovKindFilter !== 'own' && ovKindFilter !== 'reels' && ovKindFilter !== 'quarantine' && kinds.indexOf(ovKindFilter) < 0) ovKindFilter = 'element';
     const opts = ['<option value="element">For this element</option>',
       '<option value="all">All sounds · ' + live + '</option>',
       '<option value="starred">Starred · ' + starred + '</option>',
       '<option value="own">Own sounds · ' + ownCount + '</option>',
-      '<option value="reels">Reels SFX · ' + reelsCount + '</option>'];
+      '<option value="reels">Reels SFX · ' + reelsCount + '</option>',
+      '<option value="quarantine">Quarantine SFX · ' + quarantineCount + '</option>'];
     kinds.forEach(k => {
       opts.push('<option value="' + esc(k) + '">' + esc(KIND_LABEL[k] || k) + ' · ' + counts[k] + '</option>');
     });
@@ -10729,6 +10778,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           if (wanted === 'starred') return isStarred(name);
           if (wanted === 'own') return name.startsWith('own-');
           if (wanted === 'reels') return name.startsWith('reels/');
+          if (wanted === 'quarantine') return String(s.origin || '').startsWith('quarantine_');
           return s.kind === wanted;
         })
         .map(([name, s]) => ({
@@ -11819,12 +11869,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     { id: 'hit', label: 'Hit', hint: 'Landings on the last word or on the cut.' }
   ];
 
+  const SEL_TIERS = [
+    { id: 'punctuation', label: 'Text punctuation', hint: 'Pops, clicks, ticks, and typing accents for captions.' },
+    { id: 'transition', label: 'Transitions', hint: 'Whooshes, swooshes, swipes, and risers between beats.' },
+    { id: 'confirmation', label: 'Confirmation', hint: 'Chimes, reveals, and lock-in tones.' },
+    { id: 'texture', label: 'Texture', hint: 'Shutters, glitches, paper, and clockwork beds.' },
+    { id: 'impact', label: 'Impact', hint: 'Hits, slams, drops, and low-end punches.' }
+  ];
+
   function selectionCandidates() {
-    return SOUNDS.filter(name => SOUND_MAP.get(name) && SOUND_MAP.get(name).candidate);
+    return SOUNDS.slice();
   }
 
   function selectionPick(name) {
-    return curationMap()[name] || null;
+    const v = curationMap()[name] || null;
+    if (v === 'keep') return 'class1';
+    if (v === 'weed') return 'class3';
+    return v;
   }
 
   function setSelection(name, value) {
@@ -11844,15 +11905,49 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (!all.length) {
       selGroups.innerHTML = externalPackActive()
         ? '<p class="sel-empty">No sounds in this pack. Drop audio files with the pack button.</p>'
-        : '<p class="sel-empty">No candidates in this catalog. Rebuild it with make_owned_sfx.py.</p>';
-      if (selMeta) selMeta.textContent = '0 CANDIDATES';
+        : '<p class="sel-empty">No sounds in this catalog.</p>';
+      if (selMeta) selMeta.textContent = '0 SOUNDS';
       return;
     }
-    const kept = all.filter(n => selectionPick(n) === 'keep').length;
-    const weeded = all.filter(n => selectionPick(n) === 'weed').length;
-    if (selMeta) selMeta.textContent = kept + ' KEPT · ' + weeded + ' WEEDED · ' + (all.length - kept - weeded) + ' OPEN';
-    selGroups.innerHTML = SELECTION_GROUPS.map(group => {
-      const items = all.filter(n => (SOUND_MAP.get(n) || {}).selectionGroup === group.id);
+    const c1 = all.filter(n => selectionPick(n) === 'class1').length;
+    const c2 = all.filter(n => selectionPick(n) === 'class2').length;
+    const c3 = all.filter(n => selectionPick(n) === 'class3').length;
+    const open = all.length - c1 - c2 - c3;
+    if (selMeta) selMeta.textContent = c1 + ' 1ST · ' + c2 + ' 2ND · ' + c3 + ' 3RD · ' + open + ' OPEN';
+    if (selPills) {
+      selPills.querySelectorAll('.sel-pill').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.selFilter === selFilter);
+      });
+    }
+    if (selSource) {
+      const qCount = all.filter(n => String((SOUND_MAP.get(n) || {}).origin || '').startsWith('quarantine_')).length;
+      const rCount = all.filter(n => n.startsWith('reels/')).length;
+      const oCount = all.filter(n => n.startsWith('own-')).length;
+      selSource.innerHTML = [
+        '<option value="all">All categories · ' + all.length + '</option>',
+        '<option value="quarantine">Quarantine SFX · ' + qCount + '</option>',
+        '<option value="reels">Reels SFX · ' + rCount + '</option>',
+        '<option value="own">Own sounds · ' + oCount + '</option>'
+      ].join('');
+      selSource.value = selSourceFilter;
+    }
+    const q = selQuery.trim().toLowerCase();
+    const visible = all.filter(name => {
+      const pick = selectionPick(name) || 'open';
+      if (selFilter !== 'all' && pick !== selFilter) return false;
+      const meta = soundMeta(name);
+      if (selSourceFilter === 'quarantine' && !String(meta.origin || '').startsWith('quarantine_')) return false;
+      if (selSourceFilter === 'reels' && !name.startsWith('reels/')) return false;
+      if (selSourceFilter === 'own' && !name.startsWith('own-')) return false;
+      if (!q) return true;
+      return (name + ' ' + (meta.note || '') + ' ' + (meta.origin || '') + ' ' + (meta.license || '')).toLowerCase().includes(q);
+    });
+    if (!visible.length) {
+      selGroups.innerHTML = '<p class="sel-empty">No sounds match this filter.</p>';
+      return;
+    }
+    const groupsHtml = SEL_TIERS.map(group => {
+      const items = visible.filter(n => (SOUND_MAP.get(n) || {}).kind === group.id);
       if (!items.length) return '';
       const rows = items.map(name => {
         const meta = soundMeta(name);
@@ -11866,8 +11961,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           '</div>' +
           (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
           '<div class="sel-acts">' +
-            '<button type="button" class="sel-act keep' + (pick === 'keep' ? ' on' : '') + '" data-sel-keep="' + esc(name) + '" aria-pressed="' + (pick === 'keep') + '">Keep</button>' +
-            '<button type="button" class="sel-act weed' + (pick === 'weed' ? ' on' : '') + '" data-sel-weed="' + esc(name) + '" aria-pressed="' + (pick === 'weed') + '">Weed</button>' +
+            '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '" title="Premium, ship-ready">1st Class</button>' +
+            '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '" title="Usable / decent">2nd Class</button>' +
+            '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '" title="Low quality / super niche">3rd Class</button>' +
           '</div>' +
         '</article>';
       }).join('');
@@ -11875,11 +11971,35 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         '<div class="sel-group-head">' +
           '<span class="sel-group-name">' + esc(group.label) + '</span>' +
           '<span class="sel-group-hint">' + esc(group.hint) + '</span>' +
-          '<span class="sel-group-count">' + items.length + ' CANDIDATES</span>' +
+          '<span class="sel-group-count">' + items.length + ' SOUNDS</span>' +
         '</div>' +
         '<div class="sel-rows">' + rows + '</div>' +
       '</section>';
-    }).join('');
+    });
+    const knownKinds = new Set(SEL_TIERS.map(g => g.id));
+    const otherItems = visible.filter(n => !knownKinds.has((SOUND_MAP.get(n) || {}).kind));
+    if (otherItems.length) {
+      const rows = otherItems.map(name => {
+        const meta = soundMeta(name);
+        const pick = selectionPick(name);
+        const dur = meta.duration == null ? '' : meta.duration.toFixed(2) + 's';
+        return '<article class="sel-row' + (pick ? ' is-' + pick : '') + '" data-sel-name="' + esc(name) + '">' +
+          '<button type="button" class="pack-play" data-sel-play="' + esc(name) + '" aria-label="Play ' + esc(name) + '" title="Play"></button>' +
+          '<div class="sel-main">' +
+            '<span class="sel-name">' + esc(shortSound(name)) + '</span>' +
+            '<span class="sel-note">' + esc(meta.note) + '</span>' +
+          '</div>' +
+          (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
+          '<div class="sel-acts">' +
+            '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '">1st Class</button>' +
+            '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '">2nd Class</button>' +
+            '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '">3rd Class</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+      groupsHtml.push('<section class="sel-group" data-sel-group="other"><div class="sel-group-head"><span class="sel-group-name">Other</span><span class="sel-group-count">' + otherItems.length + ' SOUNDS</span></div><div class="sel-rows">' + rows + '</div></section>');
+    }
+    selGroups.innerHTML = groupsHtml.join('');
   }
 
   function buildCurationPayload() {
@@ -11888,27 +12008,38 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const entry = name => ({
       sound: name,
       path: soundMeta(name).path,
-      group: (SOUND_MAP.get(name) || {}).selectionGroup || null,
+      kind: (SOUND_MAP.get(name) || {}).kind || null,
+      group: (SOUND_MAP.get(name) || {}).selectionGroup || (SOUND_MAP.get(name) || {}).kind || null,
       duration: soundMeta(name).duration,
       note: soundMeta(name).note,
       pick: pickOf(name)
     });
     const groups = {};
-    for (const group of SELECTION_GROUPS) {
-      groups[group.id] = all.filter(n => (SOUND_MAP.get(n) || {}).selectionGroup === group.id).map(entry);
+    for (const group of SEL_TIERS) {
+      groups[group.id] = all.filter(n => (SOUND_MAP.get(n) || {}).kind === group.id).map(entry);
     }
+    const c1 = all.filter(n => pickOf(n) === 'class1');
+    const c2 = all.filter(n => pickOf(n) === 'class2');
+    const c3 = all.filter(n => pickOf(n) === 'class3');
     return {
       library: externalPackActive()
         ? { kind: 'imported', id: ACTIVE_PACK.id, name: ACTIVE_PACK.name, count: ACTIVE_PACK.entries.length }
         : { kind: 'house', ref: 'catalog.json', version: CATALOG.version == null ? null : CATALOG.version },
       updatedAt: new Date().toISOString(),
       counts: {
+        total: all.length,
         candidates: all.length,
-        keep: all.filter(n => pickOf(n) === 'keep').length,
-        weed: all.filter(n => pickOf(n) === 'weed').length,
-        open: all.filter(n => pickOf(n) === 'open').length
+        class1: c1.length,
+        class2: c2.length,
+        class3: c3.length,
+        keep: c1.length,
+        weed: c3.length,
+        open: all.length - c1.length - c2.length - c3.length
       },
-      keep: all.filter(n => pickOf(n) === 'keep').map(entry),
+      class1: c1.map(entry),
+      class2: c2.map(entry),
+      class3: c3.map(entry),
+      keep: c1.map(entry),
       groups
     };
   }
@@ -11933,7 +12064,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   async function sendSelection() {
     const picks = Object.keys(curationMap()).length;
     if (!picks) {
-      toast('No picks yet. Keep or weed a sound first.', 3000);
+      toast('No picks yet. Classify a sound as 1st, 2nd, or 3rd Class first.', 3000);
       return;
     }
     if (externalPackActive()) {
@@ -11950,7 +12081,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const res = await sendReport({ announce: false });
       if (res.ok) {
         const counts = buildCurationPayload().counts;
-        toast('Picks sent · ' + counts.keep + ' kept · ' + counts.weed + ' weeded · saved on the server.', 4200);
+        toast('Picks sent · ' + counts.class1 + ' 1st · ' + counts.class2 + ' 2nd · ' + counts.class3 + ' 3rd · saved on the server.', 4200);
       } else {
         downloadSelection();
         toast('Offline. Picks saved here and downloaded as a file.', 4200);
@@ -12675,13 +12806,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     });
     selectionCloseBtn.addEventListener('click', showStart);
     selExportBtn.addEventListener('click', sendSelection);
+    if (selPills) {
+      selPills.addEventListener('click', e => {
+        const pill = e.target.closest('[data-sel-filter]');
+        if (!pill) return;
+        selFilter = pill.dataset.selFilter;
+        renderSelection();
+      });
+    }
+    if (selSource) {
+      selSource.addEventListener('change', () => {
+        selSourceFilter = selSource.value;
+        renderSelection();
+      });
+    }
+    if (selSearch) {
+      selSearch.addEventListener('input', () => {
+        selQuery = selSearch.value;
+        renderSelection();
+      });
+    }
     selGroups.addEventListener('click', e => {
       const play = e.target.closest('[data-sel-play]');
       if (play) { previewSound(play.dataset.selPlay); return; }
-      const keep = e.target.closest('[data-sel-keep]');
-      if (keep) { setSelection(keep.dataset.selKeep, 'keep'); return; }
-      const weed = e.target.closest('[data-sel-weed]');
-      if (weed) setSelection(weed.dataset.selWeed, 'weed');
+      const cls = e.target.closest('[data-sel-class]');
+      if (cls) setSelection(cls.dataset.selSound, cls.dataset.selClass);
     });
     overlayFromReportBtn.addEventListener('click', () => showStage('overlay'));
     stageTabOverlay.addEventListener('click', () => showStage('overlay'));

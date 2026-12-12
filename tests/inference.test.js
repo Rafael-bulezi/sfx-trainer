@@ -137,7 +137,7 @@ assert.equal(r.bySound['own-reverse-crash.wav'].status, 'parked'); // 1.53 s
 assert.notEqual(r.bySound['own-swoosh-fast.wav'].status, 'parked');    // 0.32 s
 assert.notEqual(r.bySound['own-whoosh-air.wav'].status, 'parked');     // 0.78 s
 assert.notEqual(r.bySound['own-hit-low.wav'].status, 'parked');        // 1.50 s impact, not a whoosh
-assert.equal(r.counts.blocked, 21);
-assert.equal(r.deckPool.length, sounds.length - 21);
+assert.equal(r.counts.blocked, 42);
+assert.equal(r.deckPool.length, sounds.length - 42);
 
 console.log('inference tests passed:', 14);

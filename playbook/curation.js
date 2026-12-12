@@ -3,7 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const isPick = value => value === 'keep' || value === 'weed';
+const isPick = value => value === 'keep' || value === 'weed' || value === 'class1' || value === 'class2' || value === 'class3';
+const normalizePick = value => (value === 'keep' ? 'class1' : value === 'weed' ? 'class3' : value);
 
 function fromPayload(payload) {
   if (!payload || typeof payload !== 'object') return null;
@@ -12,7 +13,14 @@ function fromPayload(payload) {
   const picks = new Map();
   if (Array.isArray(cur.keep)) {
     for (const entry of cur.keep) {
-      if (entry && typeof entry.sound === 'string') picks.set(entry.sound, 'keep');
+      if (entry && typeof entry.sound === 'string') picks.set(entry.sound, 'class1');
+    }
+  }
+  for (const tier of ['class1', 'class2', 'class3']) {
+    if (Array.isArray(cur[tier])) {
+      for (const entry of cur[tier]) {
+        if (entry && typeof entry.sound === 'string') picks.set(entry.sound, tier);
+      }
     }
   }
   const groups = cur.groups && typeof cur.groups === 'object' ? cur.groups : {};
@@ -20,27 +28,44 @@ function fromPayload(payload) {
     if (!Array.isArray(rows)) continue;
     for (const entry of rows) {
       if (!entry || typeof entry.sound !== 'string') continue;
-      if (isPick(entry.pick)) picks.set(entry.sound, entry.pick);
+      if (isPick(entry.pick)) picks.set(entry.sound, normalizePick(entry.pick));
       else if (!picks.has(entry.sound)) picks.set(entry.sound, entry.pick || 'open');
     }
   }
   if (![...picks.values()].some(isPick)) return null;
   const names = pick => [...picks].filter(([, p]) => p === pick).map(([n]) => n).sort();
-  const kept = names('keep');
-  const weeded = names('weed');
+  const class1 = names('class1');
+  const class2 = names('class2');
+  const class3 = names('class3');
+  const kept = class1;
+  const weeded = class3;
   const open = [...picks].filter(([, p]) => !isPick(p)).map(([n]) => n).sort();
   const counts = cur.counts && Number.isFinite(Number(cur.counts.candidates))
     ? {
       candidates: Number(cur.counts.candidates),
-      keep: Number(cur.counts.keep) || 0,
-      weed: Number(cur.counts.weed) || 0,
+      keep: Number(cur.counts.keep ?? cur.counts.class1) || 0,
+      weed: Number(cur.counts.weed ?? cur.counts.class3) || 0,
+      class1: Number(cur.counts.class1 ?? cur.counts.keep) || 0,
+      class2: Number(cur.counts.class2) || 0,
+      class3: Number(cur.counts.class3 ?? cur.counts.weed) || 0,
       open: Number(cur.counts.open) || 0
     }
-    : { candidates: picks.size, keep: kept.length, weed: weeded.length, open: open.length };
+    : {
+      candidates: picks.size,
+      keep: kept.length,
+      weed: weeded.length,
+      class1: class1.length,
+      class2: class2.length,
+      class3: class3.length,
+      open: open.length
+    };
   return {
     updatedAt: cur.updatedAt || payload.exportedAt || null,
     kept,
     weeded,
+    class1,
+    class2,
+    class3,
     open,
     picks: Object.fromEntries(picks),
     counts

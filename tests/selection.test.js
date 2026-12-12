@@ -29,16 +29,18 @@ check('candidates are owned and described', candidates.every(([, s]) =>
 check('the home offers a selection page', html.includes('id="selectionBtn"') &&
   html.includes('id="selectionScreen"') && html.includes('class="screen selection hidden"'));
 
-check('the screen renders groups from the catalog flags', html.includes('id="selGroups"') &&
-  html.includes('selectionGroup') && html.includes('function renderSelection') &&
-  html.includes('data-sel-keep="') && html.includes('data-sel-weed="') && html.includes('data-sel-play="'));
+check('the screen renders 1st/2nd/3rd class controls', html.includes('id="selGroups"') &&
+  html.includes('SEL_TIERS') && html.includes('function renderSelection') &&
+  html.includes('data-sel-class="class1"') && html.includes('data-sel-class="class2"') &&
+  html.includes('data-sel-class="class3"') && html.includes('data-sel-play="'));
 
 check('the screen reports progress and exports picks', html.includes('id="selMeta"') &&
   html.includes('id="selExportBtn"') && html.includes('function buildCurationPayload') &&
   html.includes('curation: buildCurationPayload()'));
 
-check('keep and weed are stored per sound', html.includes("state.curation") &&
-  html.includes("setSelection(name, value)") && html.includes("'keep'") && html.includes("'weed'"));
+check('1st/2nd/3rd class picks are stored per sound', html.includes("state.curation") &&
+  html.includes("setSelection(name, value)") && html.includes("'class1'") &&
+  html.includes("'class2'") && html.includes("'class3'"));
 
 check('the four home cards are illustrated', (html.match(/class="mode-art"/g) || []).length === 4,
   (html.match(/class="mode-art"/g) || []).length + ' cards');

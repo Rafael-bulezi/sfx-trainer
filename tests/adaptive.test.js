@@ -147,9 +147,9 @@ const roleOf = name => ADAPT.textRoleOf(name, catalog.sounds[name]);
 const byRole = { core: [], fast: [], never: [] };
 for (const name of sounds) byRole[roleOf(name)].push(name);
 
-assert.equal(sounds.length, 225, 'catalog has 225 sounds');
-assert.equal(byRole.never.length, 15, '15 sounds are never for text');
-assert.equal(byRole.fast.length, 23, '23 sounds are fast-text only');
+assert.equal(sounds.length, 341, 'catalog has 341 sounds');
+assert.equal(byRole.never.length, 27, '27 sounds are never for text');
+assert.equal(byRole.fast.length, 39, '39 sounds are fast-text only');
 assert.equal(byRole.core.length, sounds.length - byRole.never.length - byRole.fast.length, 'remaining sounds are core text sounds');
 
 const premium = sounds.filter(name => (catalog.sounds[name] || {}).premium);
@@ -169,12 +169,18 @@ const fastPattern = /(whoosh|swoosh|sweep|movement|slice|wipe)/i;
 for (const name of sounds) {
   const hay = ((catalog.sounds[name] || {}).role || '') + ' ' + name;
   if (neverPattern.test(hay)) assert.equal(roleOf(name), 'never', name + ' is never for text');
-  if (fastPattern.test(hay)) assert.equal(roleOf(name), 'fast', name + ' is fast-text only');
+  else if (fastPattern.test(hay)) assert.equal(roleOf(name), 'fast', name + ' is fast-text only');
 }
 assert.deepEqual(byRole.never.slice().sort(), [
   'hf-riser.wav', 'own-reveal-holo.wav', 'own-reverse-crash.wav', 'own-riser-air.wav',
   'own-riser-metal.wav', 'own-riser-short.wav', 'own-riser-snap.wav', 'own-riser-sub.wav',
   'own-riser-tape.wav', 'own-riser-tension.wav', 'own-shimmer-air.wav', 'own-swell-in.wav',
+  'reels/03_riser_swell_45s.wav', 'reels/DfE_gkKJakB_05_riser_airy_high_swell.wav',
+  'reels/DfIP1uKu9xO_02_white_flash_riser.wav', 'reels/DfSLmowPcAr_03_neon_sweep_riser.wav',
+  'reels/bass-riser.mp3', 'reels/es-bass-sharp-detail-riser.mp3',
+  'reels/riser_01_air_zoom_vacuum_pull.wav', 'reels/riser_02_fast_air_transition_sweep.wav',
+  'reels/riser_03_quick_metal_cymbal_sweep.wav', 'reels/riser_04_fast_tape_rewind_pull.wav',
+  'reels/riser_05_vacuum_swoosh_swell.wav', 'reels/riser_06_short_scifi_sub_swell.wav',
   'reels/ytsfx_riser-1.mp3', 'reels/ytsfx_riser-2.mp3', 'reels/ytsfx_riser-3.mp3'
 ]);
 
