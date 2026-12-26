@@ -40,11 +40,18 @@
   }
 
   const MOTION_TYPE_ALIAS = { 'camera-push': 'element-pass' };
+  const WARNED_UNKNOWN_MOTION_TYPES = new Set();
 
   function motionTypeFor(catalog, id) {
     const list = (catalog && catalog.motionTypes) || [];
     const mapped = MOTION_TYPE_ALIAS[id] || id;
-    return list.find(t => t.id === mapped) || list.find(t => t.id === 'pop-in') || list[0] || null;
+    const found = list.find(t => t.id === mapped);
+    if (found) return found;
+    if (id && !WARNED_UNKNOWN_MOTION_TYPES.has(id) && typeof console !== 'undefined' && console.warn) {
+      WARNED_UNKNOWN_MOTION_TYPES.add(id);
+      console.warn('[SOUNDFIT overlay] Unknown motionType "' + id + '"; falling back to pop-in');
+    }
+    return list.find(t => t.id === 'pop-in') || list[0] || null;
   }
 
   function windowOf(type) {

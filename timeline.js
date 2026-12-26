@@ -128,6 +128,32 @@
   const MIN_LANE_H = 36;
   const MAX_LANE_H = 110;
   const DEFAULT_LANE_H = 52;
+  const PEAK_OVERVIEW_BINS = 4096;
+
+  function buildPeakOverview(channelData) {
+    if (!channelData || !channelData.length) return null;
+    return extractPeaks(channelData, PEAK_OVERVIEW_BINS, 0, 0);
+  }
+
+  function sliceOverviewPeaks(overview, numBins, trimStartRatio, trimEndRatio) {
+    const bins = Math.max(20, numBins || 100);
+    const peaks = new Float32Array(bins);
+    if (!overview || !overview.length) return peaks;
+    const len = overview.length;
+    const startIdx = Math.floor((trimStartRatio || 0) * len);
+    const endIdx = Math.max(startIdx + 1, Math.floor((1 - (trimEndRatio || 0)) * len));
+    const span = endIdx - startIdx;
+    for (let i = 0; i < bins; i++) {
+      const s = startIdx + Math.floor((i / bins) * span);
+      const e = Math.min(endIdx, Math.max(s + 1, startIdx + Math.floor(((i + 1) / bins) * span)));
+      let max = 0;
+      for (let j = s; j < e; j++) {
+        if (overview[j] > max) max = overview[j];
+      }
+      peaks[i] = max;
+    }
+    return peaks;
+  }
 
   function clampGainDb(db) {
     const num = Number(db);
@@ -356,9 +382,12 @@
     audioBuffers: new Map(),
     customAudioBuffers: new Map(),
     rawPcmMap: new Map(),
+    peakOverviewMap: new Map(),
     pendingFetches: new Map(),
     activeSources: [],
     activeFxChains: [],
+    pendingFxTimers: new Set(),
+    persistTimerId: null,
     playToken: 0,
     autoStopAt: null,
     autoStopTimerId: null,
@@ -708,7 +737,7 @@
     }
   }
 
-  function persistState() {
+  function writePersistedStateNow() {
     if (typeof localStorage === 'undefined') return;
     try {
       if (state.activeSlot) {
@@ -731,6 +760,33 @@
     } catch (e) {
       // ignore
     }
+  }
+
+  let persistUnloadWired = false;
+  function flushPersistState() {
+    if (state.persistTimerId) {
+      clearTimeout(state.persistTimerId);
+      state.persistTimerId = null;
+    }
+    writePersistedStateNow();
+  }
+
+  function persistState(immediate) {
+    if (typeof localStorage === 'undefined') return;
+    if (typeof window !== 'undefined' && !persistUnloadWired) {
+      persistUnloadWired = true;
+      window.addEventListener('pagehide', flushPersistState);
+      window.addEventListener('beforeunload', flushPersistState);
+    }
+    if (immediate) {
+      flushPersistState();
+      return;
+    }
+    if (state.persistTimerId) clearTimeout(state.persistTimerId);
+    state.persistTimerId = setTimeout(() => {
+      state.persistTimerId = null;
+      writePersistedStateNow();
+    }, 200);
   }
 
   function resolveFetchUrl(pathOrId) {
@@ -763,13 +819,25 @@
     return pathOrId.replace(/\.(ogg|mp3|m4a|flac|webm)\.wav$/i, '.$1');
   }
 
+  function cachePeakOverview(key, audioBuffer, aliasKey) {
+    if (!key || !audioBuffer || typeof audioBuffer.getChannelData !== 'function') return null;
+    const ch0 = audioBuffer.getChannelData(0);
+    const overview = buildPeakOverview(ch0);
+    if (overview) {
+      state.peakOverviewMap.set(key, overview);
+      if (aliasKey && aliasKey !== key) state.peakOverviewMap.set(aliasKey, overview);
+    }
+    return overview;
+  }
+
   async function fetchAndDecodeBuffer(path) {
     const fetchUrl = resolveFetchUrl(path);
     if (state.audioBuffers.has(path)) return state.audioBuffers.get(path);
     if (fetchUrl !== path && state.audioBuffers.has(fetchUrl)) {
       const cached = state.audioBuffers.get(fetchUrl);
       state.audioBuffers.set(path, cached);
-      if (state.rawPcmMap.has(fetchUrl)) state.rawPcmMap.set(path, state.rawPcmMap.get(fetchUrl));
+      if (state.peakOverviewMap.has(fetchUrl)) state.peakOverviewMap.set(path, state.peakOverviewMap.get(fetchUrl));
+      else if (state.rawPcmMap.has(fetchUrl)) state.rawPcmMap.set(path, state.rawPcmMap.get(fetchUrl));
       return cached;
     }
     if (state.pendingFetches && state.pendingFetches.has(path)) return state.pendingFetches.get(path);
@@ -783,9 +851,7 @@
         const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
         state.audioBuffers.set(path, audioBuffer);
         if (fetchUrl !== path) state.audioBuffers.set(fetchUrl, audioBuffer);
-        const ch0 = audioBuffer.getChannelData(0);
-        state.rawPcmMap.set(path, ch0);
-        if (fetchUrl !== path) state.rawPcmMap.set(fetchUrl, ch0);
+        cachePeakOverview(path, audioBuffer, fetchUrl);
         return audioBuffer;
       } finally {
         if (state.pendingFetches) state.pendingFetches.delete(path);
@@ -814,6 +880,9 @@
     for (const key of Array.from(state.rawPcmMap.keys())) {
       if (typeof key === 'string' && key.startsWith('pack://')) state.rawPcmMap.delete(key);
     }
+    for (const key of Array.from(state.peakOverviewMap.keys())) {
+      if (typeof key === 'string' && key.startsWith('pack://')) state.peakOverviewMap.delete(key);
+    }
     const lists = [];
     if (Array.isArray(state.clips)) lists.push(state.clips);
     if (state.clipsBySlot) {
@@ -832,21 +901,30 @@
   async function getClipPeaks(clip, numBins) {
     const bins = numBins || 100;
     syncClipLivePath(clip);
-    let pcm = state.rawPcmMap.get(clip.path);
-    if (!pcm && clip.path && !clip.path.startsWith('custom-')) {
-      try {
-        await fetchAndDecodeBuffer(clip.path);
-        pcm = state.rawPcmMap.get(clip.path);
-      } catch (e) {
-        // ignore
+    let overview = state.peakOverviewMap.get(clip.path);
+    if (!overview) {
+      const buf = (clip.path && (state.customAudioBuffers.get(clip.path) || state.audioBuffers.get(clip.path))) || null;
+      if (buf) {
+        overview = cachePeakOverview(clip.path, buf);
+      } else if (clip.path && !clip.path.startsWith('custom-')) {
+        try {
+          const fetched = await fetchAndDecodeBuffer(clip.path);
+          overview = state.peakOverviewMap.get(clip.path) || (fetched ? cachePeakOverview(clip.path, fetched) : null);
+        } catch (e) {
+          // ignore
+        }
       }
     }
-    if (!pcm) return new Float32Array(bins);
 
     const orig = clip.originalDuration || clip.duration;
     const trimStartRatio = Math.max(0, Math.min(0.9, (clip.trimStart || 0) / orig));
     const trimEndRatio = Math.max(0, Math.min(0.9, (clip.trimEnd || 0) / orig));
 
+    if (overview) {
+      return sliceOverviewPeaks(overview, bins, trimStartRatio, trimEndRatio);
+    }
+    const pcm = state.rawPcmMap.get(clip.path);
+    if (!pcm) return new Float32Array(bins);
     return extractPeaks(pcm, bins, trimStartRatio, trimEndRatio);
   }
 
@@ -1000,11 +1078,11 @@
   }
 
   // Draw waveform with high-resolution gamma-compressed vertical bars sculpted by gain/fades/keyframes
-  function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark, gainDb, clipMeta) {
+  function drawWaveformOnCanvas(canvas, peaks, trackIndex, isDark, gainDb, clipMeta, sizeHint) {
     if (!canvas) return;
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-    const w = canvas.clientWidth || canvas.width || 100;
-    const h = canvas.clientHeight || canvas.height || 26;
+    const w = (sizeHint && sizeHint.w > 0 ? sizeHint.w : 0) || canvas.clientWidth || canvas.width || 100;
+    const h = (sizeHint && sizeHint.h > 0 ? sizeHint.h : 0) || canvas.clientHeight || canvas.height || 26;
 
     const maxCanvasPx = 8192;
     const rawTargetW = Math.max(10, Math.floor(w * dpr));
@@ -1039,6 +1117,7 @@
 
     const trackCfg = TRACK_CONFIG[trackIndex % TRACK_CONFIG.length];
     ctx.fillStyle = isDark ? trackCfg.colorDark : trackCfg.colorLight;
+    const useRound = typeof ctx.roundRect === 'function' && numBars <= 64;
 
     let transientBar = -1;
     for (let b = 0; b < numBars; b++) {
@@ -1061,15 +1140,15 @@
 
       const topY = centerY - barH;
       const totalH = barH * 2;
-      const r = Math.min(barWidth / 2, barH);
 
-      ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') {
+      if (useRound && barH > 1.2) {
+        const r = Math.min(barWidth / 2, barH);
+        ctx.beginPath();
         ctx.roundRect(x, topY, barWidth, totalH, r);
+        ctx.fill();
       } else {
-        ctx.rect(x, topY, barWidth, totalH);
+        ctx.fillRect(x, topY, barWidth, totalH);
       }
-      ctx.fill();
     }
 
     // Draw crisp transient marker line for visual beat calibration
@@ -1747,15 +1826,25 @@
     const canvas = clipEl.querySelector('.tl-clip-canvas');
     renderClipEnvelopeDOM(clipEl, clip, index);
 
-    // Async decode and draw peaks
-    getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(widthPx / 2))))
-      .then(peaks => {
-        clip.peaks = peaks;
-        drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark, clip.gainDb, clip);
-      })
-      .catch(err => {
-        console.warn('[SFX-TIMELINE] Could not decode clip peaks:', clip.id, err);
-      });
+    // Async decode and draw peaks only if visible (scroll redraw fills off-screen clips on demand)
+    const sizeHint = {
+      w: Math.max(16, widthPx - 8),
+      h: Math.max(14, (state.laneHeight || DEFAULT_LANE_H) - 18)
+    };
+    const vp = state.dom.scrollViewport;
+    const isVisible = !vp || vp.clientWidth <= 0 ||
+      ((leftPx + widthPx >= vp.scrollLeft - 140) && (leftPx <= vp.scrollLeft + vp.clientWidth + 140));
+    if (isVisible) {
+      getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(widthPx / 2))))
+        .then(peaks => {
+          clip.peaks = peaks;
+          drawWaveformOnCanvas(canvas, peaks, trackIdx, isDark, clip.gainDb, clip, sizeHint);
+          canvas.dataset.drawnKey = pps + '|' + isDark + '|' + clip.gainDb + '|' + (clip.fadeInMs || 0) + '|' + (clip.fadeOutMs || 0) + '|' + sizeHint.h;
+        })
+        .catch(err => {
+          console.warn('[SFX-TIMELINE] Could not decode clip peaks:', clip.id, err);
+        });
+    }
 
     // Quick Keyframe "+◇" pill directly on clip header
     const kfBtn = clipEl.querySelector('.tl-clip-kf-btn');
@@ -1828,6 +1917,7 @@
           fh.classList.remove('is-dragging');
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
           persistState();
           notifyClipChange('fade', clip);
           if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
@@ -1836,6 +1926,7 @@
         }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
     });
 
@@ -1886,8 +1977,7 @@
           try { gainLine.releasePointerCapture(e.pointerId); } catch (_) {}
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
-          gainLine.removeEventListener('pointermove', onMove);
-          gainLine.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
           persistState();
           notifyClipChange('gain', clip);
           if (clipEl.dataset.collapseOnUp === '1' && state.hoveredClipEl !== clipEl) {
@@ -1897,8 +1987,7 @@
 
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        gainLine.addEventListener('pointermove', onMove);
-        gainLine.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
     }
 
@@ -1958,7 +2047,7 @@
         clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip));
+          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip, { w: Math.max(16, clip.duration * state.pixelsPerSecond - 8), h: Math.max(14, (state.laneHeight || DEFAULT_LANE_H) - 18) }));
       }
 
       function onUp() {
@@ -1968,8 +2057,7 @@
         try { leftHandle.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        leftHandle.removeEventListener('pointermove', onMove);
-        leftHandle.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
         persistState();
         updateTimelineWidth();
         notifyClipChange('trim', clip);
@@ -1977,8 +2065,7 @@
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
-      leftHandle.addEventListener('pointermove', onMove);
-      leftHandle.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
 
     // Right trim handle interaction
@@ -2024,7 +2111,7 @@
         clipEl.querySelector('.tl-clip-dur').textContent = formatClipMetaText(clip);
 
         getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(clip.duration * state.pixelsPerSecond / 2))))
-          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip));
+          .then(p => drawWaveformOnCanvas(canvas, p, clip.track || 0, isDark, clip.gainDb, clip, { w: Math.max(16, clip.duration * state.pixelsPerSecond - 8), h: Math.max(14, (state.laneHeight || DEFAULT_LANE_H) - 18) }));
       }
 
       function onUp() {
@@ -2034,8 +2121,7 @@
         try { rightHandle.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        rightHandle.removeEventListener('pointermove', onMove);
-        rightHandle.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
         persistState();
         updateTimelineWidth();
         notifyClipChange('trim', clip);
@@ -2043,8 +2129,7 @@
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
-      rightHandle.addEventListener('pointermove', onMove);
-      rightHandle.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
 
     // Clip body click and drag (supports horizontal timing + vertical layer shift + zero stacking)
@@ -2161,8 +2246,7 @@
         try { clipEl.releasePointerCapture(e.pointerId); } catch (_) {}
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        clipEl.removeEventListener('pointermove', onMove);
-        clipEl.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
         if (hasDragged && (clip.startTime !== initialStartTime || (clip.track || 0) !== initialTrack)) {
           persistState();
           renderAll();
@@ -2174,8 +2258,7 @@
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
-      clipEl.addEventListener('pointermove', onMove);
-      clipEl.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
     });
 
     return clipEl;
@@ -2393,22 +2476,35 @@
   function splitClipAtTime(clipIndex, splitTime) {
     const clip = state.clips[clipIndex];
     if (!clip) return;
+    const origDur = Math.max(0.02, Number(clip.duration) || 0.02);
     const localSplit = splitTime - clip.startTime;
+    const actualSplit = (localSplit <= 0.05 || localSplit >= origDur - 0.05)
+      ? (origDur / 2)
+      : localSplit;
     const clipB = JSON.parse(JSON.stringify(clip));
     clipB.eventId = null;
-    if (localSplit <= 0.05 || localSplit >= clip.duration - 0.05) {
-      // fallback split in half if playhead is not inside clip
-      const half = clip.duration / 2;
-      clip.duration = half;
-      clipB.startTime = clip.startTime + half;
-      clipB.duration = half;
-    } else {
-      clipB.startTime = splitTime;
-      clipB.duration = clip.duration - localSplit;
-      clipB.trimStart = (clip.trimStart || 0) + localSplit;
-      clip.duration = localSplit;
-      clip.trimEnd = (clip.trimEnd || 0) + clipB.duration;
+
+    clipB.startTime = clip.startTime + actualSplit;
+    clipB.duration = Math.max(0.01, origDur - actualSplit);
+    clipB.trimStart = (clip.trimStart || 0) + actualSplit;
+    clip.duration = Math.max(0.01, actualSplit);
+    clip.trimEnd = (clip.trimEnd || 0) + clipB.duration;
+
+    if (Array.isArray(clip.keyframes) && clip.keyframes.length) {
+      const leftKfs = [];
+      const rightKfs = [];
+      for (const kf of clip.keyframes) {
+        const kt = Number(kf && kf.t) || 0;
+        if (kt < actualSplit - 1e-4) {
+          leftKfs.push({ t: Math.round(Math.max(0, kt) * 1000) / 1000, gainDb: kf.gainDb });
+        } else {
+          rightKfs.push({ t: Math.round(Math.max(0, kt - actualSplit) * 1000) / 1000, gainDb: kf.gainDb });
+        }
+      }
+      clip.keyframes = leftKfs;
+      clipB.keyframes = rightKfs;
     }
+
     clip.fadeOutMs = 0;
     clipB.fadeInMs = 0;
     state.clips.push(clipB);
@@ -2481,14 +2577,41 @@
   function redrawAllWaveforms() {
     if (!state.dom.lanesContainer) return;
     const isDark = isCurrentDarkTheme();
+    const pps = state.pixelsPerSecond;
+    const laneH = Math.max(14, (state.laneHeight || DEFAULT_LANE_H) - 18);
+    const vp = state.dom.scrollViewport;
+    const hasVp = !!(vp && vp.clientWidth > 0);
+    const vpLeft = hasVp ? (vp.scrollLeft - 140) : -Infinity;
+    const vpRight = hasVp ? (vp.scrollLeft + vp.clientWidth + 140) : Infinity;
+
+    const elByIdx = new Map();
+    state.dom.lanesContainer.querySelectorAll('.tl-clip').forEach((el) => {
+      elByIdx.set(Number(el.dataset.index), el);
+    });
+
     state.clips.forEach((clip, idx) => {
-      const el = state.dom.lanesContainer.querySelector('.tl-clip[data-index="' + idx + '"]');
-      if (el) {
-        renderClipEnvelopeDOM(el, clip, idx);
-        if (clip.peaks) {
-          const canvas = el.querySelector('.tl-clip-canvas');
-          drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isDark, clip.gainDb, clip);
+      const el = elByIdx.get(idx);
+      if (!el) return;
+      renderClipEnvelopeDOM(el, clip, idx);
+      const x0 = (clip.startTime || 0) * pps;
+      const wPx = Math.max(16, (clip.duration || 0.1) * pps - 8);
+      if (x0 + wPx < vpLeft || x0 > vpRight) return;
+      const canvas = el.querySelector('.tl-clip-canvas');
+      if (!canvas) return;
+      const dKey = pps + '|' + isDark + '|' + (clip.gainDb || 0) + '|' + (clip.fadeInMs || 0) + '|' + (clip.fadeOutMs || 0) + '|' + laneH;
+      if (clip.peaks) {
+        if (canvas.dataset.drawnKey !== dKey) {
+          drawWaveformOnCanvas(canvas, clip.peaks, clip.track || 0, isDark, clip.gainDb, clip, { w: wPx, h: laneH });
+          canvas.dataset.drawnKey = dKey;
         }
+      } else {
+        getClipPeaks(clip, Math.min(600, Math.max(30, Math.floor(wPx / 2))))
+          .then((peaks) => {
+            clip.peaks = peaks;
+            drawWaveformOnCanvas(canvas, peaks, clip.track || 0, isDark, clip.gainDb, clip, { w: wPx, h: laneH });
+            canvas.dataset.drawnKey = dKey;
+          })
+          .catch(() => {});
       }
     });
   }
@@ -2498,7 +2621,6 @@
     renderLaneHeaders(state.dom.laneHeaders);
     renderLanes();
     updatePlayheadUI();
-    redrawAllWaveforms();
   }
 
   // Playback engine synchronized with video
@@ -2620,10 +2742,18 @@
         return;
       }
 
-      if (current >= totalDuration) {
-        pause(opts);
-        state.playheadTime = 0.0;
-        updatePlayheadUI();
+      const liveTotal = getTotalDuration();
+      if (current >= liveTotal) {
+        const synced = typeof state.getVideoTime === 'function';
+        if (synced) {
+          state.playheadTime = liveTotal;
+          updatePlayheadUI();
+          pause(opts);
+        } else {
+          pause(opts);
+          state.playheadTime = 0.0;
+          updatePlayheadUI();
+        }
         return;
       }
 
@@ -2725,16 +2855,34 @@
 
           source.connect(kfGain);
           kfGain.connect(fadeGain);
-          const fxChain = connectVoiceFxChain(ctx, fadeGain, ctx.destination, clip.voiceFx || 'none');
+          const fxPreset = clip.voiceFx || 'none';
+          const fxChain = connectVoiceFxChain(ctx, fadeGain, ctx.destination, fxPreset);
           if (fxChain) state.activeFxChains.push(fxChain);
 
-          const entry = { source, kfGain, fadeGain, fxChain };
+          const tailMs = fxPreset === 'echo' ? 1500 : (fxPreset === 'harmonious' ? 100 : 0);
+          const entry = { source, kfGain, fadeGain, fxChain, stopped: false, tailTimerId: 0 };
+          const cleanupFxChain = () => {
+            if (!fxChain) return;
+            const fi = state.activeFxChains.indexOf(fxChain);
+            if (fi >= 0) state.activeFxChains.splice(fi, 1);
+            try { if (typeof fxChain.dispose === 'function') fxChain.dispose(); } catch (_) {}
+          };
           source.onended = () => {
             try { source.disconnect(); } catch (_) {}
             try { kfGain.disconnect(); } catch (_) {}
             try { fadeGain.disconnect(); } catch (_) {}
             const i = state.activeSources.indexOf(entry);
             if (i >= 0) state.activeSources.splice(i, 1);
+            if (entry.stopped || tailMs <= 0) {
+              cleanupFxChain();
+            } else {
+              entry.tailTimerId = setTimeout(() => {
+                state.pendingFxTimers.delete(entry.tailTimerId);
+                entry.tailTimerId = 0;
+                cleanupFxChain();
+              }, tailMs);
+              state.pendingFxTimers.add(entry.tailTimerId);
+            }
           };
 
           source.start(schedStart, offset, playDuration);
@@ -2747,7 +2895,18 @@
   }
 
   function stopAudioSources() {
+    for (const timerId of state.pendingFxTimers) {
+      try { clearTimeout(timerId); } catch (_) {}
+    }
+    state.pendingFxTimers.clear();
     for (const entry of state.activeSources) {
+      if (entry) {
+        entry.stopped = true;
+        if (entry.tailTimerId) {
+          clearTimeout(entry.tailTimerId);
+          entry.tailTimerId = 0;
+        }
+      }
       try {
         const srcNode = entry && entry.source ? entry.source : entry;
         if (srcNode && typeof srcNode.stop === 'function') srcNode.stop();
@@ -3139,14 +3298,12 @@
           try { state.dom.resizeHandle.releasePointerCapture(e.pointerId); } catch (_) {}
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
-          state.dom.resizeHandle.removeEventListener('pointermove', onMove);
-          state.dom.resizeHandle.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
           persistState();
         }
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        state.dom.resizeHandle.addEventListener('pointermove', onMove);
-        state.dom.resizeHandle.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       });
     }
 
@@ -3164,6 +3321,15 @@
     });
 
     if (state.dom.scrollViewport) {
+      let scrollRedrawRaf = 0;
+      state.dom.scrollViewport.addEventListener('scroll', () => {
+        if (scrollRedrawRaf) return;
+        const schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn => setTimeout(fn, 16));
+        scrollRedrawRaf = schedule(() => {
+          scrollRedrawRaf = 0;
+          redrawAllWaveforms();
+        });
+      }, { passive: true });
       state.dom.scrollViewport.addEventListener('wheel', (e) => {
         if (!e.ctrlKey && !e.altKey) return;
         e.preventDefault();
@@ -3775,7 +3941,7 @@
       const customId = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
 
       state.customAudioBuffers.set(customId, audioBuffer);
-      state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
+      cachePeakOverview(customId, audioBuffer);
 
       const startTime = getTimeFromClientX(clientX, state.snapEnabled, 0);
       const placed = resolveClipPlacement(startTime, audioBuffer.duration, trackIndex, { keepTrack: true });
@@ -3839,7 +4005,7 @@
       const audioBuffer = await decodeAudioFile(fileOrBlob);
       if (!audioBuffer) return null;
       state.customAudioBuffers.set(String(customId), audioBuffer);
-      state.rawPcmMap.set(String(customId), audioBuffer.getChannelData(0));
+      cachePeakOverview(String(customId), audioBuffer);
       const usedInClips = Array.isArray(state.clips) && state.clips.some(c => c && (c.id === customId || c.path === customId));
       if (usedInClips && state.dom && state.dom.lanesContainer) {
         renderLanes();
@@ -3857,7 +4023,7 @@
       if (!audioBuffer) return null;
       const customId = (extraMeta && extraMeta.customId) ? String(extraMeta.customId) : ('custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
       state.customAudioBuffers.set(customId, audioBuffer);
-      state.rawPcmMap.set(customId, audioBuffer.getChannelData(0));
+      cachePeakOverview(customId, audioBuffer);
 
       const cleanName = (file.name || 'Custom Audio').replace(/\.[^/.]+$/, '');
       const tIdx = Math.max(0, Math.min(state.tracks.length - 1, Number(trackIdx) || 0));

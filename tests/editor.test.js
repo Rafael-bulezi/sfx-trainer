@@ -428,3 +428,57 @@ test('editor UI preferences, music favorites key matching, M mute save, and cust
     assert.ok(customBranch.includes(field + ':'), `custom- hydrateClip branch must preserve ${field}`);
   }
 });
+
+test('Gemini bug-hunt regressions: unique clip labels, splitClipAtTime trim & keyframe shift, exportWebM timelineState, and UI/a11y guards', () => {
+  // 1. Duplicate video segment labels after delete + split
+  const sess = VED.createSession({ id: 'lbl', name: 'Labels.mp4', duration: 9, fps: 30 });
+  const sp1 = VED.splitAtTime(sess.segments, 3);
+  const sp2 = VED.splitAtTime(sp1.segments, 6); // Clip 1, Clip 2, Clip 3
+  const del = VED.deleteSegment(sp2.segments, 1); // Clip 1, Clip 3
+  const sp3 = VED.splitAtTime(del.segments, 1.5);
+  const labels = sp3.segments.map((s) => s.label);
+  assert.strictEqual(new Set(labels).size, labels.length, 'Split after delete must produce unique clip labels: ' + labels.join(', '));
+
+  // 2. splitClipAtTime fallback half-split updates trimStart/trimEnd & partitions/shifts keyframes
+  timeline.resetStarter();
+  timeline.setZoom(100);
+  timeline.addClip('hf-pop.wav', 0, 2.0);
+  const cIdx = timeline.getState().clips.length - 1;
+  const baseDur = timeline.getState().clips[cIdx].duration;
+  const half = baseDur / 2;
+  timeline.addClipKeyframe(cIdx, half * 0.4, -4);
+  timeline.addClipKeyframe(cIdx, half * 1.5, -8);
+  timeline.seek(0); // outside clip -> triggers fallback half-split
+  timeline.selectClip(cIdx);
+  assert.strictEqual(timeline.splitSelected(), true);
+  const clipsAfter = timeline.getState().clips;
+  const rightHalf = clipsAfter[clipsAfter.length - 1];
+  const leftHalf = clipsAfter[cIdx];
+  assert.ok(Math.abs((rightHalf.trimStart || 0) - half) < 0.02, 'Fallback split right half advances trimStart');
+  assert.ok(Math.abs((leftHalf.trimEnd || 0) - half) < 0.02, 'Fallback split left half advances trimEnd');
+  assert.strictEqual(leftHalf.keyframes.length, 1);
+  assert.strictEqual(rightHalf.keyframes.length, 1);
+  assert.ok(rightHalf.keyframes[0].t < half, 'Right half keyframe time shifted by -splitOffset');
+
+  // 3. exportWebM defines timelineState via timeline.getState() and video-stage guards Infinity duration
+  const vedSrc = fs.readFileSync(path.join(ROOT, 'video-editor.js'), 'utf8');
+  assert.ok(vedSrc.includes('const timelineState = (opts && opts.timelineState) || (timeline && typeof timeline.getState === \'function\' ? timeline.getState() : null);'));
+  const vsSrc = fs.readFileSync(path.join(ROOT, 'video-stage.js'), 'utf8');
+  assert.ok(vsSrc.includes('Number.isFinite(video.duration) && video.duration > 0'));
+  assert.ok(vsSrc.includes('clearTimeout(timer)'));
+
+  // 4. Key HTML/CSS/a11y/logic guards in index.html
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(!html.includes("syncBtn.textContent = sendBusy ? 'Sending…' : 'Send report'"));
+  assert.ok(html.includes('const uniqExcluded = new Set(removed);'));
+  assert.ok(html.includes('data-cap-star='));
+  assert.ok(html.includes('aria-label="\' + (starred ? \'Unstar \' : \'Star \')'));
+  assert.ok(html.includes('function trapDialogFocus('));
+  assert.ok(html.includes('.pack-dialog{position:fixed;inset:0;z-index:150;'));
+  assert.ok(html.includes('id="mapClearFocusBtn"'));
+  assert.ok(html.includes('const cleanDef = Object.assign({}, def, { video: \'\' });'));
+  assert.ok(!html.includes("Object.assign({}, def, { video: '', poster: '' })"));
+
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.doesNotThrow(() => new Function(scripts[scripts.length - 1][1]), 'App inline script must parse cleanly');
+});

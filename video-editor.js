@@ -260,12 +260,17 @@
       muted: seg.muted,
       label: seg.label
     };
+    let maxLabelNum = next.length;
+    for (let i = 0; i < next.length; i++) {
+      const m = /^Clip\s+(\d+)$/i.exec(String(next[i] && next[i].label || ''));
+      if (m) maxLabelNum = Math.max(maxLabelNum, Number(m[1]));
+    }
     const rightSeg = {
       id: nextSegId(),
       srcStart: splitSrc,
       srcEnd: seg.srcEnd,
       muted: seg.muted,
-      label: 'Clip ' + (next.length + 1)
+      label: 'Clip ' + (maxLabelNum + 1)
     };
     next.splice(hit.segmentIndex, 1, leftSeg, rightSeg);
     return { segments: next, splitIndex: hit.segmentIndex + 1, didSplit: true };
@@ -552,6 +557,7 @@
    */
   async function exportWebM(opts) {
     const { session, timeline, onProgress, signal, filename: customFilename } = opts || {};
+    const timelineState = (opts && opts.timelineState) || (timeline && typeof timeline.getState === 'function' ? timeline.getState() : null);
     if (!session || !session.source || !session.source.src) {
       throw new Error('Load a video clip before exporting.');
     }
@@ -624,11 +630,19 @@
       canvas.width = outW;
       canvas.height = outH;
       const ctx2d = canvas.getContext('2d', { alpha: false });
-      canvasStream = canvas.captureStream(fps);
+      const useRvfc = typeof expVideo.requestVideoFrameCallback === 'function';
+      canvasStream = canvas.captureStream(useRvfc ? 0 : fps);
+      const canvasVideoTrack = canvasStream.getVideoTracks()[0] || null;
+      const requestCanvasFrame = () => {
+        if (useRvfc && canvasVideoTrack && typeof canvasVideoTrack.requestFrame === 'function') {
+          try { canvasVideoTrack.requestFrame(); } catch (e) {}
+        }
+      };
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       audioCtx = AudioCtx ? new AudioCtx() : null;
       const tracks = [...canvasStream.getVideoTracks()];
+      let preparedClips = [];
 
       if (audioCtx) {
         if (audioCtx.state === 'suspended') {
@@ -670,12 +684,10 @@
             } catch (e) {}
           }));
           if (signal && signal.aborted) throw new Error('Export cancelled');
-          const prepared = [];
           for (const clip of activeClips) {
             const buf = bufMap.get(clip.path);
-            if (buf) prepared.push({ clip, buf });
+            if (buf) preparedClips.push({ clip, buf });
           }
-          audioDest._preparedClips = prepared;
         }
         tracks.push(...audioDest.stream.getAudioTracks());
       }
@@ -701,13 +713,30 @@
 
       await seekElement(expVideo, ranges[0].segment.srcStart);
       ctx2d.drawImage(expVideo, 0, 0, outW, outH);
+      requestCanvasFrame();
 
       recorder.start(150);
       if (typeof onProgress === 'function') onProgress(0.02, 'Mixing audio & recording…');
 
-      if (audioCtx && audioDest && Array.isArray(audioDest._preparedClips)) {
-        const t0 = audioCtx.currentTime + 0.02;
-        for (const { clip, buf } of audioDest._preparedClips) {
+      const scheduleSegmentAudio = (r) => {
+        const segSources = [];
+        if (!audioCtx || !targetBus || !preparedClips.length) return segSources;
+        const t0 = audioCtx.currentTime + 0.015;
+        for (const { clip, buf } of preparedClips) {
+          const clipStart = Math.max(0, Number(clip.startTime) || 0);
+          const baseOffset = Math.max(0, Number(clip.trimStart) || 0);
+          const basePlayDur = Math.max(0.01, Math.min(Number(clip.duration) || buf.duration, buf.duration - baseOffset));
+          const clipEnd = clipStart + basePlayDur;
+          const ovStart = Math.max(r.timelineStart, clipStart);
+          const ovEnd = Math.min(r.timelineEnd, clipEnd);
+          const ovDur = ovEnd - ovStart;
+          if (ovDur <= 0.005) continue;
+
+          const clipElapsed = ovStart - clipStart;
+          const offset = baseOffset + clipElapsed;
+          const playDur = Math.max(0.005, Math.min(ovDur, buf.duration - offset));
+          const startAt = t0 + (ovStart - r.timelineStart);
+
           const srcNode = audioCtx.createBufferSource();
           srcNode.buffer = buf;
           const kfGain = audioCtx.createGain();
@@ -715,20 +744,17 @@
           const tr = timelineState.tracks && timelineState.tracks[clip.track || 0];
           const trackVol = tr ? tr.volume : 0.85;
           const targetGain = trackVol * dbToLinear(clip.gainDb || 0);
-          const startAt = t0 + Math.max(0, clip.startTime || 0);
-          const offset = Math.max(0, clip.trimStart || 0);
-          const playDur = Math.max(0.01, Math.min(clip.duration || buf.duration, buf.duration - offset));
 
           kfGain.gain.setValueAtTime(targetGain, startAt);
           if (Array.isArray(clip.keyframes) && clip.keyframes.length) {
             const sortedKfs = clip.keyframes.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
             for (const kf of sortedKfs) {
-              if (Number.isFinite(kf.t) && kf.t >= 0 && kf.t <= playDur) {
-                kfGain.gain.linearRampToValueAtTime(trackVol * dbToLinear(kf.gainDb), startAt + kf.t);
+              if (Number.isFinite(kf.t) && kf.t >= clipElapsed && kf.t <= clipElapsed + playDur) {
+                kfGain.gain.linearRampToValueAtTime(trackVol * dbToLinear(kf.gainDb), startAt + (kf.t - clipElapsed));
               }
             }
           }
-          applyClipFadeEnvelope(fadeGain.gain, 1, startAt, playDur, clip.fadeInMs, clip.fadeOutMs);
+          applyClipFadeEnvelope(fadeGain.gain, 1, startAt, clipElapsed + playDur, clip.fadeInMs, clip.fadeOutMs, clipElapsed);
 
           srcNode.connect(kfGain);
           kfGain.connect(fadeGain);
@@ -740,8 +766,10 @@
           }
           srcNode.start(startAt, offset, playDur);
           scheduledSources.push(srcNode);
+          segSources.push(srcNode);
         }
-      }
+        return segSources;
+      };
 
       let lastProgressAt = 0;
       for (let i = 0; i < ranges.length; i++) {
@@ -757,14 +785,16 @@
         } else {
           expVideo.muted = true;
         }
-        await expVideo.play();
         if (i > 0) {
           if (audioCtx && audioCtx.state === 'suspended') { try { await audioCtx.resume(); } catch (e) {} }
           if (recorder.state === 'paused') { try { recorder.resume(); } catch (e) {} }
         }
+        const segSources = scheduleSegmentAudio(r);
+        await expVideo.play();
 
         await new Promise((resolve, reject) => {
           let rafId = 0;
+          let rvfcId = 0;
           let watchdogId = 0;
           let lastDrawnTime = -1;
           let doneFlag = false;
@@ -772,24 +802,19 @@
             if (doneFlag) return;
             doneFlag = true;
             if (rafId) cancelAnimationFrame(rafId);
+            if (rvfcId && typeof expVideo.cancelVideoFrameCallback === 'function') {
+              try { expVideo.cancelVideoFrameCallback(rvfcId); } catch (e) {}
+            }
             if (watchdogId) clearTimeout(watchdogId);
             expVideo.removeEventListener('timeupdate', onTimeCheck);
             expVideo.pause();
             if (err) reject(err); else resolve();
           };
           const endTol = Math.min(0.008, 0.5 / fps);
-          const onTimeCheck = () => {
-            if (doneFlag) return;
-            if (signal && signal.aborted) { finish(new Error('Export cancelled')); return; }
-            if (expVideo.currentTime >= r.segment.srcEnd - endTol || expVideo.ended) {
-              finish();
-            }
-          };
-          const step = () => {
-            if (doneFlag) return;
-            if (signal && signal.aborted) { finish(new Error('Export cancelled')); return; }
+          const drawCurrent = () => {
             if (expVideo.currentTime !== lastDrawnTime) {
               ctx2d.drawImage(expVideo, 0, 0, outW, outH);
+              requestCanvasFrame();
               lastDrawnTime = expVideo.currentTime;
             }
             const nowP = performance.now();
@@ -800,16 +825,39 @@
               const prog = clamp(curTl / totalDur, 0.02, 0.99);
               onProgress(prog, 'Mixing & recording · ' + formatTimecode(curTl) + ' / ' + formatTimecode(totalDur));
             }
+          };
+          const onTimeCheck = () => {
+            if (doneFlag) return;
+            if (signal && signal.aborted) { finish(new Error('Export cancelled')); return; }
+            if (expVideo.currentTime >= r.segment.srcEnd - endTol || expVideo.ended) {
+              finish();
+            }
+          };
+          const step = () => {
+            if (doneFlag) return;
+            if (signal && signal.aborted) { finish(new Error('Export cancelled')); return; }
+            drawCurrent();
             if (expVideo.currentTime >= r.segment.srcEnd - endTol || expVideo.ended) {
               finish();
               return;
             }
-            rafId = requestAnimationFrame(step);
+            if (useRvfc) {
+              rvfcId = expVideo.requestVideoFrameCallback(step);
+            } else {
+              rafId = requestAnimationFrame(step);
+            }
           };
           expVideo.addEventListener('timeupdate', onTimeCheck);
           watchdogId = setTimeout(() => finish(), Math.ceil((r.duration + 0.35) * 1000));
-          rafId = requestAnimationFrame(step);
+          if (useRvfc) {
+            rvfcId = expVideo.requestVideoFrameCallback(step);
+          } else {
+            rafId = requestAnimationFrame(step);
+          }
         });
+        for (const s of segSources) {
+          try { s.stop(); s.disconnect(); } catch (e) {}
+        }
       }
     } finally {
       for (const s of scheduledSources) {

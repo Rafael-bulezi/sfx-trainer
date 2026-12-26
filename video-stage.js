@@ -437,15 +437,18 @@
   function seekVideoTo(video, timeSec) {
     return new Promise((resolve) => {
       let done = false;
+      let timer = 0;
       const finish = () => {
         if (done) return;
         done = true;
+        clearTimeout(timer);
         video.removeEventListener('seeked', finish);
         resolve();
       };
       video.addEventListener('seeked', finish);
-      setTimeout(finish, 220);
-      video.currentTime = Math.max(0, Math.min(video.duration || 0, timeSec));
+      timer = setTimeout(finish, 220);
+      const maxDur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Math.max(0, Number(timeSec) || 0);
+      video.currentTime = Math.max(0, Math.min(maxDur, Number(timeSec) || 0));
     });
   }
 
@@ -459,199 +462,236 @@
     video.playsInline = true;
     video.preload = 'auto';
     video.src = videoUrl;
+    let posterCanvas = null;
+    let sampleCanvas = null;
 
-    await new Promise((resolve, reject) => {
-      const onLoaded = () => {
-        video.removeEventListener('loadeddata', onLoaded);
-        video.removeEventListener('error', onErr);
-        resolve();
+    try {
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        let timer = 0;
+        const cleanup = () => {
+          clearTimeout(timer);
+          video.removeEventListener('loadeddata', onLoaded);
+          video.removeEventListener('error', onErr);
+        };
+        const onLoaded = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve();
+        };
+        const onErr = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('Could not decode video metadata'));
+        };
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('Timed out loading video for stage decode'));
+        }, 20000);
+        video.addEventListener('loadeddata', onLoaded);
+        video.addEventListener('error', onErr);
+        if (video.readyState >= 2) onLoaded();
+      });
+
+      const width = video.videoWidth || 1080;
+      const height = video.videoHeight || 1920;
+      const rawDuration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 5;
+      const durationSec = Math.max(0.2, Number(rawDuration.toFixed(3)));
+      const stem = String(videoFile.name || 'custom-clip').replace(/\.[^.]+$/, '');
+      const id = 'vid-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const report = (pct, detail) => {
+        if (typeof onProgress === 'function') onProgress(pct, detail || {});
       };
-      const onErr = () => {
-        video.removeEventListener('loadeddata', onLoaded);
-        video.removeEventListener('error', onErr);
-        reject(new Error('Could not decode video metadata'));
-      };
-      video.addEventListener('loadeddata', onLoaded);
-      video.addEventListener('error', onErr);
-    });
+      report(5, { phase: 'metadata', frame: 0, totalFrames: 0, durationSec });
 
-    const width = video.videoWidth || 1080;
-    const height = video.videoHeight || 1920;
-    const durationSec = Math.max(0.2, Number((video.duration || 5).toFixed(3)));
-    const stem = String(videoFile.name || 'custom-clip').replace(/\.[^.]+$/, '');
-    const id = 'vid-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    const report = (pct, detail) => {
-      if (typeof onProgress === 'function') onProgress(pct, detail || {});
-    };
-    report(5, { phase: 'metadata', frame: 0, totalFrames: 0, durationSec });
-
-    // Capture a lightweight poster snapshot
-    await seekVideoTo(video, Math.min(0.35, durationSec * 0.2));
-    const posterCanvas = document.createElement('canvas');
-    const pw = Math.min(360, width);
-    const ph = Math.max(1, Math.round(pw * (height / width)));
-    posterCanvas.width = pw;
-    posterCanvas.height = ph;
-    const pCtx = posterCanvas.getContext('2d');
-    let poster = '';
-    if (pCtx) {
-      pCtx.drawImage(video, 0, 0, pw, ph);
-      try { poster = posterCanvas.toDataURL('image/jpeg', 0.72); } catch (_) {}
-    }
-
-    if (companionJson) {
-      const stageDef = normalizeStageManifest(companionJson, { id, label: stem, width, height, durationSec, videoUrl, poster });
-      report(100, { phase: 'manifest', frame: 0, totalFrames: 0, durationSec, eventsCount: stageDef.events.length });
-      return { stageDef, sampledFrames: 0, sourceKind: 'manifest' };
-    }
-
-    // Measure multi-scale frame-to-frame luma deltas (96px wide, 6x10 spatial grid, ~8fps)
-    const sampleW = 96;
-    const sampleH = Math.max(32, Math.min(192, Math.round(sampleW * (height / width))));
-    const canvas = document.createElement('canvas');
-    canvas.width = sampleW;
-    canvas.height = sampleH;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-    const maxSamples = Math.min(400, Math.max(20, Math.round(durationSec * 8)));
-    const stepSec = durationSec / maxSamples;
-    const gridCols = 6;
-    const gridRows = 10;
-    const numCells = gridCols * gridRows;
-    let prevLuma = null;
-    let prevEdge = null;
-    let prevDiffMap = null;
-    let prevCellMads = new Float32Array(numCells);
-    const frameStats = [];
-    const totalPixels = sampleW * sampleH;
-
-    for (let i = 0; i < maxSamples; i++) {
-      const t = i * stepSec;
-      await seekVideoTo(video, t);
-      const pct = Math.min(95, Math.max(6, Math.round(((i + 1) / maxSamples) * 95)));
-      report(pct, { phase: 'sampling', frame: i + 1, totalFrames: maxSamples, durationSec });
-      ctx.drawImage(video, 0, 0, sampleW, sampleH);
-      const img = ctx.getImageData(0, 0, sampleW, sampleH).data;
-      const luma = new Float32Array(totalPixels);
-      for (let p = 0; p < totalPixels; p++) {
-        const o = p * 4;
-        luma[p] = 0.299 * img[o] + 0.587 * img[o + 1] + 0.114 * img[o + 2];
+      // Capture a lightweight poster snapshot
+      await seekVideoTo(video, Math.min(0.35, durationSec * 0.2));
+      posterCanvas = document.createElement('canvas');
+      const pw = Math.min(360, width);
+      const ph = Math.max(1, Math.round(pw * (height / width)));
+      posterCanvas.width = pw;
+      posterCanvas.height = ph;
+      const pCtx = posterCanvas.getContext('2d');
+      let poster = '';
+      if (pCtx) {
+        pCtx.drawImage(video, 0, 0, pw, ph);
+        try { poster = posterCanvas.toDataURL('image/jpeg', 0.72); } catch (_) {}
       }
-      const edge = new Float32Array(totalPixels);
-      for (let y = 1; y < sampleH - 1; y++) {
-        for (let x = 1; x < sampleW - 1; x++) {
-          const p = y * sampleW + x;
-          edge[p] = Math.abs(luma[p] - luma[p - 1]) + Math.abs(luma[p] - luma[p + 1]) +
-            Math.abs(luma[p] - luma[p - sampleW]) + Math.abs(luma[p] - luma[p + sampleW]);
+
+      if (companionJson) {
+        const stageDef = normalizeStageManifest(companionJson, { id, label: stem, width, height, durationSec, videoUrl, poster });
+        report(100, { phase: 'manifest', frame: 0, totalFrames: 0, durationSec, eventsCount: stageDef.events.length });
+        return { stageDef, sampledFrames: 0, sourceKind: 'manifest' };
+      }
+
+      // Measure multi-scale frame-to-frame luma deltas (96px wide, 6x10 spatial grid, ~8fps)
+      const sampleW = 96;
+      const sampleH = Math.max(32, Math.min(192, Math.round(sampleW * (height / width))));
+      sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = sampleW;
+      sampleCanvas.height = sampleH;
+      const ctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+      const maxSamples = Math.min(400, Math.max(20, Math.round(durationSec * 8)));
+      const stepSec = durationSec / maxSamples;
+      const gridCols = 6;
+      const gridRows = 10;
+      const numCells = gridCols * gridRows;
+      const totalPixels = sampleW * sampleH;
+      const lumaA = new Float32Array(totalPixels);
+      const lumaB = new Float32Array(totalPixels);
+      const edgeA = new Float32Array(totalPixels);
+      const edgeB = new Float32Array(totalPixels);
+      const diffMapA = new Float32Array(totalPixels);
+      const diffMapB = new Float32Array(totalPixels);
+      const edgeGainMap = new Float32Array(totalPixels);
+      const cellSums = new Float32Array(numCells);
+      const cellEdgeSums = new Float32Array(numCells);
+      const cellCounts = new Uint16Array(numCells);
+      let prevLuma = null;
+      let prevEdge = null;
+      let prevDiffMap = null;
+      let prevCellMads = new Float32Array(numCells);
+      const frameStats = [];
+
+      for (let i = 0; i < maxSamples; i++) {
+        const t = i * stepSec;
+        await seekVideoTo(video, t);
+        const pct = Math.min(95, Math.max(6, Math.round(((i + 1) / maxSamples) * 95)));
+        report(pct, { phase: 'sampling', frame: i + 1, totalFrames: maxSamples, durationSec });
+        ctx.drawImage(video, 0, 0, sampleW, sampleH);
+        const img = ctx.getImageData(0, 0, sampleW, sampleH).data;
+        const luma = (i & 1) ? lumaB : lumaA;
+        const edge = (i & 1) ? edgeB : edgeA;
+        for (let p = 0; p < totalPixels; p++) {
+          const o = p * 4;
+          luma[p] = 0.299 * img[o] + 0.587 * img[o + 1] + 0.114 * img[o + 2];
         }
-      }
-      if (prevLuma && prevEdge) {
-        let sumDiff = 0;
-        let changed = 0;
-        let minX = sampleW, minY = sampleH, maxX = 0, maxY = 0;
-        const cellSums = new Float32Array(numCells);
-        const cellEdgeSums = new Float32Array(numCells);
-        const cellCounts = new Uint16Array(numCells);
-        const diffMap = new Float32Array(totalPixels);
-        const edgeGainMap = new Float32Array(totalPixels);
-        for (let y = 0; y < sampleH; y++) {
-          const r = Math.min(gridRows - 1, Math.floor((y * gridRows) / sampleH));
-          for (let x = 0; x < sampleW; x++) {
+        for (let y = 1; y < sampleH - 1; y++) {
+          for (let x = 1; x < sampleW - 1; x++) {
             const p = y * sampleW + x;
-            const d = Math.abs(luma[p] - prevLuma[p]);
-            const eg = Math.max(0, edge[p] - prevEdge[p]);
-            diffMap[p] = d;
-            edgeGainMap[p] = eg;
-            sumDiff += d;
-            const c = Math.min(gridCols - 1, Math.floor((x * gridCols) / sampleW));
-            const ci = r * gridCols + c;
-            cellSums[ci] += d;
-            cellEdgeSums[ci] += eg;
-            cellCounts[ci]++;
-            if (d > 20) {
-              changed++;
-              if (x < minX) minX = x;
-              if (y < minY) minY = y;
-              if (x > maxX) maxX = x;
-              if (y > maxY) maxY = y;
-            }
+            edge[p] = Math.abs(luma[p] - luma[p - 1]) + Math.abs(luma[p] - luma[p + 1]) +
+              Math.abs(luma[p] - luma[p - sampleW]) + Math.abs(luma[p] - luma[p + sampleW]);
           }
         }
-        const mad = sumDiff / totalPixels;
-        const areaFrac = changed / totalPixels;
-        const bbox = changed > 4
-          ? [minX / sampleW, minY / sampleH, (maxX + 1) / sampleW, (maxY + 1) / sampleH]
-          : [0.15, 0.25, 0.85, 0.75];
-
-        const cellMads = new Float32Array(numCells);
-        const topVals = [];
-        let cMin = gridCols, rMin = gridRows, cMax = -1, rMax = -1, activeCells = 0;
-        for (let r = 0; r < gridRows; r++) {
-          for (let c = 0; c < gridCols; c++) {
-            const ci = r * gridCols + c;
-            const cm = cellCounts[ci] ? (cellSums[ci] / cellCounts[ci]) : 0;
-            const ce = cellCounts[ci] ? (cellEdgeSums[ci] / cellCounts[ci]) : 0;
-            cellMads[ci] = cm;
-            // Weight localized peak by both luminance jump and crisp added edges
-            topVals.push(cm + ce * 0.45);
-            if (cm > 12 && (cm > prevCellMads[ci] * 1.45 || ce > 16)) {
-              activeCells++;
-              if (c < cMin) cMin = c;
-              if (r < rMin) rMin = r;
-              if (c > cMax) cMax = c;
-              if (r > rMax) rMax = r;
+        if (prevLuma && prevEdge) {
+          let sumDiff = 0;
+          let changed = 0;
+          let minX = sampleW, minY = sampleH, maxX = 0, maxY = 0;
+          cellSums.fill(0);
+          cellEdgeSums.fill(0);
+          cellCounts.fill(0);
+          const diffMap = (i & 1) ? diffMapB : diffMapA;
+          for (let y = 0; y < sampleH; y++) {
+            const r = Math.min(gridRows - 1, Math.floor((y * gridRows) / sampleH));
+            for (let x = 0; x < sampleW; x++) {
+              const p = y * sampleW + x;
+              const d = Math.abs(luma[p] - prevLuma[p]);
+              const eg = Math.max(0, edge[p] - prevEdge[p]);
+              diffMap[p] = d;
+              edgeGainMap[p] = eg;
+              sumDiff += d;
+              const c = Math.min(gridCols - 1, Math.floor((x * gridCols) / sampleW));
+              const ci = r * gridCols + c;
+              cellSums[ci] += d;
+              cellEdgeSums[ci] += eg;
+              cellCounts[ci]++;
+              if (d > 20) {
+                changed++;
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
             }
           }
+          const mad = sumDiff / totalPixels;
+          const areaFrac = changed / totalPixels;
+          const bbox = changed > 4
+            ? [minX / sampleW, minY / sampleH, (maxX + 1) / sampleW, (maxY + 1) / sampleH]
+            : [0.15, 0.25, 0.85, 0.75];
+
+          const cellMads = new Float32Array(numCells);
+          const topVals = [];
+          let cMin = gridCols, rMin = gridRows, cMax = -1, rMax = -1, activeCells = 0;
+          for (let r = 0; r < gridRows; r++) {
+            for (let c = 0; c < gridCols; c++) {
+              const ci = r * gridCols + c;
+              const cm = cellCounts[ci] ? (cellSums[ci] / cellCounts[ci]) : 0;
+              const ce = cellCounts[ci] ? (cellEdgeSums[ci] / cellCounts[ci]) : 0;
+              cellMads[ci] = cm;
+              // Weight localized peak by both luminance jump and crisp added edges
+              topVals.push(cm + ce * 0.45);
+              if (cm > 12 && (cm > prevCellMads[ci] * 1.45 || ce > 16)) {
+                activeCells++;
+                if (c < cMin) cMin = c;
+                if (r < rMin) rMin = r;
+                if (c > cMax) cMax = c;
+                if (r > rMax) rMax = r;
+              }
+            }
+          }
+          topVals.sort((a, b) => b - a);
+          const localPeak = ((topVals[0] || 0) + (topVals[1] || 0) + (topVals[2] || 0)) / 3;
+          const localAreaFrac = activeCells > 0 ? activeCells / numCells : areaFrac;
+          const localBbox = activeCells > 0
+            ? [cMin / gridCols, rMin / gridRows, (cMax + 1) / gridCols, (rMax + 1) / gridRows]
+            : bbox;
+
+          const tight = areaFrac < 0.55
+            ? extractTightComponent(diffMap, edgeGainMap, prevDiffMap, sampleW, sampleH)
+            : null;
+
+          prevCellMads = cellMads;
+          prevDiffMap = diffMap;
+          frameStats.push({
+            t,
+            mad,
+            areaFrac,
+            bbox,
+            localPeak,
+            localAreaFrac,
+            localBbox,
+            tightBbox: tight ? tight.bbox : null,
+            tightAreaFrac: tight ? tight.areaFrac : null,
+            tightShape: tight ? tight.shapeNorm : null
+          });
         }
-        topVals.sort((a, b) => b - a);
-        const localPeak = ((topVals[0] || 0) + (topVals[1] || 0) + (topVals[2] || 0)) / 3;
-        const localAreaFrac = activeCells > 0 ? activeCells / numCells : areaFrac;
-        const localBbox = activeCells > 0
-          ? [cMin / gridCols, rMin / gridRows, (cMax + 1) / gridCols, (rMax + 1) / gridRows]
-          : bbox;
-
-        const tight = areaFrac < 0.55
-          ? extractTightComponent(diffMap, edgeGainMap, prevDiffMap, sampleW, sampleH)
-          : null;
-
-        prevCellMads = cellMads;
-        prevDiffMap = diffMap;
-        frameStats.push({
-          t,
-          mad,
-          areaFrac,
-          bbox,
-          localPeak,
-          localAreaFrac,
-          localBbox,
-          tightBbox: tight ? tight.bbox : null,
-          tightAreaFrac: tight ? tight.areaFrac : null,
-          tightShape: tight ? tight.shapeNorm : null
-        });
+        prevLuma = luma;
+        prevEdge = edge;
       }
-      prevLuma = luma;
-      prevEdge = edge;
-    }
 
-    const events = detectEventsFromFrameStats(frameStats, durationSec, width, height);
-    const suggestedSplits = findSettledSplitPoints(frameStats, durationSec);
-    report(100, { phase: 'done', frame: maxSamples, totalFrames: maxSamples, durationSec, eventsCount: events.length });
-    const stageDef = {
-      id,
-      label: stem,
-      durationSec,
-      fps: 30,
-      width,
-      height,
-      video: videoUrl,
-      poster,
-      ref: 'custom-stage://' + id,
-      source: 'Decoded locally from ' + videoFile.name + ' (' + maxSamples + ' sampled frames)',
-      isCustomStage: true,
-      suggestedSplits,
-      events
-    };
-    return { stageDef, sampledFrames: maxSamples, sourceKind: 'decoded' };
+      const events = detectEventsFromFrameStats(frameStats, durationSec, width, height);
+      const suggestedSplits = findSettledSplitPoints(frameStats, durationSec);
+      report(100, { phase: 'done', frame: maxSamples, totalFrames: maxSamples, durationSec, eventsCount: events.length });
+      const stageDef = {
+        id,
+        label: stem,
+        durationSec,
+        fps: 30,
+        width,
+        height,
+        video: videoUrl,
+        poster,
+        ref: 'custom-stage://' + id,
+        source: 'Decoded locally from ' + videoFile.name + ' (' + maxSamples + ' sampled frames)',
+        isCustomStage: true,
+        suggestedSplits,
+        events
+      };
+      return { stageDef, sampledFrames: maxSamples, sourceKind: 'decoded' };
+    } catch (err) {
+      try { URL.revokeObjectURL(videoUrl); } catch (_) {}
+      throw err;
+    } finally {
+      try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {}
+      if (posterCanvas) { posterCanvas.width = 0; posterCanvas.height = 0; }
+      if (sampleCanvas) { sampleCanvas.width = 0; sampleCanvas.height = 0; }
+    }
   }
 
   return {
