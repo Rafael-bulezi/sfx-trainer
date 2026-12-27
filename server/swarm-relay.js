@@ -14,6 +14,7 @@
 'use strict';
 
 const http = require('node:http');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeEvent } = require(path.join(__dirname, '..', 'swarm-overlay.js'));
@@ -21,6 +22,7 @@ const { normalizeEvent } = require(path.join(__dirname, '..', 'swarm-overlay.js'
 const LOG_DIR = path.join(__dirname, '.swarm-logs');
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_ROOM_EVENTS = 5000;
+const PRESENCE_TTL_MS = 35000;
 
 function safeRoomId(raw) {
   return String(raw || 'default').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64) || 'default';
@@ -79,7 +81,43 @@ function createSwarmRelay(opts) {
     if (!roomKey) return true;
     const auth = String(req.headers.authorization || '');
     const supplied = auth.startsWith('Bearer ') ? auth.slice(7) : (urlObj.searchParams.get('key') || '');
-    return supplied === roomKey;
+    const a = Buffer.from(supplied);
+    const b = Buffer.from(roomKey);
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  }
+
+  function buildPresence() {
+    const now = Date.now();
+    const activeRooms = [];
+    let totalActiveAgents = 0;
+    for (const room of rooms.values()) {
+      const byAgent = new Map();
+      let lastEv = null;
+      for (let i = room.events.length - 1; i >= 0; i--) {
+        const ev = room.events[i];
+        const age = now - (ev.ts || 0);
+        if (age > PRESENCE_TTL_MS && lastEv) break;
+        if (age <= PRESENCE_TTL_MS && ev.agent !== 'HUMAN') {
+          if (!byAgent.has(ev.agent)) byAgent.set(ev.agent, ev);
+          if (!lastEv) lastEv = ev;
+        }
+      }
+      if (byAgent.size > 0 && lastEv) {
+        totalActiveAgents += byAgent.size;
+        activeRooms.push({
+          room: room.id,
+          count: byAgent.size,
+          agents: Array.from(byAgent.keys()),
+          source: lastEv.source || 'swarm',
+          lastAgent: lastEv.agent,
+          lastStatus: lastEv.status || lastEv.op || lastEv.type,
+          lastTs: lastEv.ts
+        });
+      }
+    }
+    activeRooms.sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+    return { ok: true, activeRooms, totalActiveAgents, serverTime: now };
   }
 
   function sendJson(res, status, data) {
@@ -121,6 +159,10 @@ function createSwarmRelay(opts) {
     if (urlObj.pathname === '/health') {
       return sendJson(res, 200, { ok: true, rooms: rooms.size });
     }
+    if (urlObj.pathname === '/api/presence' && req.method === 'GET') {
+      if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' });
+      return sendJson(res, 200, buildPresence());
+    }
 
     const m = /^\/api\/room\/([^/]+)\/(event|events|stream|replay)$/.exec(urlObj.pathname);
     const dMatch = req.method === 'DELETE' ? /^\/api\/room\/([^/]+)$/.exec(urlObj.pathname) : null;
@@ -149,7 +191,11 @@ function createSwarmRelay(opts) {
       });
       res.write(': connected ' + room.id + '\n\n');
       room.clients.add(res);
-      req.on('close', () => room.clients.delete(res));
+      const keepalive = setInterval(() => {
+        try { res.write(': keepalive\n\n'); } catch (_) { clearInterval(keepalive); room.clients.delete(res); }
+      }, 15000);
+      if (typeof keepalive.unref === 'function') keepalive.unref();
+      req.on('close', () => { clearInterval(keepalive); room.clients.delete(res); });
       return;
     }
 

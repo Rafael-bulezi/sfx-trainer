@@ -134,8 +134,50 @@ test('local swarm-relay accepts 10 concurrent agent POSTs, persists JSONL, and s
     assert.equal(replay.count, 10);
     assert.equal(new Set(replay.events.map((e) => e.agent)).size, 10);
     assert.ok(fs.existsSync(path.join(tmpDir, 'job-x.jsonl')));
+
+    // Verify /api/presence reports Gemini source distinctly for the home menu indicator
+    await fetch(base + '/api/room/job-gem/event?key=room-secret', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agent: 'S01',
+        source: 'gemini',
+        type: 'status',
+        status: 'Gemini reviewing cut',
+        anchor: { surface: 'viewport', normX: 0.5, normY: 0.2 }
+      })
+    }).then((r) => assert.equal(r.status, 200));
+
+    const pres = await fetch(base + '/api/presence?key=room-secret').then((r) => r.json());
+    assert.equal(pres.ok, true);
+    assert.ok(pres.activeRooms.some((r) => r.room === 'job-gem' && r.source === 'gemini'));
+    assert.ok(pres.totalActiveAgents >= 11);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('timeline moveClip/replaceClip and swarm replace_cue lock guard work cleanly', () => {
+  const timeline = require(path.join(ROOT, 'timeline.js'));
+  timeline.resetStarter();
+  timeline.setPipelineMode(false);
+  const clip = timeline.addClip('hf-pop.wav', 0, 1.0, { eventId: 'ev-move-1' });
+  const idx = SWARM.findClipIndex(timeline.getState().clips, 'ev-move-1');
+  assert.ok(idx >= 0);
+
+  const moved = timeline.moveClip(idx, 5.5, 2, { keepTrack: true });
+  assert.equal(moved.track, 2);
+  assert.ok(Math.abs(moved.startTime - 5.5) < 0.05);
+
+  const replaced = timeline.replaceClip(idx, 'bubble-pop.wav', { gainDb: -6.5, role: 'micro_foley' });
+  assert.equal(replaced.id, 'bubble-pop.wav');
+  assert.equal(replaced.gainDb, -6.5);
+  assert.equal(replaced.planRole, 'micro_foley');
+
+  // Verify replace_cue / swap_cue obey Human Override Lock
+  const locks = new Map([['ev-move-1', { agent: 'HUMAN', ts: Date.now() }]]);
+  const swapEv = SWARM.normalizeEvent({ agent: 'S08', type: 'op', op: 'replace_cue', clipId: 'ev-move-1', payload: { file: 'hf-click.wav' } });
+  assert.equal(SWARM.shouldBlockOp(swapEv, locks).blocked, true);
+  assert.equal(clip.eventId, 'ev-move-1');
 });

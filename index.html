@@ -5245,6 +5245,33 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   font:700 8.5px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   box-shadow:0 3px 10px rgba(0,0,0,.38);
 }
+.sw-cursor.is-flip-x .sw-pill{left:auto;right:12px;}
+.sw-cursor.is-flip-x .sw-status{left:auto;right:12px;}
+.sw-cursor.is-flip-y .sw-pill{top:-18px;}
+.sw-cursor.is-flip-y .sw-status{top:-36px;}
+
+/* Home menu live AI / Gemini presence banner */
+.agent-presence{
+  display:inline-flex;align-items:center;gap:8px;max-width:min(100%,560px);
+  margin:10px auto 2px;padding:6px 8px 6px 12px;border-radius:999px;
+  border:1.5px solid #10B981;background:rgba(16,185,129,.12);color:var(--ink);
+  font:700 11.5px/1.2 var(--body);box-shadow:0 3px 12px rgba(16,185,129,.18);
+}
+[data-theme="dark"] .agent-presence{background:rgba(16,185,129,.16);color:#ecfdf5;}
+.agent-presence.is-gemini{border-color:#A855F7;background:rgba(168,85,247,.14);box-shadow:0 3px 14px rgba(168,85,247,.22);}
+[data-theme="dark"] .agent-presence.is-gemini{color:#f3e8ff;}
+.ap-dot{
+  width:8px;height:8px;border-radius:50%;flex:none;background:#10B981;
+  box-shadow:0 0 0 3px rgba(16,185,129,.28);animation:apPulse 1.6s ease-in-out infinite;
+}
+.agent-presence.is-gemini .ap-dot{background:#A855F7;box-shadow:0 0 0 3px rgba(168,85,247,.32);}
+@keyframes apPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(.82);opacity:.65;}}
+.ap-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ap-watch{
+  flex:none;height:24px;padding:0 10px;border-radius:999px;border:1.5px solid currentColor;
+  background:transparent;color:inherit;font:800 10px/1 var(--mono);cursor:pointer;
+}
+.ap-watch:hover{background:rgba(255,255,255,.16);}
 .sw-ripple{
   position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;
   border:2px solid var(--sw-color,#58CC02);opacity:0;transform:scale(.4);pointer-events:none;
@@ -5363,6 +5390,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     <h1>SOUND<span class="fit">FIT</span></h1>
     <p class="lede">Rate sound effects for captions, overlay motion and full frame motion. The report tells the build what to keep.</p>
     <p id="packChip" class="pack-chip hidden"><span class="dot" aria-hidden="true"></span><span id="packChipText"></span><button id="packChipBtn" type="button">House pack</button></p>
+    <div id="agentPresenceBar" class="agent-presence hidden" role="status" aria-live="polite">
+      <span class="ap-dot" aria-hidden="true"></span>
+      <span id="agentPresenceText" class="ap-text">AI Swarm editing now</span>
+      <button id="agentPresenceWatchBtn" class="ap-watch" type="button">Watch live →</button>
+    </div>
 
     <div class="mode-grid">
       <button id="startBtn" class="mode-card text" type="button">
@@ -6437,9 +6469,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261226a"></script>
 <script src="video-editor.js?v=20261226a"></script>
-<script src="pipeline-bridge.js?v=20261227c"></script>
-<script src="swarm-overlay.js?v=20261227e"></script>
-<script src="timeline.js?v=20261227c"></script>
+<script src="pipeline-bridge.js?v=20261227f"></script>
+<script src="swarm-overlay.js?v=20261227g"></script>
+<script src="timeline.js?v=20261227f"></script>
 
 <script>
 (() => {
@@ -15869,7 +15901,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           if (editorScreen && !editorScreen.classList.contains('hidden')) {
             if (info && info.type !== 'undo' && info.type !== 'redo' && info.type !== 'pipeline-load') {
               edRecordUndo('sfx');
-              if (window.SFX_SWARM && window.SFX_SWARM.lockClip && info.clip && (info.type === 'move' || info.type === 'gain' || info.type === 'trim' || info.type === 'fade')) {
+              const byAgent = window.SFX_SWARM && typeof window.SFX_SWARM.isApplyingOp === 'function' && window.SFX_SWARM.isApplyingOp();
+              if (!byAgent && window.SFX_SWARM && window.SFX_SWARM.lockClip && info.clip && (info.type === 'move' || info.type === 'gain' || info.type === 'trim' || info.type === 'fade' || info.type === 'mute' || info.type === 'replace')) {
                 window.SFX_SWARM.lockClip(info.clip.eventId || info.clip.id);
               }
             }
@@ -15913,6 +15946,95 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   // Optional auto-connect for live AI Swarm rooms: ?project=<id>&relay=<url>&key=<roomKey>
+  const agentPresenceBar = document.getElementById('agentPresenceBar');
+  const agentPresenceText = document.getElementById('agentPresenceText');
+  const agentPresenceWatchBtn = document.getElementById('agentPresenceWatchBtn');
+  let apActiveTarget = null;
+  let apLastLocalTs = 0;
+
+  function renderAgentPresence(info) {
+    if (!agentPresenceBar || !agentPresenceText) return;
+    if (!info || (!info.count && !info.activeCount)) {
+      agentPresenceBar.classList.add('hidden');
+      apActiveTarget = null;
+      return;
+    }
+    const isGemini = String(info.source || '').toLowerCase() === 'gemini';
+    const count = info.count || info.activeCount || 1;
+    const room = info.room || 'job-1';
+    const actor = isGemini ? 'Gemini agent' : (info.source === 'pipeline' ? 'Pipeline swarm' : 'AI Swarm');
+    const detail = info.lastStatus ? (' — ' + String(info.lastStatus).slice(0, 42)) : '';
+    agentPresenceBar.classList.remove('hidden');
+    agentPresenceBar.classList.toggle('is-gemini', isGemini);
+    agentPresenceText.textContent = actor + ' editing "' + room + '" (' + count + ' active)' + detail;
+    apActiveTarget = { room, relay: info.relay || '' };
+  }
+
+  function resolvePresenceRelayBase() {
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      const paramRelay = sp.get('relay');
+      if (paramRelay) {
+        try { localStorage.setItem('soundfit-swarm-relay', paramRelay); } catch (_) {}
+        return paramRelay.replace(/\/+$/, '');
+      }
+      const saved = localStorage.getItem('soundfit-swarm-relay');
+      if (saved) return saved.replace(/\/+$/, '');
+      if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
+        return 'http://127.0.0.1:8792';
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  async function pollAgentPresence() {
+    if (!startScreen || startScreen.classList.contains('hidden')) return;
+    if (Date.now() - apLastLocalTs < 12000) return;
+    const relayBase = resolvePresenceRelayBase();
+    if (!relayBase) return;
+    try {
+      const sp = new URLSearchParams(window.location.search || '');
+      const key = sp.get('key') || '';
+      const qp = key ? ('?key=' + encodeURIComponent(key)) : '';
+      const res = await fetch(relayBase + '/api/presence' + qp, { signal: AbortSignal.timeout ? AbortSignal.timeout(1500) : undefined });
+      if (!res.ok) return;
+      const data = await res.json();
+      const top = data && Array.isArray(data.activeRooms) && data.activeRooms[0];
+      if (top) renderAgentPresence(Object.assign({ relay: relayBase }, top));
+      else renderAgentPresence(null);
+    } catch (_) {
+      // Relay offline: keep home menu completely quiet with zero console noise.
+    }
+  }
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      const apBc = new BroadcastChannel('soundfit-swarm-presence');
+      apBc.onmessage = (m) => {
+        if (m && m.data && m.data.activeCount > 0) {
+          apLastLocalTs = Date.now();
+          renderAgentPresence(m.data);
+        }
+      };
+    } catch (_) {}
+  }
+
+  if (agentPresenceWatchBtn) {
+    agentPresenceWatchBtn.addEventListener('click', () => {
+      const target = apActiveTarget || { room: 'job-1', relay: resolvePresenceRelayBase() || 'http://127.0.0.1:8792' };
+      showEditor();
+      if (window.SFX_SWARM) {
+        window.SFX_SWARM.setPanelOpen(true);
+        if (target.relay) {
+          window.SFX_SWARM.connect({ url: target.relay, projectId: target.room });
+        }
+      }
+    });
+  }
+
+  pollAgentPresence();
+  setInterval(pollAgentPresence, 8000);
+
   (() => {
     try {
       const sp = new URLSearchParams(window.location.search || '');
@@ -15926,7 +16048,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             window.SFX_SWARM.runDemo();
           } else if (project) {
             window.SFX_SWARM.connect({
-              url: sp.get('relay') || 'http://127.0.0.1:8792',
+              url: sp.get('relay') || resolvePresenceRelayBase() || 'http://127.0.0.1:8792',
               projectId: project,
               key: sp.get('key') || ''
             });

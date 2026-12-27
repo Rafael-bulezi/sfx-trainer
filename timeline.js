@@ -3280,15 +3280,72 @@
     return newClip;
   }
 
-  function removeClip(index) {
+  function removeClip(index, opts) {
     if (index >= 0 && index < state.clips.length) {
-      snapshotHistory();
+      if (!(opts && opts.skipHistory)) snapshotHistory();
       const [removed] = state.clips.splice(index, 1);
       state.selectedClipIndex = -1;
-      persistState();
+      if (!(opts && opts.skipPersist)) persistState();
       renderAll();
-      notifyClipChange('delete', removed);
+      if (!(opts && opts.skipNotify)) notifyClipChange('delete', removed);
+      return removed;
     }
+    return null;
+  }
+
+  function moveClip(index, startTime, trackIdx, opts) {
+    const clip = state.clips[index];
+    if (!clip) return null;
+    if (!(opts && opts.skipHistory)) snapshotHistory();
+    const maxTrack = Math.max(0, (state.tracks ? state.tracks.length : 3) - 1);
+    const nextTrack = (typeof trackIdx === 'number' && Number.isFinite(trackIdx))
+      ? Math.max(0, Math.min(maxTrack, Math.floor(trackIdx)))
+      : (clip.track || 0);
+    const nextStart = Math.max(0, Number(startTime) || 0);
+    const placed = resolveClipPlacement(nextStart, clip.duration || 0.2, nextTrack, {
+      excludeIndex: index,
+      keepTrack: !!(opts && opts.keepTrack)
+    });
+    clip.startTime = placed.startTime;
+    clip.track = placed.track;
+    if (!(opts && opts.skipPersist)) persistState();
+    renderAll();
+    if (!(opts && opts.skipNotify)) notifyClipChange('move', clip);
+    return clip;
+  }
+
+  function replaceClip(index, soundId, extraMeta) {
+    const clip = state.clips[index];
+    if (!clip) return null;
+    if (!(extraMeta && extraMeta.skipHistory)) snapshotHistory();
+    const meta = resolveSoundMeta(soundId);
+    const maxTrack = Math.max(0, (state.tracks ? state.tracks.length : 3) - 1);
+    clip.id = meta.id;
+    clip.name = meta.name;
+    clip.path = meta.path;
+    clip.originalDuration = meta.duration;
+    clip.onsetSec = meta.onsetSec;
+    clip.duration = (extraMeta && typeof extraMeta.duration === 'number') ? Math.max(0.05, extraMeta.duration) : meta.duration;
+    clip.trimStart = 0;
+    clip.trimEnd = 0;
+    clip.peaks = null;
+    clip.planMissingAsset = false;
+    if (extraMeta && typeof extraMeta.startTime === 'number') {
+      clip.startTime = Math.max(0, extraMeta.startTime);
+    }
+    if (extraMeta && typeof extraMeta.track === 'number') {
+      clip.track = Math.max(0, Math.min(maxTrack, Math.floor(extraMeta.track)));
+    }
+    if (extraMeta && typeof extraMeta.gainDb === 'number') {
+      clip.gainDb = clampGainDb(extraMeta.gainDb);
+    }
+    if (extraMeta && typeof extraMeta.role === 'string') {
+      clip.planRole = extraMeta.role;
+    }
+    if (!(extraMeta && extraMeta.skipPersist)) persistState();
+    renderAll();
+    if (!(extraMeta && extraMeta.skipNotify)) notifyClipChange('replace', clip);
+    return clip;
   }
 
   function resetStarter() {
@@ -4311,6 +4368,8 @@
     redo,
     addClip,
     removeClip,
+    moveClip,
+    replaceClip,
     deleteSelected: deleteSelectedClip,
     duplicateSelected: duplicateSelectedClip,
     toggleMuteSelected: toggleMuteSelectedClip,

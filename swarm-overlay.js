@@ -32,7 +32,11 @@
   const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
   const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
   const VALID_SURFACES = new Set(['timeline', 'word', 'viewport', 'lint', 'inspector']);
-  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue']);
+  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue']);
+  const PRESENCE_CHANNEL = 'soundfit-swarm-presence';
+  const STATUS_TTL_MS = 3800;
+  const CURSOR_HOLD_MS = 25000;
+  const CURSOR_FADE_MS = 5000;
 
   function getAgent(id) {
     const key = String(id || '').toUpperCase().trim();
@@ -107,6 +111,7 @@
       agent: agentMeta.id,
       name: String(raw.name || agentMeta.name).slice(0, 32),
       color: /^#[0-9a-f]{3,8}$/i.test(String(raw.color || '')) ? String(raw.color) : agentMeta.color,
+      source: raw.source ? String(raw.source).toLowerCase().slice(0, 24) : '',
       type,
       op: raw.op ? String(raw.op).slice(0, 48) : '',
       anchor,
@@ -251,6 +256,13 @@
     return { blocked: false, reason: '' };
   }
 
+  function findClipIndex(clips, clipId, payload) {
+    if (!Array.isArray(clips) || !clips.length) return -1;
+    const targetId = String(clipId || (payload && payload.id) || '').trim();
+    if (!targetId) return -1;
+    return clips.findIndex((c) => c && (c.eventId === targetId || c.id === targetId || c.name === targetId));
+  }
+
   function buildDemoSequence(opts) {
     const dur = Math.max(4, Math.min(60, Number(opts && opts.durationSec) || 12));
     const words = Array.isArray(opts && opts.words) ? opts.words : [];
@@ -272,8 +284,9 @@
       { agent: 'S08', type: 'op',     ts: t0 + 2160, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh onset' },
       { agent: 'S04', type: 'op',     ts: t0 + 2360, op: 'camera_kf', anchor: { surface: 'viewport', normX: 0.48, normY: 0.30 }, status: 'Easing push back to wide' },
       { agent: 'S10', type: 'op',     ts: t0 + 2580, op: 'flag_lint', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Auditing NO_WHOOSH_ON_TEXT' },
-      { agent: 'S03', type: 'op',     ts: t0 + 2820, op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.68), time: tAt(0.68) }, status: 'Syncing numeric callout word' },
-      { agent: 'S08', type: 'op',     ts: t0 + 3020, op: 'add_cue', clipId: 'demo-cue-3', anchor: { surface: 'timeline', time: tAt(0.68), track: Math.min(2, maxTracks - 1) }, payload: { id: 'demo-cue-3', file: 'bubble-pop.wav', t: tAt(0.68), role: 'impact', fader_db: -5.5 }, status: 'Adding impact accent @ payoff' },
+      { agent: 'S08', type: 'op',     ts: t0 + 2780, op: 'replace_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-2', file: 'reels/kenney-ui_click5.ogg', role: 'micro_foley', fader_db: -7.0 }, status: 'Swapping whoosh to dry click' },
+      { agent: 'S03', type: 'op',     ts: t0 + 2980, op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.68), time: tAt(0.68) }, status: 'Syncing numeric callout word' },
+      { agent: 'S08', type: 'op',     ts: t0 + 3180, op: 'add_cue', clipId: 'demo-cue-3', anchor: { surface: 'timeline', time: tAt(0.68), track: Math.min(2, maxTracks - 1) }, payload: { id: 'demo-cue-3', file: 'bubble-pop.wav', t: tAt(0.68), role: 'impact', fader_db: -5.5 }, status: 'Adding impact accent @ payoff' },
       { agent: 'S05', type: 'op',     ts: t0 + 3240, op: 'motion', anchor: { surface: 'viewport', normX: 0.62, normY: 0.46 }, status: 'Balancing spring overshoot' },
       { agent: 'S06', type: 'op',     ts: t0 + 3440, op: 'prop', anchor: { surface: 'timeline', time: tAt(0.75), track: Math.min(3, maxTracks - 1) }, status: 'Timing payoff UI chime slot' },
       { agent: 'S07', type: 'op',     ts: t0 + 3620, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.72 }, status: 'Confirming 1-2 overlay zone cap' },
@@ -308,8 +321,28 @@
       replayStartPerf: 0,
       rafId: 0,
       opts: {},
+      presenceBc: null,
+      applyingAgentOp: false,
       dom: {}
     };
+
+    function broadcastPresence(ev) {
+      if (!isBrowser() || typeof BroadcastChannel === 'undefined') return;
+      try {
+        if (!rt.presenceBc) rt.presenceBc = new BroadcastChannel(PRESENCE_CHANNEL);
+        const activeAgents = Array.from(rt.cursors.values()).filter((c) => c.active).map((c) => c.id);
+        rt.presenceBc.postMessage({
+          room: rt.projectId || 'local-editor',
+          relay: rt.roomUrl || '',
+          source: (ev && ev.source) || (rt.mode === 'replay' ? 'replay' : 'swarm'),
+          activeCount: activeAgents.length,
+          agents: activeAgents,
+          lastAgent: ev ? ev.agent : '',
+          lastStatus: ev ? ev.status : '',
+          ts: Date.now()
+        });
+      } catch (_) {}
+    }
 
     function isBrowser() {
       return typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -465,10 +498,17 @@
             c.y = c.ty;
           }
           const age = now - c.lastTs;
-          const fade = age > 25000 ? Math.max(0, 1 - (age - 25000) / 5000) : 1;
+          const fade = age > CURSOR_HOLD_MS ? Math.max(0, 1 - (age - CURSOR_HOLD_MS) / CURSOR_FADE_MS) : 1;
           c.el.style.opacity = fade.toFixed(2);
           c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)';
-          if (fade > 0 && age < 30200) needMore = true;
+          const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+          const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+          c.el.classList.toggle('is-flip-x', c.x > vw - 185);
+          c.el.classList.toggle('is-flip-y', c.y > vh - 82);
+          if (c.statusEl && age > STATUS_TTL_MS && !c.offscreenHint) {
+            c.statusEl.classList.add('hidden');
+          }
+          if (fade > 0 && age < CURSOR_HOLD_MS + CURSOR_FADE_MS + 200) needMore = true;
           else if (fade <= 0) {
             c.active = false;
             c.boxEl.classList.add('hidden');
@@ -499,19 +539,94 @@
     }
 
     function applyTimelineOp(ev) {
-      if (!rt.applyOps || !isBrowser() || !window.SFX_TIMELINE) return;
+      if (!rt.applyOps || !isBrowser() || !window.SFX_TIMELINE) return { applied: false };
+      const tl = window.SFX_TIMELINE;
+      const st = tl.getState ? tl.getState() : { clips: [] };
+      const clips = st.clips || [];
+      const PB = window.SFX_PIPELINE_BRIDGE;
+      const cid = ev.clipId || (ev.payload && ev.payload.id) || '';
+
       if (ev.op === 'add_cue' && ev.payload && ev.payload.file) {
         const t = Number(ev.payload.t != null ? ev.payload.t : (ev.anchor && ev.anchor.time)) || 0;
-        const PB = window.SFX_PIPELINE_BRIDGE;
         const trk = PB ? PB.roleToTrackIndex(ev.payload.role, ev.payload.file) : ((ev.anchor && ev.anchor.track) || 0);
-        window.SFX_TIMELINE.addClip(ev.payload.file, trk, t, {
+        const existingIdx = findClipIndex(clips, cid, ev.payload);
+        if (existingIdx >= 0 && typeof tl.replaceClip === 'function') {
+          tl.replaceClip(existingIdx, ev.payload.file, {
+            startTime: t,
+            track: trk,
+            gainDb: Number.isFinite(Number(ev.payload.fader_db)) ? Number(ev.payload.fader_db) : -6.5,
+            role: ev.payload.role
+          });
+          return { applied: true, action: 'dedup-update' };
+        }
+        tl.addClip(ev.payload.file, trk, t, {
           gainDb: Number.isFinite(Number(ev.payload.fader_db)) ? Number(ev.payload.fader_db) : -6.5,
-          eventId: ev.payload.id || undefined,
+          eventId: cid || undefined,
           keepTrack: true
         });
-      } else if (ev.op === 'seek' && ev.anchor && ev.anchor.time != null) {
-        window.SFX_TIMELINE.seek(ev.anchor.time);
+        return { applied: true, action: 'add' };
       }
+
+      if ((ev.op === 'replace_cue' || ev.op === 'swap_cue') && ev.payload && ev.payload.file) {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        if (idx >= 0 && typeof tl.replaceClip === 'function') {
+          const trk = ev.payload.role && PB ? PB.roleToTrackIndex(ev.payload.role, ev.payload.file) : (ev.anchor && ev.anchor.track);
+          tl.replaceClip(idx, ev.payload.file, {
+            track: trk,
+            gainDb: Number.isFinite(Number(ev.payload.fader_db)) ? Number(ev.payload.fader_db) : undefined,
+            role: ev.payload.role
+          });
+          return { applied: true, action: 'replace' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'move_cue') {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        if (idx >= 0 && typeof tl.moveClip === 'function') {
+          const t = Number(ev.payload.t != null ? ev.payload.t : (ev.anchor && ev.anchor.time));
+          const trk = (ev.anchor && typeof ev.anchor.track === 'number') ? ev.anchor.track : undefined;
+          if (Number.isFinite(t)) {
+            tl.moveClip(idx, t, trk, { keepTrack: trk !== undefined });
+            return { applied: true, action: 'move' };
+          }
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'delete_cue') {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        if (idx >= 0 && typeof tl.removeClip === 'function') {
+          tl.removeClip(idx);
+          return { applied: true, action: 'delete' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'set_gain') {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        const db = Number(ev.payload.fader_db != null ? ev.payload.fader_db : ev.payload.gainDb);
+        if (idx >= 0 && Number.isFinite(db) && typeof tl.setClipGain === 'function') {
+          tl.setClipGain(idx, db);
+          return { applied: true, action: 'gain' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'mute_cue') {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        if (idx >= 0 && typeof tl.setClipMuted === 'function') {
+          tl.setClipMuted(idx, ev.payload.muted !== false);
+          return { applied: true, action: 'mute' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'seek' && ev.anchor && ev.anchor.time != null) {
+        tl.seek(ev.anchor.time);
+        return { applied: true, action: 'seek' };
+      }
+      return { applied: false };
     }
 
     function ingestEvent(raw, opts) {
@@ -540,7 +655,12 @@
       }
 
       if (ev.type === 'op' && !(opts && opts.visualOnly)) {
-        applyTimelineOp(ev);
+        rt.applyingAgentOp = true;
+        try {
+          applyTimelineOp(ev);
+        } finally {
+          rt.applyingAgentOp = false;
+        }
       }
 
       if (isBrowser() && rt.dom.layer && ev.agent !== 'HUMAN') {
@@ -585,6 +705,15 @@
                 c.boxEl.style.width = Math.round(pt.box.width) + 'px';
                 c.boxEl.style.height = Math.round(pt.box.height) + 'px';
               }
+              c.offscreenHint = (!pt.inView && c.anchor.surface === 'timeline' && c.anchor.time != null);
+              if (c.offscreenHint && c.statusEl) {
+                c.statusEl.textContent = '→ ' + Number(c.anchor.time).toFixed(1) + 's ' + (ev.status ? '· ' + ev.status : '');
+                c.statusEl.classList.remove('hidden');
+              }
+              const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+              const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+              c.el.classList.toggle('is-flip-x', c.x > vw - 185);
+              c.el.classList.toggle('is-flip-y', c.y > vh - 82);
             }
           }
           startAnimLoop();
@@ -594,6 +723,7 @@
       if (!(opts && opts.quiet)) {
         pushFeed(ev, ev.status || ev.op || ev.type, false);
       }
+      broadcastPresence(ev);
       return ev;
     }
 
@@ -727,6 +857,10 @@
       rt.roomKey = key;
       if (rt.dom.roomInput) rt.dom.roomInput.value = base;
       if (rt.dom.projectInput) rt.dom.projectInput.value = projectId;
+      if (rt.dom.keyInput && key) rt.dom.keyInput.value = key;
+      rt.log = [];
+      rt.feed = [];
+      rt.replayIdx = 0;
       rt.mode = 'connecting';
       rt.modeLabel = 'Connecting…';
       renderPanel();
@@ -901,6 +1035,7 @@
             '<input id="swProjectInput" class="sw-input sw-input-sm" type="text" placeholder="project-id" value="job-1" aria-label="Swarm project id">' +
             '<button type="button" id="swConnectBtn" class="sw-btn">Live</button>' +
           '</div>' +
+          '<input id="swKeyInput" class="sw-input" type="password" placeholder="Optional room key (SWARM_ROOM_KEY)" aria-label="Swarm room key" autocomplete="off">' +
           '<div class="sw-prog-track"><i id="swProgress"></i></div>' +
           '<div id="swLocksRow" class="sw-locks-row hidden"></div>' +
           '<div id="swFeedList" class="sw-feed-list"></div>' +
@@ -929,6 +1064,7 @@
         applyChk: root.querySelector('#swApplyChk'),
         roomInput: root.querySelector('#swRoomInput'),
         projectInput: root.querySelector('#swProjectInput'),
+        keyInput: root.querySelector('#swKeyInput'),
         connectBtn: root.querySelector('#swConnectBtn'),
         progress: root.querySelector('#swProgress'),
         locksRow: root.querySelector('#swLocksRow'),
@@ -962,7 +1098,11 @@
       rt.dom.applyChk.addEventListener('change', () => setApplyOps(rt.dom.applyChk.checked));
       rt.dom.connectBtn.addEventListener('click', () => {
         if (rt.source) disconnect();
-        else connect({ url: rt.dom.roomInput.value.trim(), projectId: rt.dom.projectInput.value.trim() });
+        else connect({
+          url: rt.dom.roomInput.value.trim(),
+          projectId: rt.dom.projectInput.value.trim(),
+          key: rt.dom.keyInput ? rt.dom.keyInput.value.trim() : ''
+        });
       });
       rt.dom.locksRow.addEventListener('click', (e) => {
         const b = e.target.closest('[data-sw-unlock]');
@@ -1020,6 +1160,7 @@
       unlockClip,
       clearLocks,
       setApplyOps,
+      isApplyingOp: () => !!rt.applyingAgentOp,
       getState,
       destroy
     };
@@ -1037,6 +1178,8 @@
     resolveAnchor,
     shouldBlockOp,
     buildDemoSequence,
+    findClipIndex,
+    MUTATING_OPS,
     createController
   }, defaultController);
 });
