@@ -218,7 +218,7 @@
     bass:       { id: 'bass',       label: 'Warm Bass',  desc: 'Deep +10dB low-end warmth',       ffmpegHint: 'bass=g=10:f=120:w=0.6' },
     loud:       { id: 'loud',       label: 'Loud',       desc: 'Punchy broadcast presence',       ffmpegHint: 'acompressor=threshold=-16dB:ratio=4:attack=5:release=80,equalizer=f=3000:t=q:w=1.2:g=4,volume=3dB' },
     whisper:    { id: 'whisper',    label: 'Whisper',    desc: 'Airy high-pass intimate tone',    ffmpegHint: 'highpass=f=750,treble=g=6:f=5000,volume=-4dB' },
-    distorted:  { id: 'distorted',  label: 'Distorted',  desc: 'Gritty overdrive saturation',     ffmpegHint: 'acrusher=bits=8:mode=log:aa=1,asoftclip=type=atan:param=3.5,lowpass=f=4200' },
+    distorted:  { id: 'distorted',  label: 'Distorted',  desc: 'Gritty overdrive saturation',     ffmpegHint: 'acrusher=bits=8:mode=log:aa=1,asoftclip=type=atan:param=2.5,lowpass=f=4200' },
     deep:       { id: 'deep',       label: 'Deep',       desc: 'Heavy low-mid cinematic voice',   ffmpegHint: 'bass=g=8:f=95:w=0.7,lowpass=f=2800' },
     radio:      { id: 'radio',      label: 'Radio / Lo-Fi', desc: 'Bandpass vintage transmission', ffmpegHint: 'highpass=f=380,lowpass=f=2600,acompressor=threshold=-18dB:ratio=6' },
     echo:       { id: 'echo',       label: 'Echo / Room', desc: '180ms rhythmic slapback echo',  ffmpegHint: 'aecho=0.8:0.7:180:0.35' }

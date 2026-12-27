@@ -2538,10 +2538,10 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-work.is-split .ov-sidebar{
   grid-column:2;grid-row:1;margin:6px 8px 8px 0;
 }
-.ov-work.is-split #sfxTimeline{grid-column:1 / 3;grid-row:2;min-width:0;width:auto;margin:0 8px 8px 10px;}
+.ov-work.is-split #sfxTimeline{grid-column:1 / -1;grid-row:2;min-width:0;width:auto;margin:0 10px 8px 10px;}
 .ov-work:not(.is-split) #sfxTimeline{width:auto;margin:0 14px 8px;}
 .ov-work.is-split .ov-stage{
-  grid-column:3;grid-row:1 / 3;padding:8px 14px 10px 10px;
+  grid-column:3;grid-row:1;padding:8px 14px 8px 10px;
   border-left:1px solid var(--line);min-width:0;min-height:0;
 }
 [data-theme="dark"] .ov-work.is-split .ov-stage{border-left-color:#1c2d21;}
@@ -3004,7 +3004,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   .ov-stack{align-items:center;}
   .ov-frame{width:auto;height:min(46dvh,480px);max-width:100%;}
   .ov-scrub{width:min(100%,460px);}
-  .ov-tiles{flex:1 1 auto;min-height:120px;max-height:30dvh;}
+  .ov-tiles{flex:1 1 auto;min-height:110px;max-height:24dvh;}
   .ov-tiles-head{flex-wrap:wrap;gap:6px;padding:6px 8px;}
   .ov-kind{flex:1 1 118px;min-width:110px;}
   .ov-kind select{min-width:0;}
@@ -5067,7 +5067,29 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-wheel-col b{font:800 8.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;}
 .ed-wheel-col label{display:flex;align-items:center;gap:3px;font:700 8.5px/1 var(--mono);color:var(--muted);}
 .ed-wheel-col input[type="range"]{min-width:0;flex:1;height:14px;}
-#editorScreen.is-tl-compact #edTimelineSlot{max-height:152px;}
+#editorScreen.is-tl-compact #edTimelineSlot{max-height:184px;}
+.ed-page-bar{
+  flex:none;height:30px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:4px;
+  background:var(--ed-chrome);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;
+}
+.ed-page-bar::-webkit-scrollbar{display:none;}
+.ed-page-pill{
+  flex:0 0 auto;height:22px;padding:0 10px;border-radius:999px;border:1.5px solid transparent;
+  background:transparent;color:var(--muted);font:800 10.5px/1 var(--body);cursor:pointer;white-space:nowrap;
+}
+.ed-page-pill:hover{color:var(--ink);background:var(--surface-2);}
+.ed-page-pill.is-active{background:var(--ink);color:var(--bg);border-color:var(--ink);}
+.ed-eq-svg{width:100%;height:54px;display:block;border-radius:6px;background:#0a120d;border:1px solid var(--line);}
+.ed-meter-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:7px;background:#0a120d;border:1px solid var(--line);font:700 9.5px/1.2 var(--mono);color:#dceee0;font-variant-numeric:tabular-nums;}
+.ed-delta-pill{padding:2px 6px;border-radius:999px;font:800 9px/1 var(--mono);background:#1b2c22;color:#a8b9ad;}
+.ed-delta-pill.is-good{background:#1d4200;color:#8be04e;}
+.ed-delta-pill.is-hot{background:#4a1010;color:#ff8080;}
+.ed-delta-pill.is-soft{background:#3e2f00;color:#ffd43b;}
+.ed-dsp-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 10px/1.2 var(--body);color:var(--ink-soft);}
+#edDspCard .ed-grade-grid,#edProGradeWrap .ed-grade-grid{gap:5px 8px;}
+#edDspCard .ed-insp-range,#edProGradeWrap .ed-insp-range{width:100%;min-width:0;height:14px;}
+#edQaSheetCard .ed-insp-val{white-space:nowrap;flex:none;font-size:9px;}
+.ed-qa-sheet-canvas{width:100%;max-height:190px;object-fit:contain;border-radius:6px;border:1px solid var(--line);background:#09100c;display:block;}
 #editorScreen.is-tl-compact #edTimelineSlot #sfxTimeline{--tl-lane-h:24px;}
 .ed-tl-mini-toggle{margin-left:4px;}
 #editorScreen .ed-stage-col{
@@ -6349,6 +6371,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       </button>
     </div>
   </header>
+  <nav id="edPageBar" class="ed-page-bar" role="tablist" aria-label="Editor workspace pages">
+    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="media" data-agent-id="ed-page-media">Media</button>
+    <button type="button" class="ed-page-pill is-active" role="tab" aria-selected="true" data-ed-page-btn="edit" data-agent-id="ed-page-edit">Edit</button>
+    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="rig" data-agent-id="ed-page-rig">2.5D Rig</button>
+    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="audio" data-agent-id="ed-page-audio">Audio</button>
+    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="qa" data-agent-id="ed-page-qa">QA &amp; Deliver</button>
+  </nav>
 
   <div class="ed-workspace">
     <div class="ed-stage-col">
@@ -6568,6 +6597,29 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <button id="edResetBtn" class="ed-btn" type="button" title="Reset trim &amp; cuts">Reset</button>
             </div>
           </div>
+          <div id="edRigCard" class="ed-insp-card hidden">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">2.5D Camera Rig</span>
+              <span id="edRigActiveLbl" class="ed-insp-val">A · T1</span>
+            </div>
+            <div class="ed-preset-row" id="edRigAngles" aria-label="Camera angles">
+              <button type="button" class="ed-mini-chip is-active" data-rig-angle="A">A</button>
+              <button type="button" class="ed-mini-chip" data-rig-angle="B">B</button>
+              <button type="button" class="ed-mini-chip" data-rig-angle="C">C</button>
+              <button type="button" class="ed-mini-chip" data-rig-angle="D">D</button>
+              <button type="button" class="ed-mini-chip" data-rig-angle="E">E</button>
+              <button type="button" class="ed-mini-chip" data-rig-angle="F">F</button>
+            </div>
+            <div class="ed-preset-row" id="edRigCurves" style="flex-wrap:wrap;" aria-label="Motion curve presets">
+              <button type="button" class="ed-mini-chip is-active" data-rig-curve="T1">T1 Hold</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T2">T2 Push</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T3">T3 Tilt</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T4">T4 Punch</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T5">T5 Pan L</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T6">T6 Pan R</button>
+              <button type="button" class="ed-mini-chip" data-rig-curve="T7">T7 Drift</button>
+            </div>
+          </div>
           <div class="ed-insp-card">
             <div class="ed-insp-row">
               <span class="ed-insp-lbl">Speed</span>
@@ -6689,6 +6741,40 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <button id="edVfxResetBtn" class="ed-btn" type="button" style="height:26px;padding:0 9px;font-size:10px;">Reset</button>
           </div>
           <div id="edVfxGrid" class="ed-vfx-grid" role="radiogroup" aria-label="Voice FX presets"></div>
+          <div class="ed-insp-card" id="edDspCard">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">Pro Voice DSP</span>
+              <button id="edDspEnableBtn" class="ed-mini-chip" type="button" aria-pressed="false" data-agent-id="ed-dsp-toggle">Off</button>
+            </div>
+            <div class="ed-meter-bar">
+              <span id="edLufsReadout">LUFS: — · TP: —</span>
+              <span id="edDeltaPill" class="ed-delta-pill">Delta: —</span>
+            </div>
+            <svg id="edEqCurveSvg" class="ed-eq-svg" viewBox="0 0 240 54" aria-label="4-band EQ response curve"></svg>
+            <div class="ed-grade-grid">
+              <label class="ed-grade-item"><span>HPF <b id="edDspHpfVal">90Hz</b></span><input id="edDspHpf" class="ed-insp-range" type="range" min="40" max="200" step="5" value="90"></label>
+              <label class="ed-grade-item"><span>Low <b id="edDspEq0Val">0.0dB</b></span><input id="edDspEq0" class="ed-insp-range" type="range" min="-12" max="12" step="0.5" value="0"></label>
+              <label class="ed-grade-item"><span>Mud <b id="edDspEq1Val">-1.5dB</b></span><input id="edDspEq1" class="ed-insp-range" type="range" min="-12" max="12" step="0.5" value="-1.5"></label>
+              <label class="ed-grade-item"><span>Pres <b id="edDspEq2Val">+2.0dB</b></span><input id="edDspEq2" class="ed-insp-range" type="range" min="-12" max="12" step="0.5" value="2"></label>
+              <label class="ed-grade-item"><span>Air <b id="edDspEq3Val">+1.0dB</b></span><input id="edDspEq3" class="ed-insp-range" type="range" min="-12" max="12" step="0.5" value="1"></label>
+              <label class="ed-grade-item"><span>DeNoise <b id="edDspDnMixVal">75%</b></span><input id="edDspDnMix" class="ed-insp-range" type="range" min="0" max="1" step="0.05" value="0.75"></label>
+            </div>
+            <div class="ed-preset-row" style="flex-wrap:wrap;">
+              <button id="edDspDnBtn" class="ed-mini-chip" type="button" aria-pressed="false">Denoise</button>
+              <button id="edDspDsBtn" class="ed-mini-chip" type="button" aria-pressed="false">De-Esser</button>
+              <button id="edDspMbBtn" class="ed-mini-chip" type="button" aria-pressed="false">LR4 Comp</button>
+            </div>
+            <div class="ed-dsp-row">
+              <label for="edDspReverbSel">Room IR</label>
+              <select id="edDspReverbSel" class="ed-mini-chip" style="height:22px;padding:0 5px;">
+                <option value="none">Dry</option>
+                <option value="studio_booth">Studio Booth</option>
+                <option value="room_warm">Warm Room</option>
+                <option value="hall_cinematic">Cinematic Hall</option>
+              </select>
+              <input id="edDspReverbMix" class="ed-insp-range" style="width:62px;" type="range" min="0" max="0.6" step="0.02" value="0.12" aria-label="Room IR mix">
+            </div>
+          </div>
         </div>
 
         <!-- Sector 3: QA LINT (Live pipeline rule checker) -->
@@ -6699,6 +6785,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           </div>
           <div id="edInspLintList" class="ed-lint-list">
             <span class="ed-insp-sub">Load a pipeline plan.json or words.json (via Browse or drop) to inspect onset lock, real foley, loudness, and overlay rules.</span>
+          </div>
+          <div class="ed-insp-card" id="edQaSheetCard">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">QA Deliver Gate</span>
+              <span class="ed-insp-val">-16 LUFS · -1.5 dBTP</span>
+            </div>
+            <div class="ed-insp-sub">Single-canvas 300-frame contact sheet (~2.5 MB RAM, 0 B on disk).</div>
+            <button id="edBuildSheetBtn" class="ed-btn" type="button" data-agent-id="ed-build-sheet">Build Contact Sheet</button>
+            <canvas id="edQaSheetCanvas" class="ed-qa-sheet-canvas hidden" width="720" height="320"></canvas>
+            <span id="edQaSheetMeta" class="ed-insp-sub">Ready</span>
           </div>
         </div>
       </div>
@@ -6832,13 +6928,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261226a"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261226a"></script>
-<script src="color-grade-gl.js?v=20261227j"></script>
-<script src="video-scopes.js?v=20261227j"></script>
-<script src="video-editor.js?v=20261227j"></script>
-<script src="pipeline-bridge.js?v=20261227j"></script>
-<script src="swarm-overlay.js?v=20261227j"></script>
-<script src="timeline.js?v=20261227j"></script>
-<script src="agent-api.js?v=20261227j"></script>
+<script src="color-grade-gl.js?v=20261227k"></script>
+<script src="video-scopes.js?v=20261227k"></script>
+<script src="video-editor.js?v=20261227k"></script>
+<script src="pipeline-bridge.js?v=20261227k"></script>
+<script src="swarm-overlay.js?v=20261227k"></script>
+<script src="voice-dsp.js?v=20261227k"></script>
+<script src="timeline.js?v=20261227k"></script>
+<script src="agent-api.js?v=20261227k"></script>
 
 <script>
 (() => {
@@ -14279,6 +14376,30 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edSwarmCardTimer = 0;
   const CGL               = window.SFX_COLOR_GL || null;
   const SCOPES            = window.SFX_VIDEO_SCOPES || null;
+  const VDSP              = window.SFX_VOICE_DSP || null;
+  let edPage              = 'edit';
+  let edDspChainState     = VDSP ? VDSP.cloneDsp() : { enabled: false, hpfHz: 90, eq: [], denoise: { enabled: false, mix: 0.75 }, deesser: { enabled: false, freqHz: 6800, amount: 0.6 }, multiband: { enabled: false, lowRatio: 2.5, midRatio: 3.5, highRatio: 3.0 }, reverb: { preset: 'none', mix: 0.12 }, limiter: { ceilingDbTp: -1.5 } };
+  let edActiveProDspNode  = null;
+  let edLastVoiceRmsDb    = NaN;
+  const ED_RIG_ANGLES     = {
+    A: { scale: 1.00, panX: 0,  panY: 0,  rotateDeg: 0 },
+    B: { scale: 1.14, panX: 0,  panY: -4, rotateDeg: 0 },
+    C: { scale: 1.24, panX: -5, panY: -5, rotateDeg: -1.5 },
+    D: { scale: 1.24, panX: 5,  panY: -5, rotateDeg: 1.5 },
+    E: { scale: 1.38, panX: 0,  panY: -8, rotateDeg: 0 },
+    F: { scale: 1.08, panX: 0,  panY: 3,  rotateDeg: 2.0 }
+  };
+  const ED_RIG_CURVES     = {
+    T1: { label: 'Hold',  scaleAdd: 0,    panXAdd: 0,  rotateAdd: 0 },
+    T2: { label: 'Push',  scaleAdd: 0.08, panXAdd: 0,  rotateAdd: 0 },
+    T3: { label: 'Tilt',  scaleAdd: 0.04, panXAdd: 0,  rotateAdd: 2.5 },
+    T4: { label: 'Punch', scaleAdd: 0.16, panXAdd: 0,  rotateAdd: 0 },
+    T5: { label: 'Pan L', scaleAdd: 0.06, panXAdd: -6, rotateAdd: 0 },
+    T6: { label: 'Pan R', scaleAdd: 0.06, panXAdd: 6,  rotateAdd: 0 },
+    T7: { label: 'Drift', scaleAdd: 0.02, panXAdd: 2,  rotateAdd: -0.5 }
+  };
+  let edRigAngle = 'A';
+  let edRigCurve = 'T1';
   const edGradeCanvas     = $('#edGradeCanvas');
   const edLutInput        = $('#edLutInput');
   const edLutUploadBtn    = $('#edLutUploadBtn');
@@ -14707,6 +14828,85 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     graph.activePreset = targetPreset;
     graph.fxOutput.gain.linearRampToValueAtTime(1, now + 0.015);
+  }
+
+  async function edSyncProDspGraph() {
+    if (!edVideo || !VDSP) return;
+    if (!edDspChainState.enabled) {
+      if (edActiveProDspNode && typeof edActiveProDspNode.dispose === 'function') {
+        edActiveProDspNode.dispose();
+        edActiveProDspNode = null;
+      }
+      edApplyLiveVideoVoiceFx((edSession && edSession.videoVoiceFx) || 'none', { skipResume: true });
+      return;
+    }
+    const graph = edVideoAudioGraphMap.get(edVideo) || edEnsureLiveVoiceFxGraph(edVideo);
+    if (!graph) return;
+    if (graph.ctx.state === 'suspended') graph.ctx.resume().catch(() => {});
+    if (edActiveProDspNode) {
+      edActiveProDspNode.updateConfig(edDspChainState);
+      return;
+    }
+    if (graph.activeChain && typeof graph.activeChain.dispose === 'function') graph.activeChain.dispose();
+    graph.activeChain = null;
+    try { graph.fxInput.disconnect(); } catch (_) {}
+    edActiveProDspNode = await VDSP.createVoiceDspChain(graph.ctx, edDspChainState, (meter) => {
+      edLastVoiceRmsDb = meter.voiceRmsDb;
+      const lr = document.getElementById('edLufsReadout');
+      const dp = document.getElementById('edDeltaPill');
+      if (lr) lr.textContent = 'LUFS:' + meter.lufsMomentary.toFixed(1) + ' · TP:' + meter.truePeakDbTp.toFixed(1);
+      if (dp) {
+        const res = VDSP.evaluateDeltaBadge(meter.voiceRmsDb, -22.0);
+        dp.textContent = res.label;
+        dp.className = 'ed-delta-pill is-' + res.status;
+      }
+    });
+    graph.fxInput.connect(edActiveProDspNode.input);
+    edActiveProDspNode.output.connect(graph.fxOutput);
+  }
+
+  function edRenderEqCurveSvg() {
+    const svg = document.getElementById('edEqCurveSvg');
+    if (!svg || !VDSP) return;
+    const freqs = [];
+    for (let i = 0; i <= 40; i++) freqs.push(20 * Math.pow(1000, i / 40));
+    const mags = VDSP.computeEqMagnitudeCurve(edDspChainState, freqs);
+    const pts = mags.map((db, i) => {
+      const x = (i / 40) * 240;
+      const y = Math.max(3, Math.min(51, 27 - db * 1.8));
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    svg.innerHTML =
+      '<line x1="0" y1="27" x2="240" y2="27" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3"/>' +
+      '<polyline fill="none" stroke="#58CC02" stroke-width="2" points="' + pts + '"/>';
+  }
+
+  function edSyncDspUi() {
+    const enBtn = document.getElementById('edDspEnableBtn');
+    if (enBtn) { enBtn.setAttribute('aria-pressed', String(!!edDspChainState.enabled)); enBtn.classList.toggle('is-on', !!edDspChainState.enabled); enBtn.textContent = edDspChainState.enabled ? 'On' : 'Off'; }
+    const hpf = document.getElementById('edDspHpf'); const hpfV = document.getElementById('edDspHpfVal');
+    if (hpf) hpf.value = String(edDspChainState.hpfHz || 90);
+    if (hpfV) hpfV.textContent = Math.round(edDspChainState.hpfHz || 90) + 'Hz';
+    (edDspChainState.eq || []).forEach((b, i) => {
+      const inp = document.getElementById('edDspEq' + i);
+      const val = document.getElementById('edDspEq' + i + 'Val');
+      if (inp) inp.value = String(b.g);
+      if (val) val.textContent = (b.g > 0 ? '+' : '') + Number(b.g).toFixed(1) + 'dB';
+    });
+    const dn = document.getElementById('edDspDnBtn');
+    if (dn) { dn.setAttribute('aria-pressed', String(!!(edDspChainState.denoise && edDspChainState.denoise.enabled))); dn.classList.toggle('is-active', !!(edDspChainState.denoise && edDspChainState.denoise.enabled)); }
+    const dnm = document.getElementById('edDspDnMix'); const dnmV = document.getElementById('edDspDnMixVal');
+    const mix = edDspChainState.denoise ? Number(edDspChainState.denoise.mix) : 0.75;
+    if (dnm) dnm.value = String(mix); if (dnmV) dnmV.textContent = Math.round(mix * 100) + '%';
+    const ds = document.getElementById('edDspDsBtn');
+    if (ds) { ds.setAttribute('aria-pressed', String(!!(edDspChainState.deesser && edDspChainState.deesser.enabled))); ds.classList.toggle('is-active', !!(edDspChainState.deesser && edDspChainState.deesser.enabled)); }
+    const mb = document.getElementById('edDspMbBtn');
+    if (mb) { mb.setAttribute('aria-pressed', String(!!(edDspChainState.multiband && edDspChainState.multiband.enabled))); mb.classList.toggle('is-active', !!(edDspChainState.multiband && edDspChainState.multiband.enabled)); }
+    const rv = document.getElementById('edDspReverbSel');
+    if (rv) rv.value = (edDspChainState.reverb && edDspChainState.reverb.preset) || 'none';
+    const rm = document.getElementById('edDspReverbMix');
+    if (rm) rm.value = String((edDspChainState.reverb && edDspChainState.reverb.mix) || 0.12);
+    edRenderEqCurveSvg();
   }
 
   function edRecordUndo(kind) { edUndoLedger.push(kind); if (edUndoLedger.length > 60) edUndoLedger.shift(); edRedoLedger.length = 0; }
@@ -16934,6 +17134,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         muted: !!edSession.videoMuted,
         volume: typeof edSession.videoVolume === 'number' ? edSession.videoVolume : 0.85,
         voice_fx: edSession.videoVoiceFx || 'none',
+        dsp_chain: VDSP ? VDSP.cloneDsp(edDspChainState) : edDspChainState,
         keyframes: Array.isArray(edSession.videoKeyframes) ? edSession.videoKeyframes.slice() : []
       },
       grade: VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : edSession.videoGrade,
@@ -17251,6 +17452,138 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       }
     });
   }
+  function edSetPage(page) {
+    const valid = ['media', 'edit', 'rig', 'audio', 'qa'];
+    edPage = valid.includes(page) ? page : 'edit';
+    if (editorScreen) editorScreen.dataset.edPage = edPage;
+    document.querySelectorAll('[data-ed-page-btn]').forEach(b => {
+      const on = b.dataset.edPageBtn === edPage;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const rigCard = document.getElementById('edRigCard');
+    if (rigCard) rigCard.classList.toggle('hidden', edPage !== 'rig');
+    if (edPage === 'media') {
+      edSetVideosMenuOpen(true);
+      if (edThirdsGuide) edThirdsGuide.classList.remove('hidden');
+      edSetUiState({ inspOpen: true });
+    } else if (edPage === 'edit') {
+      edSetVideosMenuOpen(false);
+    } else if (edPage === 'rig') {
+      edSetVideosMenuOpen(false);
+      edInspTab = 'basic';
+      edSetUiState({ inspOpen: true, sfxOpen: false });
+      edRenderInspector();
+    } else if (edPage === 'audio') {
+      edSetVideosMenuOpen(false);
+      edInspTab = 'voicefx';
+      edSetUiState({ sfxOpen: true, inspOpen: true, inspPro: true });
+      edApplyPrefsToUi();
+      edSyncDspUi();
+      edRenderInspector();
+    } else if (edPage === 'qa') {
+      edSetVideosMenuOpen(false);
+      edInspTab = 'lint';
+      edSetUiState({ inspOpen: true, inspPro: true });
+      edApplyPrefsToUi();
+      edScheduleLint(true);
+      edRenderInspector();
+    }
+    edStampAgentState(true);
+  }
+
+  document.querySelectorAll('[data-ed-page-btn]').forEach(btn => {
+    btn.addEventListener('click', () => edSetPage(btn.dataset.edPageBtn));
+  });
+
+  const edApplyRigPreset = () => {
+    if (!edSession) return;
+    const ang = ED_RIG_ANGLES[edRigAngle] || ED_RIG_ANGLES.A;
+    const crv = ED_RIG_CURVES[edRigCurve] || ED_RIG_CURVES.T1;
+    edSession.videoTransform = VED && VED.normalizeTransform
+      ? VED.normalizeTransform({ scale: ang.scale + crv.scaleAdd, panX: ang.panX + crv.panXAdd, panY: ang.panY, rotateDeg: ang.rotateDeg + crv.rotateAdd })
+      : edSession.videoTransform;
+    const lbl = document.getElementById('edRigActiveLbl');
+    if (lbl) lbl.textContent = edRigAngle + ' · ' + edRigCurve;
+    edApplyVideoVisuals();
+    edSaveCurrentProject();
+  };
+  document.querySelectorAll('[data-rig-angle]').forEach(b => b.addEventListener('click', () => {
+    edRigAngle = b.dataset.rigAngle;
+    document.querySelectorAll('[data-rig-angle]').forEach(x => x.classList.toggle('is-active', x === b));
+    edApplyRigPreset();
+  }));
+  document.querySelectorAll('[data-rig-curve]').forEach(b => b.addEventListener('click', () => {
+    edRigCurve = b.dataset.rigCurve;
+    document.querySelectorAll('[data-rig-curve]').forEach(x => x.classList.toggle('is-active', x === b));
+    edApplyRigPreset();
+  }));
+
+  const edDspEnableBtn = document.getElementById('edDspEnableBtn');
+  if (edDspEnableBtn) edDspEnableBtn.addEventListener('click', () => { edDspChainState.enabled = !edDspChainState.enabled; edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspHpf = document.getElementById('edDspHpf');
+  if (edDspHpf) edDspHpf.addEventListener('input', () => { edDspChainState.hpfHz = Number(edDspHpf.value); edSyncDspUi(); edSyncProDspGraph(); });
+  [0, 1, 2, 3].forEach(idx => {
+    const inp = document.getElementById('edDspEq' + idx);
+    if (!inp) return;
+    inp.addEventListener('input', () => {
+      if (edDspChainState.eq && edDspChainState.eq[idx]) edDspChainState.eq[idx].g = Number(inp.value);
+      edSyncDspUi();
+      edSyncProDspGraph();
+    });
+  });
+  const edDspDnBtn = document.getElementById('edDspDnBtn');
+  if (edDspDnBtn) edDspDnBtn.addEventListener('click', () => { edDspChainState.denoise.enabled = !edDspChainState.denoise.enabled; edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspDnMix = document.getElementById('edDspDnMix');
+  if (edDspDnMix) edDspDnMix.addEventListener('input', () => { edDspChainState.denoise.mix = Number(edDspDnMix.value); edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspDsBtn = document.getElementById('edDspDsBtn');
+  if (edDspDsBtn) edDspDsBtn.addEventListener('click', () => { edDspChainState.deesser.enabled = !edDspChainState.deesser.enabled; edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspMbBtn = document.getElementById('edDspMbBtn');
+  if (edDspMbBtn) edDspMbBtn.addEventListener('click', () => { edDspChainState.multiband.enabled = !edDspChainState.multiband.enabled; edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspReverbSel = document.getElementById('edDspReverbSel');
+  if (edDspReverbSel) edDspReverbSel.addEventListener('change', () => { edDspChainState.reverb.preset = edDspReverbSel.value; edSyncDspUi(); edSyncProDspGraph(); });
+  const edDspReverbMix = document.getElementById('edDspReverbMix');
+  if (edDspReverbMix) edDspReverbMix.addEventListener('input', () => { edDspChainState.reverb.mix = Number(edDspReverbMix.value); edSyncDspUi(); edSyncProDspGraph(); });
+  edSyncDspUi();
+
+  const edBuildSheetBtn = document.getElementById('edBuildSheetBtn');
+  if (edBuildSheetBtn) {
+    edBuildSheetBtn.addEventListener('click', async () => {
+      const canvas = document.getElementById('edQaSheetCanvas');
+      const meta = document.getElementById('edQaSheetMeta');
+      if (!canvas || !edVideo || !edSession || !edVideo.videoWidth) {
+        if (meta) meta.textContent = 'Load a playable video first.';
+        return;
+      }
+      const dur = Math.max(0.2, edSession.source.duration || edVideo.duration || 1);
+      const count = Math.min(300, Math.max(6, Math.round(dur * 6)));
+      const cols = Math.min(12, Math.max(6, Math.ceil(Math.sqrt(count * 1.4))));
+      const rows = Math.ceil(count / cols);
+      const tw = 60, th = Math.round(tw * (edVideo.videoHeight / edVideo.videoWidth));
+      canvas.width = cols * tw;
+      canvas.height = rows * th;
+      canvas.classList.remove('hidden');
+      const ctx = canvas.getContext('2d');
+      const prevT = edVideo.currentTime;
+      const wasPlaying = edPlaying;
+      if (wasPlaying) edPause();
+      if (meta) meta.textContent = 'Sampling ' + count + ' frames (~' + ((canvas.width * canvas.height * 4) / 1048576).toFixed(1) + ' MB RAM)...';
+      for (let i = 0; i < count; i++) {
+        const t = (i / Math.max(1, count - 1)) * Math.max(0.05, dur - 0.05);
+        await new Promise((resolve) => {
+          const onSeek = () => { edVideo.removeEventListener('seeked', onSeek); resolve(); };
+          edVideo.addEventListener('seeked', onSeek, { once: true });
+          try { edVideo.currentTime = t; } catch (_) { resolve(); }
+          setTimeout(resolve, 180);
+        });
+        const col = i % cols, row = Math.floor(i / cols);
+        try { ctx.drawImage(edVideo, col * tw, row * th, tw, th); } catch (_) {}
+      }
+      try { edVideo.currentTime = prevT; } catch (_) {}
+      if (meta) meta.textContent = count + ' frames @ ' + (count / dur).toFixed(1) + ' fps · ' + canvas.width + '×' + canvas.height + ' (0 B disk)';
+    });
+  }
+
   edRegisterAgentApiHost();
 
   edMediaRestorePromise = edRestorePersistedMedia();
