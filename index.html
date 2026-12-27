@@ -764,6 +764,59 @@ kbd{
 .sel-act.class3.on{background:var(--red-soft);border-color:var(--red);color:var(--red-deep);box-shadow:0 2px 0 var(--red);}
 .sel-act.dl{padding:0 9px;font-size:12px;line-height:1;}
 .sel-empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:12px;}
+.sel-batch-bar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:0 0 14px;padding:10px 12px;border-radius:14px;
+  border:2px solid var(--line);background:var(--surface);
+}
+.sel-batch-lbl{font:800 9.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+.sel-batch-sel{
+  height:32px;min-width:190px;max-width:300px;flex:1 1 200px;padding:0 10px;border-radius:9px;
+  border:2px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
+  font:700 12px/1 var(--body);cursor:pointer;
+}
+.sel-batch-btn{
+  height:32px;padding:0 12px;border-radius:9px;cursor:pointer;white-space:nowrap;
+  border:2px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  font:800 10px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 2px 0 var(--line-strong);
+}
+.sel-batch-btn:hover{background:var(--surface-2);}
+.sel-batch-btn:active{transform:translateY(2px);box-shadow:none;}
+.sel-batch-btn.primary{background:var(--purple);border-color:var(--purple-deep);color:#2B0B4D;box-shadow:0 2px 0 var(--purple-deep);}
+.sel-batch-btn.danger{border-color:var(--red);color:var(--red-deep);background:var(--red-soft);box-shadow:0 2px 0 var(--red);}
+.sel-batch-btn.danger.is-armed{background:var(--red);color:#fff;}
+.sel-modal{
+  position:fixed;inset:0;z-index:260;display:grid;place-items:center;padding:16px;
+  background:rgba(10,16,12,.58);
+}
+.sel-modal.hidden{display:none !important;}
+.sel-modal-card{
+  width:min(440px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;
+  border-radius:18px;border:2px solid var(--line-strong);background:var(--surface);
+  box-shadow:0 18px 46px rgba(0,0,0,.32);
+}
+.sel-modal-card h2{margin:0;font-family:var(--display);font-weight:900;font-size:19px;color:var(--ink);}
+.sel-modal-field{display:flex;flex-direction:column;gap:5px;}
+.sel-modal-field span{font:800 9.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.sel-modal-field input[type="text"]{
+  height:36px;padding:0 11px;border-radius:10px;border:2px solid var(--line-strong);
+  background:var(--surface-2);color:var(--ink);font:600 13px/1 var(--body);
+}
+.sel-modal-drop{
+  padding:14px;border-radius:12px;border:2px dashed var(--purple-deep);background:var(--purple-soft);
+  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  font:600 12px/1.4 var(--body);color:var(--ink);
+}
+.sel-modal-drop.is-over{background:var(--purple);color:#2B0B4D;}
+.sel-modal-drop-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.sel-modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:2px;}
+.sel-row-del{
+  height:30px;width:28px;padding:0;border-radius:9px;border:2px solid transparent;background:transparent;
+  color:var(--muted);font:800 14px/1 var(--mono);cursor:pointer;
+}
+.sel-row-del:hover{border-color:var(--red);background:var(--red-soft);color:var(--red-deep);}
+.sel-batch-bar.is-drop-over{border-color:var(--purple);background:var(--purple-soft);}
 
 /* ---------- trainer ---------- */
 #trainerScreen{
@@ -5993,7 +6046,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     </div>
   </header>
   <div class="sel-body">
-    <p class="sel-intro">Classify every sound in the catalog: <b>1st Class</b> for premium ship-ready SFX, <b>2nd Class</b> for usable / decent SFX, or <b>3rd Class</b> for low-quality, super-niche SFX that are almost impossible to use. 3rd Class sounds drop out of trainer rounds; <b>Send picks</b> saves your classification on the server and falls back to a download when offline.</p>
+    <div id="selBatchBar" class="sel-batch-bar" role="region" aria-label="Selection batches">
+      <span class="sel-batch-lbl">Selection</span>
+      <select id="selBatchSelect" class="sel-batch-sel" aria-label="Choose active selection">
+        <option value="house">House catalog</option>
+      </select>
+      <button id="selNewBtn" type="button" class="sel-batch-btn primary">+ New selection</button>
+      <button id="selAddFilesBtn" type="button" class="sel-batch-btn hidden">+ Add audio</button>
+      <button id="selAddDirBtn" type="button" class="sel-batch-btn hidden">+ Folder</button>
+      <button id="selDelBtn" type="button" class="sel-batch-btn danger hidden">Delete</button>
+    </div>
+    <p id="selIntro" class="sel-intro">Classify every sound in the catalog: <b>1st Class</b> for premium ship-ready SFX, <b>2nd Class</b> for usable / decent SFX, or <b>3rd Class</b> for low-quality, super-niche SFX that are almost impossible to use. 3rd Class sounds drop out of trainer rounds; <b>Send picks</b> saves your classification on the server and falls back to a download when offline.</p>
     <div class="sel-toolbar">
       <div id="selPills" class="sel-pills" role="tablist" aria-label="Filter by class">
         <button type="button" class="sel-pill on" data-sel-filter="all">All</button>
@@ -6011,6 +6074,28 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       <input id="selSearch" class="sel-search" type="search" placeholder="Search name, note, or reels…" aria-label="Filter sounds">
     </div>
     <div id="selGroups" class="sel-groups" aria-live="polite"></div>
+  </div>
+  <input id="selAudioInput" class="hidden" type="file" accept="audio/*" multiple>
+  <input id="selDirInput" class="hidden" type="file" accept="audio/*" multiple webkitdirectory>
+  <div id="selNewDialog" class="sel-modal hidden" role="dialog" aria-modal="true" aria-labelledby="selNewTitle">
+    <div class="sel-modal-card">
+      <h2 id="selNewTitle">New selection</h2>
+      <label class="sel-modal-field" for="selNewName">
+        <span>Name</span>
+        <input id="selNewName" type="text" maxlength="60" placeholder="e.g. New December SFX" autocomplete="off">
+      </label>
+      <div id="selNewDrop" class="sel-modal-drop">
+        <span id="selNewQueued">Drop audio files here (or create empty and add later)</span>
+        <div class="sel-modal-drop-acts">
+          <button id="selNewFilesBtn" type="button" class="sel-batch-btn">Choose files</button>
+          <button id="selNewDirBtn" type="button" class="sel-batch-btn">Choose folder</button>
+        </div>
+      </div>
+      <div class="sel-modal-foot">
+        <button id="selNewCancelBtn" type="button" class="sel-batch-btn">Cancel</button>
+        <button id="selNewCreateBtn" type="button" class="sel-batch-btn primary">Create selection</button>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -6926,7 +7011,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="adaptive.js?v=20261027b"></script>
 <script src="fit-scores.js?v=20261027b"></script>
 <script src="overlay.js?v=20261226a"></script>
-<script src="pack.js?v=20261028"></script>
+<script src="pack.js?v=20261228a"></script>
 <script src="video-stage.js?v=20261226a"></script>
 <script src="color-grade-gl.js?v=20261227k"></script>
 <script src="video-scopes.js?v=20261227k"></script>
@@ -7303,6 +7388,29 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let selQuery          = '';
   const selMeta         = $('#selMeta');
   const selExportBtn    = $('#selExportBtn');
+  const selBatchBar     = $('#selBatchBar');
+  const selBatchSelect  = $('#selBatchSelect');
+  const selNewBtn       = $('#selNewBtn');
+  const selAddFilesBtn  = $('#selAddFilesBtn');
+  const selAddDirBtn    = $('#selAddDirBtn');
+  const selDelBtn       = $('#selDelBtn');
+  const selIntro        = $('#selIntro');
+  const selAudioInput   = $('#selAudioInput');
+  const selDirInput     = $('#selDirInput');
+  const selNewDialog    = $('#selNewDialog');
+  const selNewName      = $('#selNewName');
+  const selNewDrop      = $('#selNewDrop');
+  const selNewQueued    = $('#selNewQueued');
+  const selNewFilesBtn  = $('#selNewFilesBtn');
+  const selNewDirBtn    = $('#selNewDirBtn');
+  const selNewCancelBtn = $('#selNewCancelBtn');
+  const selNewCreateBtn = $('#selNewCreateBtn');
+  let selPendingFiles   = [];
+  let selDelArmed       = false;
+  let selDelTimer       = 0;
+  let selAudioEl        = null;
+  const selUrls         = new Map();
+  let selHydrated       = false;
   const stageTabOverlay = $('#stageTabOverlay');
   const stageTabMotion  = $('#stageTabMotion');
   const stageMeta       = $('#stageMeta');
@@ -7929,7 +8037,33 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     return m.src || m.path || ('assets/sfx/' + name);
   }
 
+  function customSelectionsList() {
+    if (!Array.isArray(state.selections)) state.selections = [];
+    return state.selections;
+  }
+
+  function activeCustomSelection() {
+    const id = state.activeSelectionId || 'house';
+    if (!id.startsWith('sel:')) return null;
+    const rawId = id.slice(4);
+    return customSelectionsList().find(s => s && s.id === rawId) || null;
+  }
+
+  function customSelectionActive() {
+    return !!activeCustomSelection();
+  }
+
+  function activeCatalogBatch() {
+    const id = state.activeSelectionId || 'house';
+    return id.startsWith('batch:') ? id.slice(6) : null;
+  }
+
   function curationMap() {
+    const customSel = activeCustomSelection();
+    if (customSel) {
+      if (!customSel.picks || typeof customSel.picks !== 'object') customSel.picks = {};
+      return customSel.picks;
+    }
     if (!externalPackActive()) {
       if (!state.curation || typeof state.curation !== 'object') state.curation = {};
       return state.curation;
@@ -12740,7 +12874,110 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     { id: 'impact', label: 'Impact', hint: 'Hits, slams, drops, and low-end punches.' }
   ];
 
+  function selAudioKey(selId, name) {
+    return selId + '::' + name;
+  }
+
+  function selEntryMeta(name) {
+    const customSel = activeCustomSelection();
+    if (customSel) {
+      const e = (customSel.entries || []).find(x => x && x.name === name);
+      if (!e) return { sound: name, path: '', ref: '', kind: 'punctuation', kindLabel: 'Audio', role: '', note: '', duration: null, origin: 'custom_selection', license: 'Local selection', author: '', objectUrl: '' };
+      const url = selUrls.get(selAudioKey(customSel.id, e.name)) || '';
+      return {
+        sound: e.name,
+        path: 'selection://' + customSel.id + '/' + encodeURIComponent(e.name),
+        ref: 'selection://' + customSel.id + '/' + encodeURIComponent(e.name),
+        kind: e.kind || 'punctuation',
+        kindLabel: e.kindLabel || 'Audio',
+        selectionGroup: e.selectionGroup || e.kind || 'pop',
+        role: e.role || '',
+        note: e.note || ('Added to "' + customSel.name + '"'),
+        premium: false,
+        duration: e.duration == null ? null : e.duration,
+        origin: 'selection_' + customSel.id,
+        license: 'Local selection',
+        author: '',
+        objectUrl: url
+      };
+    }
+    const base = soundMeta(name);
+    return base;
+  }
+
+  function previewSelectionSound(name) {
+    const customSel = activeCustomSelection();
+    if (!customSel) { previewSound(name); return; }
+    const url = selUrls.get(selAudioKey(customSel.id, name));
+    if (!url) { toast('Audio blob unavailable for ' + name + '. Re-add the file to this selection.', 2600); return; }
+    stopAudio();
+    if (!selAudioEl) selAudioEl = new Audio();
+    try { selAudioEl.pause(); } catch (_) {}
+    selAudioEl.src = url;
+    selAudioEl.currentTime = 0;
+    const p = selAudioEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => toast('Tap play again to audition audio.'));
+  }
+
+  function probeSelectionDuration(sel, entry, url) {
+    if (!url || entry.duration != null) return;
+    try {
+      const a = new Audio();
+      a.preload = 'metadata';
+      a.addEventListener('loadedmetadata', () => {
+        if (Number.isFinite(a.duration) && a.duration > 0) {
+          entry.duration = Math.round(a.duration * 100) / 100;
+          persist();
+          if (selectionScreen && !selectionScreen.classList.contains('hidden')) renderSelection();
+        }
+        a.removeAttribute('src');
+      }, { once: true });
+      a.src = url;
+    } catch (_) {}
+  }
+
+  async function hydrateSelectionBlobs() {
+    if (selHydrated) return;
+    selHydrated = true;
+    try {
+      const rows = await edDbGetAll('selection-audio');
+      if (!Array.isArray(rows)) return;
+      const list = customSelectionsList();
+      for (const row of rows) {
+        if (!row || !row.key || !row.blob) continue;
+        if (!selUrls.has(row.key)) {
+          selUrls.set(row.key, URL.createObjectURL(row.blob));
+        }
+        const sep = row.key.indexOf('::');
+        if (sep > 0) {
+          const sel = list.find(s => s && s.id === row.key.slice(0, sep));
+          const ent = sel && (sel.entries || []).find(e => e && e.name === row.key.slice(sep + 2));
+          if (sel && ent && ent.duration == null) probeSelectionDuration(sel, ent, selUrls.get(row.key));
+        }
+      }
+      if (selectionScreen && !selectionScreen.classList.contains('hidden')) renderSelection();
+    } catch (_) {}
+  }
+
+  function selectionCatalogBatches() {
+    const counts = new Map();
+    for (const n of SOUNDS) {
+      const b = String((SOUND_MAP.get(n) || {}).batch || '').trim();
+      if (!b) continue;
+      counts.set(b, (counts.get(b) || 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }
+
   function selectionCandidates() {
+    const customSel = activeCustomSelection();
+    if (customSel) {
+      return (customSel.entries || []).map(e => e.name);
+    }
+    const batch = activeCatalogBatch();
+    if (batch) {
+      return SOUNDS.filter(n => String((SOUND_MAP.get(n) || {}).batch || '').trim() === batch);
+    }
     return SOUNDS.slice();
   }
 
@@ -12756,20 +12993,195 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (selectionPick(name) === value) delete picks[name];
     else picks[name] = value;
     persist();
-    sync.reportDirty = true;
-    persistSync();
-    renderSendState();
+    if (!customSelectionActive()) {
+      sync.reportDirty = true;
+      persistSync();
+      renderSendState();
+    }
     renderSelection();
+  }
+
+  async function addFilesToSelection(sel, fileList) {
+    if (!sel || !fileList) return { added: 0, skipped: 0 };
+    const existingNames = new Set((sel.entries || []).map(e => e.name));
+    const arr = Array.from(fileList);
+    let added = 0;
+    let skipped = 0;
+    const isAudio = (n) => (window.SFX_PACK && window.SFX_PACK.isAudioFile)
+      ? window.SFX_PACK.isAudioFile(n)
+      : /\.(wav|wave|mp3|m4a|aac|ogg|oga|flac|opus|webm|aif|aiff)$/i.test(String(n || ''));
+    const kindFn = (n) => (window.SFX_PACK && window.SFX_PACK.kindFor)
+      ? window.SFX_PACK.kindFor(n)
+      : { kind: 'punctuation', kindLabel: 'Text punctuation', selectionGroup: 'pop', role: n.replace(/\.[^.]+$/, '') };
+
+    for (const file of arr) {
+      const base = String((file && file.name) || '').split(/[\\/]/).pop();
+      if (!base || !isAudio(base)) { skipped++; continue; }
+      let name = base;
+      if (existingNames.has(name)) {
+        const dot = base.lastIndexOf('.');
+        const stem = dot > 0 ? base.slice(0, dot) : base;
+        const ext = dot > 0 ? base.slice(dot) : '';
+        let k = 2;
+        while (existingNames.has(stem + '-' + k + ext)) k++;
+        name = stem + '-' + k + ext;
+      }
+      existingNames.add(name);
+      const km = kindFn(name);
+      const key = selAudioKey(sel.id, name);
+      const entry = {
+        id: 'se-' + Date.now().toString(36) + '-' + added + '-' + Math.random().toString(36).slice(2, 5),
+        name,
+        kind: km.kind,
+        kindLabel: km.kindLabel,
+        selectionGroup: km.selectionGroup,
+        role: km.role,
+        duration: null,
+        note: 'Added to "' + sel.name + '"',
+        size: file.size || 0,
+        lastModified: file.lastModified || 0,
+        key
+      };
+      sel.entries.push(entry);
+      const url = URL.createObjectURL(file);
+      selUrls.set(key, url);
+      probeSelectionDuration(sel, entry, url);
+      edDbPut('selection-audio', { key, selId: sel.id, name, blob: file, savedAt: Date.now() }).catch(() => {});
+      added++;
+    }
+    persist();
+    return { added, skipped };
+  }
+
+  function removeEntryFromActiveSelection(name) {
+    const sel = activeCustomSelection();
+    if (!sel) return;
+    const key = selAudioKey(sel.id, name);
+    sel.entries = (sel.entries || []).filter(e => e && e.name !== name);
+    if (sel.picks) delete sel.picks[name];
+    const url = selUrls.get(key);
+    if (url) { try { URL.revokeObjectURL(url); } catch (_) {} selUrls.delete(key); }
+    edDbDelete('selection-audio', key).catch(() => {});
+    persist();
+    renderSelection();
+  }
+
+  async function deleteActiveSelection() {
+    const sel = activeCustomSelection();
+    if (!sel) return;
+    const gone = sel.entries || [];
+    for (const e of gone) {
+      const key = selAudioKey(sel.id, e.name);
+      const url = selUrls.get(key);
+      if (url) { try { URL.revokeObjectURL(url); } catch (_) {} selUrls.delete(key); }
+      edDbDelete('selection-audio', key).catch(() => {});
+    }
+    state.selections = customSelectionsList().filter(s => s && s.id !== sel.id);
+    state.activeSelectionId = 'house';
+    selDelArmed = false;
+    if (selDelBtn) { selDelBtn.classList.remove('is-armed'); selDelBtn.textContent = 'Delete'; }
+    persist();
+    renderSelection();
+    toast('Deleted selection "' + sel.name + '".', 2200);
+  }
+
+  function openNewSelectionModal() {
+    if (!selNewDialog) return;
+    selPendingFiles = [];
+    if (selNewName) selNewName.value = '';
+    if (selNewQueued) selNewQueued.textContent = 'Drop audio files here (or create empty and add later)';
+    selNewDialog.classList.remove('hidden');
+    if (selNewName) setTimeout(() => { try { selNewName.focus(); } catch (_) {} }, 20);
+  }
+
+  function closeNewSelectionModal() {
+    if (!selNewDialog) return;
+    selNewDialog.classList.add('hidden');
+    selPendingFiles = [];
+  }
+
+  function queueModalFiles(fileList) {
+    const arr = Array.from(fileList || []).filter(f => (window.SFX_PACK && window.SFX_PACK.isAudioFile)
+      ? window.SFX_PACK.isAudioFile(f.name)
+      : /\.(wav|wave|mp3|m4a|aac|ogg|oga|flac|opus|webm|aif|aiff)$/i.test(String(f.name || '')));
+    if (!arr.length) { toast('No audio files found in that drop.', 2000); return; }
+    selPendingFiles = selPendingFiles.concat(arr);
+    if (selNewQueued) selNewQueued.textContent = selPendingFiles.length + ' audio ' + (selPendingFiles.length === 1 ? 'file' : 'files') + ' queued for this selection';
+  }
+
+  async function confirmCreateSelection() {
+    const rawName = (selNewName && selNewName.value.trim()) || ('Selection ' + (customSelectionsList().length + 1));
+    const sel = {
+      id: 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: rawName.slice(0, 60),
+      createdAt: new Date().toISOString(),
+      entries: [],
+      picks: {}
+    };
+    customSelectionsList().unshift(sel);
+    state.activeSelectionId = 'sel:' + sel.id;
+    const queued = selPendingFiles.slice();
+    closeNewSelectionModal();
+    let msg = 'Created selection "' + sel.name + '"';
+    if (queued.length) {
+      const res = await addFilesToSelection(sel, queued);
+      msg += ' with ' + res.added + ' audio ' + (res.added === 1 ? 'file' : 'files');
+    } else {
+      persist();
+    }
+    selFilter = 'all';
+    selQuery = '';
+    if (selSearch) selSearch.value = '';
+    renderSelection();
+    toast(msg + '.', 2400);
+  }
+
+  function renderSelectionBatchBar() {
+    const customSel = activeCustomSelection();
+    const batches = selectionCatalogBatches();
+    if (state.activeSelectionId && state.activeSelectionId.startsWith('sel:') && !customSel) {
+      state.activeSelectionId = 'house';
+    }
+    if (state.activeSelectionId && state.activeSelectionId.startsWith('batch:') && !batches.some(([b]) => b === activeCatalogBatch())) {
+      state.activeSelectionId = 'house';
+    }
+    if (selBatchSelect) {
+      const opts = ['<option value="house">House catalog · ' + SOUNDS.length + '</option>'];
+      for (const [b, cnt] of batches) {
+        opts.push('<option value="batch:' + esc(b) + '">Batch: ' + esc(b) + ' · ' + cnt + '</option>');
+      }
+      for (const s of customSelectionsList()) {
+        opts.push('<option value="sel:' + esc(s.id) + '">' + esc(s.name) + ' · ' + ((s.entries && s.entries.length) || 0) + '</option>');
+      }
+      selBatchSelect.innerHTML = opts.join('');
+      selBatchSelect.value = state.activeSelectionId || 'house';
+    }
+    if (selAddFilesBtn) selAddFilesBtn.classList.toggle('hidden', !customSel);
+    if (selAddDirBtn) selAddDirBtn.classList.toggle('hidden', !customSel);
+    if (selDelBtn) selDelBtn.classList.toggle('hidden', !customSel);
+    if (selIntro) {
+      selIntro.innerHTML = customSel
+        ? ('Isolated selection: <b>' + esc(customSel.name) + '</b> (stored locally in this browser, completely separate from the ' + SOUNDS.length + ' house sounds). Drag audio files onto this bar or tap <b>+ Add audio</b>. <b>Send picks</b> downloads only this selection as JSON.')
+        : ('Classify every sound in the catalog: <b>1st Class</b> for premium ship-ready SFX, <b>2nd Class</b> for usable / decent SFX, or <b>3rd Class</b> for low-quality, super-niche SFX that are almost impossible to use. 3rd Class sounds drop out of trainer rounds; <b>Send picks</b> saves your classification on the server and falls back to a download when offline.');
+    }
+    if (selExportBtn && !selExportBtn.disabled) {
+      selExportBtn.textContent = customSel ? 'Download picks' : 'Send picks';
+    }
   }
 
   function renderSelection() {
     if (!selGroups) return;
+    renderSelectionBatchBar();
+    const customSel = activeCustomSelection();
     const all = selectionCandidates();
     if (!all.length) {
-      selGroups.innerHTML = externalPackActive()
-        ? '<p class="sel-empty">No sounds in this pack. Drop audio files with the pack button.</p>'
-        : '<p class="sel-empty">No sounds in this catalog.</p>';
-      if (selMeta) selMeta.textContent = '0 SOUNDS';
+      selGroups.innerHTML = customSel
+        ? '<p class="sel-empty">This selection is empty. Click <b>+ Add audio</b> or drop audio files on the Selection bar above — they will stay separate from all ' + SOUNDS.length + ' house sounds.</p>'
+        : (externalPackActive()
+          ? '<p class="sel-empty">No sounds in this pack. Drop audio files with the pack button.</p>'
+          : '<p class="sel-empty">No sounds in this catalog.</p>');
+      if (selMeta) selMeta.textContent = customSel ? '0 SOUNDS · ISOLATED' : '0 SOUNDS';
+      if (selSource) selSource.classList.toggle('hidden', !!customSel);
       return;
     }
     const c1 = all.filter(n => selectionPick(n) === 'class1').length;
@@ -12783,25 +13195,30 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       });
     }
     if (selSource) {
-      const qCount = all.filter(n => String((SOUND_MAP.get(n) || {}).origin || '').startsWith('quarantine_')).length;
-      const rCount = all.filter(n => n.startsWith('reels/')).length;
-      const oCount = all.filter(n => n.startsWith('own-')).length;
-      selSource.innerHTML = [
-        '<option value="all">All categories · ' + all.length + '</option>',
-        '<option value="quarantine">Quarantine SFX · ' + qCount + '</option>',
-        '<option value="reels">Reels SFX · ' + rCount + '</option>',
-        '<option value="own">Own sounds · ' + oCount + '</option>'
-      ].join('');
-      selSource.value = selSourceFilter;
+      selSource.classList.toggle('hidden', !!customSel || !!activeCatalogBatch());
+      if (!customSel && !activeCatalogBatch()) {
+        const qCount = all.filter(n => String((SOUND_MAP.get(n) || {}).origin || '').startsWith('quarantine_')).length;
+        const rCount = all.filter(n => n.startsWith('reels/')).length;
+        const oCount = all.filter(n => n.startsWith('own-')).length;
+        selSource.innerHTML = [
+          '<option value="all">All categories · ' + all.length + '</option>',
+          '<option value="quarantine">Quarantine SFX · ' + qCount + '</option>',
+          '<option value="reels">Reels SFX · ' + rCount + '</option>',
+          '<option value="own">Own sounds · ' + oCount + '</option>'
+        ].join('');
+        selSource.value = selSourceFilter;
+      }
     }
     const q = selQuery.trim().toLowerCase();
     const visible = all.filter(name => {
       const pick = selectionPick(name) || 'open';
       if (selFilter !== 'all' && pick !== selFilter) return false;
-      const meta = soundMeta(name);
-      if (selSourceFilter === 'quarantine' && !String(meta.origin || '').startsWith('quarantine_')) return false;
-      if (selSourceFilter === 'reels' && !name.startsWith('reels/')) return false;
-      if (selSourceFilter === 'own' && !name.startsWith('own-')) return false;
+      const meta = selEntryMeta(name);
+      if (!customSel && !activeCatalogBatch()) {
+        if (selSourceFilter === 'quarantine' && !String(meta.origin || '').startsWith('quarantine_')) return false;
+        if (selSourceFilter === 'reels' && !name.startsWith('reels/')) return false;
+        if (selSourceFilter === 'own' && !name.startsWith('own-')) return false;
+      }
       if (!q) return true;
       return (name + ' ' + (meta.note || '') + ' ' + (meta.origin || '') + ' ' + (meta.license || '')).toLowerCase().includes(q);
     });
@@ -12809,87 +13226,80 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       selGroups.innerHTML = '<p class="sel-empty">No sounds match this filter.</p>';
       return;
     }
+    const rowHtml = (name) => {
+      const meta = selEntryMeta(name);
+      const pick = selectionPick(name);
+      const dur = meta.duration == null ? '' : meta.duration.toFixed(2) + 's';
+      return '<article class="sel-row' + (pick ? ' is-' + pick : '') + '" data-sel-name="' + esc(name) + '">' +
+        '<button type="button" class="pack-play" data-sel-play="' + esc(name) + '" aria-label="Play ' + esc(name) + '" title="Play"></button>' +
+        '<div class="sel-main">' +
+          '<span class="sel-name">' + esc(customSel ? name : shortSound(name)) + '</span>' +
+          '<span class="sel-note">' + esc(meta.note) + '</span>' +
+        '</div>' +
+        (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
+        '<div class="sel-acts">' +
+          '<button type="button" class="sel-act dl" data-sel-dl="' + esc(name) + '" title="Download SFX" aria-label="Download ' + esc(shortSound(name)) + '">↓</button>' +
+          '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '" title="Premium, ship-ready">1st Class</button>' +
+          '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '" title="Usable / decent">2nd Class</button>' +
+          '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '" title="Low quality / super niche">3rd Class</button>' +
+          (customSel ? '<button type="button" class="sel-row-del" data-sel-remove="' + esc(name) + '" title="Remove from this selection" aria-label="Remove ' + esc(name) + '">×</button>' : '') +
+        '</div>' +
+      '</article>';
+    };
+    const kindOf = (n) => selEntryMeta(n).kind;
     const groupsHtml = SEL_TIERS.map(group => {
-      const items = visible.filter(n => (SOUND_MAP.get(n) || {}).kind === group.id);
+      const items = visible.filter(n => kindOf(n) === group.id);
       if (!items.length) return '';
-      const rows = items.map(name => {
-        const meta = soundMeta(name);
-        const pick = selectionPick(name);
-        const dur = meta.duration == null ? '' : meta.duration.toFixed(2) + 's';
-        return '<article class="sel-row' + (pick ? ' is-' + pick : '') + '" data-sel-name="' + esc(name) + '">' +
-          '<button type="button" class="pack-play" data-sel-play="' + esc(name) + '" aria-label="Play ' + esc(name) + '" title="Play"></button>' +
-          '<div class="sel-main">' +
-            '<span class="sel-name">' + esc(shortSound(name)) + '</span>' +
-            '<span class="sel-note">' + esc(meta.note) + '</span>' +
-          '</div>' +
-          (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
-          '<div class="sel-acts">' +
-            '<button type="button" class="sel-act dl" data-sel-dl="' + esc(name) + '" title="Download SFX" aria-label="Download ' + esc(shortSound(name)) + '">↓</button>' +
-            '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '" title="Premium, ship-ready">1st Class</button>' +
-            '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '" title="Usable / decent">2nd Class</button>' +
-            '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '" title="Low quality / super niche">3rd Class</button>' +
-          '</div>' +
-        '</article>';
-      }).join('');
       return '<section class="sel-group" data-sel-group="' + group.id + '">' +
         '<div class="sel-group-head">' +
           '<span class="sel-group-name">' + esc(group.label) + '</span>' +
           '<span class="sel-group-hint">' + esc(group.hint) + '</span>' +
           '<span class="sel-group-count">' + items.length + ' SOUNDS</span>' +
         '</div>' +
-        '<div class="sel-rows">' + rows + '</div>' +
+        '<div class="sel-rows">' + items.map(rowHtml).join('') + '</div>' +
       '</section>';
     });
     const knownKinds = new Set(SEL_TIERS.map(g => g.id));
-    const otherItems = visible.filter(n => !knownKinds.has((SOUND_MAP.get(n) || {}).kind));
+    const otherItems = visible.filter(n => !knownKinds.has(kindOf(n)));
     if (otherItems.length) {
-      const rows = otherItems.map(name => {
-        const meta = soundMeta(name);
-        const pick = selectionPick(name);
-        const dur = meta.duration == null ? '' : meta.duration.toFixed(2) + 's';
-        return '<article class="sel-row' + (pick ? ' is-' + pick : '') + '" data-sel-name="' + esc(name) + '">' +
-          '<button type="button" class="pack-play" data-sel-play="' + esc(name) + '" aria-label="Play ' + esc(name) + '" title="Play"></button>' +
-          '<div class="sel-main">' +
-            '<span class="sel-name">' + esc(shortSound(name)) + '</span>' +
-            '<span class="sel-note">' + esc(meta.note) + '</span>' +
-          '</div>' +
-          (dur ? '<span class="sel-dur">' + dur + '</span>' : '') +
-          '<div class="sel-acts">' +
-            '<button type="button" class="sel-act dl" data-sel-dl="' + esc(name) + '" title="Download SFX" aria-label="Download ' + esc(shortSound(name)) + '">↓</button>' +
-            '<button type="button" class="sel-act class1' + (pick === 'class1' ? ' on' : '') + '" data-sel-class="class1" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class1') + '">1st Class</button>' +
-            '<button type="button" class="sel-act class2' + (pick === 'class2' ? ' on' : '') + '" data-sel-class="class2" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class2') + '">2nd Class</button>' +
-            '<button type="button" class="sel-act class3' + (pick === 'class3' ? ' on' : '') + '" data-sel-class="class3" data-sel-sound="' + esc(name) + '" aria-pressed="' + (pick === 'class3') + '">3rd Class</button>' +
-          '</div>' +
-        '</article>';
-      }).join('');
-      groupsHtml.push('<section class="sel-group" data-sel-group="other"><div class="sel-group-head"><span class="sel-group-name">Other</span><span class="sel-group-count">' + otherItems.length + ' SOUNDS</span></div><div class="sel-rows">' + rows + '</div></section>');
+      groupsHtml.push('<section class="sel-group" data-sel-group="other"><div class="sel-group-head"><span class="sel-group-name">Other</span><span class="sel-group-count">' + otherItems.length + ' SOUNDS</span></div><div class="sel-rows">' + otherItems.map(rowHtml).join('') + '</div></section>');
     }
     selGroups.innerHTML = groupsHtml.join('');
   }
 
   function buildCurationPayload() {
+    const customSel = activeCustomSelection();
+    const batch = activeCatalogBatch();
     const all = selectionCandidates();
     const pickOf = name => selectionPick(name) || 'open';
-    const entry = name => ({
-      sound: name,
-      path: soundMeta(name).path,
-      kind: (SOUND_MAP.get(name) || {}).kind || null,
-      group: (SOUND_MAP.get(name) || {}).selectionGroup || (SOUND_MAP.get(name) || {}).kind || null,
-      duration: soundMeta(name).duration,
-      note: soundMeta(name).note,
-      pick: pickOf(name)
-    });
+    const entry = name => {
+      const m = selEntryMeta(name);
+      return {
+        sound: name,
+        path: m.path,
+        kind: m.kind || null,
+        group: m.selectionGroup || (SOUND_MAP.get(name) || {}).selectionGroup || m.kind || null,
+        duration: m.duration,
+        note: m.note,
+        pick: pickOf(name)
+      };
+    };
     const groups = {};
     for (const group of SEL_TIERS) {
-      groups[group.id] = all.filter(n => (SOUND_MAP.get(n) || {}).kind === group.id).map(entry);
+      groups[group.id] = all.filter(n => selEntryMeta(n).kind === group.id).map(entry);
     }
     const c1 = all.filter(n => pickOf(n) === 'class1');
     const c2 = all.filter(n => pickOf(n) === 'class2');
     const c3 = all.filter(n => pickOf(n) === 'class3');
     return {
-      library: externalPackActive()
-        ? { kind: 'imported', id: ACTIVE_PACK.id, name: ACTIVE_PACK.name, count: ACTIVE_PACK.entries.length }
-        : { kind: 'house', ref: 'catalog.json', version: CATALOG.version == null ? null : CATALOG.version },
+      library: customSel
+        ? { kind: 'custom-selection', id: customSel.id, name: customSel.name, count: all.length }
+        : (externalPackActive()
+          ? { kind: 'imported', id: ACTIVE_PACK.id, name: ACTIVE_PACK.name, count: ACTIVE_PACK.entries.length }
+          : (batch
+            ? { kind: 'house-batch', batch, ref: 'catalog.json', version: CATALOG.version == null ? null : CATALOG.version }
+            : { kind: 'house', ref: 'catalog.json', version: CATALOG.version == null ? null : CATALOG.version })),
+      selection: customSel ? { id: customSel.id, name: customSel.name, createdAt: customSel.createdAt } : null,
       updatedAt: new Date().toISOString(),
       counts: {
         total: all.length,
@@ -12910,13 +13320,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   function downloadSoundFile(name) {
-    const meta = soundMeta(name);
+    const meta = selEntryMeta(name);
     const href = meta.objectUrl || meta.path;
     if (!href) { toast('Audio file unavailable.'); return; }
     const filename = (meta.path || name).split('/').pop();
     const a = document.createElement('a');
     a.href = href;
-    a.download = filename;
+    a.download = customSelectionActive() ? name : filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -12924,11 +13334,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   function downloadSelection() {
     try {
+      const customSel = activeCustomSelection();
+      const slug = customSel ? customSel.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) : '';
       const blob = new Blob([JSON.stringify(buildCurationPayload(), null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'soundfit-selection.json';
+      a.download = slug ? (slug + '-selection.json') : 'soundfit-selection.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -12945,9 +13357,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       toast('No picks yet. Classify a sound as 1st, 2nd, or 3rd Class first.', 3000);
       return;
     }
-    if (externalPackActive()) {
+    if (externalPackActive() || customSelectionActive()) {
       downloadSelection();
-      toast('Your pack is local. Picks downloaded as a file; nothing was uploaded.', 4200);
+      toast('This selection is local. Picks downloaded as a JSON file; nothing was uploaded.', 4200);
       return;
     }
     if (selExportBtn) {
@@ -12967,7 +13379,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     } finally {
       if (selExportBtn) {
         selExportBtn.disabled = false;
-        selExportBtn.textContent = 'Send picks';
+        selExportBtn.textContent = customSelectionActive() ? 'Download picks' : 'Send picks';
       }
     }
   }
@@ -12983,6 +13395,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     mapScreen.classList.add('hidden');
     overlayScreen.classList.add('hidden');
     selectionScreen.classList.add('hidden');
+    hydrateSelectionBlobs();
     renderSelection();
     selectionScreen.classList.remove('hidden');
     selectionScreen.scrollTop = 0;
@@ -13713,12 +14126,83 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     selGroups.addEventListener('click', e => {
       const play = e.target.closest('[data-sel-play]');
-      if (play) { previewSound(play.dataset.selPlay); return; }
+      if (play) { previewSelectionSound(play.dataset.selPlay); return; }
       const dl = e.target.closest('[data-sel-dl]');
       if (dl) { downloadSoundFile(dl.dataset.selDl); return; }
+      const rm = e.target.closest('[data-sel-remove]');
+      if (rm) { removeEntryFromActiveSelection(rm.dataset.selRemove); return; }
       const cls = e.target.closest('[data-sel-class]');
       if (cls) setSelection(cls.dataset.selSound, cls.dataset.selClass);
     });
+    if (selBatchSelect) {
+      selBatchSelect.addEventListener('change', () => {
+        state.activeSelectionId = selBatchSelect.value || 'house';
+        selDelArmed = false;
+        if (selDelBtn) { selDelBtn.classList.remove('is-armed'); selDelBtn.textContent = 'Delete'; }
+        persist();
+        renderSelection();
+      });
+    }
+    if (selNewBtn) selNewBtn.addEventListener('click', openNewSelectionModal);
+    if (selNewCancelBtn) selNewCancelBtn.addEventListener('click', closeNewSelectionModal);
+    if (selNewCreateBtn) selNewCreateBtn.addEventListener('click', confirmCreateSelection);
+    if (selNewName) selNewName.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmCreateSelection(); } });
+    if (selNewDialog) {
+      selNewDialog.addEventListener('click', e => { if (e.target === selNewDialog) closeNewSelectionModal(); });
+      selNewDialog.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeNewSelectionModal(); } });
+    }
+    if (selNewFilesBtn && selAudioInput) selNewFilesBtn.addEventListener('click', () => { selAudioInput.dataset.target = 'modal'; selAudioInput.click(); });
+    if (selNewDirBtn && selDirInput) selNewDirBtn.addEventListener('click', () => { selDirInput.dataset.target = 'modal'; selDirInput.click(); });
+    if (selAddFilesBtn && selAudioInput) selAddFilesBtn.addEventListener('click', () => { selAudioInput.dataset.target = 'active'; selAudioInput.click(); });
+    if (selAddDirBtn && selDirInput) selAddDirBtn.addEventListener('click', () => { selDirInput.dataset.target = 'active'; selDirInput.click(); });
+    const handleSelInput = async (input) => {
+      const files = Array.from(input.files || []);
+      const target = input.dataset.target || 'active';
+      input.value = '';
+      if (!files.length) return;
+      if (target === 'modal') { queueModalFiles(files); return; }
+      const sel = activeCustomSelection();
+      if (!sel) return;
+      const res = await addFilesToSelection(sel, files);
+      renderSelection();
+      toast('Added ' + res.added + ' audio ' + (res.added === 1 ? 'file' : 'files') + (res.skipped ? ' (' + res.skipped + ' skipped)' : '') + '.', 2400);
+    };
+    if (selAudioInput) selAudioInput.addEventListener('change', () => handleSelInput(selAudioInput));
+    if (selDirInput) selDirInput.addEventListener('change', () => handleSelInput(selDirInput));
+    if (selNewDrop) {
+      selNewDrop.addEventListener('dragover', e => { e.preventDefault(); selNewDrop.classList.add('is-over'); });
+      selNewDrop.addEventListener('dragleave', () => selNewDrop.classList.remove('is-over'));
+      selNewDrop.addEventListener('drop', e => { e.preventDefault(); selNewDrop.classList.remove('is-over'); if (e.dataTransfer && e.dataTransfer.files) queueModalFiles(e.dataTransfer.files); });
+    }
+    if (selBatchBar) {
+      selBatchBar.addEventListener('dragover', e => { if (customSelectionActive()) { e.preventDefault(); selBatchBar.classList.add('is-drop-over'); } });
+      selBatchBar.addEventListener('dragleave', () => selBatchBar.classList.remove('is-drop-over'));
+      selBatchBar.addEventListener('drop', async e => {
+        if (!customSelectionActive()) return;
+        e.preventDefault();
+        selBatchBar.classList.remove('is-drop-over');
+        const sel = activeCustomSelection();
+        if (sel && e.dataTransfer && e.dataTransfer.files) {
+          const res = await addFilesToSelection(sel, e.dataTransfer.files);
+          renderSelection();
+          toast('Added ' + res.added + ' audio ' + (res.added === 1 ? 'file' : 'files') + '.', 2200);
+        }
+      });
+    }
+    if (selDelBtn) {
+      selDelBtn.addEventListener('click', () => {
+        if (!selDelArmed) {
+          selDelArmed = true;
+          selDelBtn.classList.add('is-armed');
+          selDelBtn.textContent = 'Confirm delete';
+          if (selDelTimer) clearTimeout(selDelTimer);
+          selDelTimer = setTimeout(() => { selDelArmed = false; if (selDelBtn) { selDelBtn.classList.remove('is-armed'); selDelBtn.textContent = 'Delete'; } }, 3500);
+          return;
+        }
+        if (selDelTimer) clearTimeout(selDelTimer);
+        deleteActiveSelection();
+      });
+    }
     overlayFromReportBtn.addEventListener('click', () => showStage('overlay'));
     stageTabOverlay.addEventListener('click', () => showStage('overlay'));
     stageTabMotion.addEventListener('click', () => showStage('motion'));
@@ -14568,12 +15052,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edOpenMediaDb() {
     if (typeof indexedDB === 'undefined') return Promise.reject(new Error('No IndexedDB'));
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(ED_MEDIA_DB, 2);
+      const req = indexedDB.open(ED_MEDIA_DB, 3);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('music')) db.createObjectStore('music', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('luts')) db.createObjectStore('luts', { keyPath: 'sha256' });
+        if (!db.objectStoreNames.contains('selection-audio')) db.createObjectStore('selection-audio', { keyPath: 'key' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -17717,6 +18202,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edSaveCurrentProject();
     edLocalClips.forEach(c => { try { if (c.src && c.src.startsWith('blob:')) URL.revokeObjectURL(c.src); } catch (_) {} });
     edMusicLibrary.forEach(m => { try { if (m.objectUrl && m.objectUrl.startsWith('blob:')) URL.revokeObjectURL(m.objectUrl); } catch (_) {} });
+    selUrls.forEach(u => { try { if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); } catch (_) {} });
     const g = edVideo && edVideoAudioGraphMap.get(edVideo);
     if (g && g.ctx) { try { g.ctx.close(); } catch (_) {} }
   });

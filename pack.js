@@ -6,7 +6,7 @@
   else root.SFX_PACK = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   const AUDIO_EXT = /\.(wav|wave|mp3|m4a|aac|ogg|oga|flac|opus|webm|aif|aiff)$/i;
-  const MAX_FILES = 60;
+  const MAX_FILES = 250;
 
   const KIND_LABEL = {
     punctuation: 'Text punctuation',
