@@ -32,7 +32,7 @@
   const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
   const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
   const VALID_SURFACES = new Set(['timeline', 'word', 'viewport', 'lint', 'inspector']);
-  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue']);
+  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx', 'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed']);
   const PRESENCE_CHANNEL = 'soundfit-swarm-presence';
   const STATUS_TTL_MS = 3800;
   const CURSOR_HOLD_MS = 25000;
@@ -290,7 +290,7 @@
       { agent: 'S05', type: 'op',     ts: t0 + 3240, op: 'motion', anchor: { surface: 'viewport', normX: 0.62, normY: 0.46 }, status: 'Balancing spring overshoot' },
       { agent: 'S06', type: 'op',     ts: t0 + 3440, op: 'prop', anchor: { surface: 'timeline', time: tAt(0.75), track: Math.min(3, maxTracks - 1) }, status: 'Timing payoff UI chime slot' },
       { agent: 'S07', type: 'op',     ts: t0 + 3620, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.72 }, status: 'Confirming 1-2 overlay zone cap' },
-      { agent: 'S09', type: 'op',     ts: t0 + 3820, op: 'master', anchor: { surface: 'inspector', control: 'gain' }, status: 'Checking -14 LUFS / -1 dBTP' },
+      { agent: 'S09', type: 'op',     ts: t0 + 3820, op: 'master', anchor: { surface: 'inspector', control: 'gain' }, status: 'Checking -16 LUFS / -1.5 dBTP' },
       { agent: 'S10', type: 'done',   ts: t0 + 4080, op: 'lint_pass', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA pass logged' },
       { agent: 'S01', type: 'done',   ts: t0 + 4320, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: 'Demo swarm wave complete' }
     ];
@@ -622,13 +622,51 @@
         return { applied: false, reason: 'clip-not-found' };
       }
 
+      if (ev.op === 'set_fade') {
+        const idx = findClipIndex(clips, cid, ev.payload);
+        if (idx >= 0 && typeof tl.setClipFades === 'function') {
+          const cur = clips[idx] || {};
+          const fIn = ev.payload.fadeInMs != null ? ev.payload.fadeInMs : (ev.payload.fade_in_ms != null ? ev.payload.fade_in_ms : cur.fadeInMs);
+          const fOut = ev.payload.fadeOutMs != null ? ev.payload.fadeOutMs : (ev.payload.fade_out_ms != null ? ev.payload.fade_out_ms : cur.fadeOutMs);
+          tl.setClipFades(idx, fIn, fOut);
+          return { applied: true, action: 'set_fade' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if (ev.op === 'set_voice_fx') {
+        const vfx = String((ev.payload && (ev.payload.voiceFx || ev.payload.voice_fx || ev.payload.preset)) || 'none');
+        if (cid) {
+          const idx = findClipIndex(clips, cid, ev.payload);
+          if (idx >= 0 && typeof tl.setClipVoiceFx === 'function') {
+            tl.setClipVoiceFx(idx, vfx);
+            return { applied: true, action: 'set_voice_fx' };
+          }
+        }
+        if (typeof rt.opts.onVoiceFxOp === 'function') {
+          rt.opts.onVoiceFxOp(vfx, ev.payload || {}, ev);
+          return { applied: true, action: 'set_video_voice_fx' };
+        }
+        return { applied: false, reason: 'clip-not-found' };
+      }
+
+      if ((ev.op === 'set_grade' || ev.op === 'set_lut') && typeof rt.opts.onGradeOp === 'function') {
+        rt.opts.onGradeOp(ev.payload || {}, ev);
+        return { applied: true, action: ev.op };
+      }
+
+      if (ev.op === 'set_speed' && typeof rt.opts.onSpeedOp === 'function') {
+        rt.opts.onSpeedOp(Number(ev.payload && (ev.payload.speed != null ? ev.payload.speed : ev.payload.playbackRate)), ev);
+        return { applied: true, action: 'set_speed' };
+      }
+
       if (ev.op === 'seek' && ev.anchor && ev.anchor.time != null) {
         tl.seek(ev.anchor.time);
         return { applied: true, action: 'seek' };
       }
-      if (ev.op === 'camera_kf' && typeof rt.opts.onCameraOp === 'function') {
+      if ((ev.op === 'camera_kf' || ev.op === 'set_transform') && typeof rt.opts.onCameraOp === 'function') {
         rt.opts.onCameraOp(ev.payload || {}, ev);
-        return { applied: true, action: 'camera_kf' };
+        return { applied: true, action: ev.op };
       }
       if ((ev.op === 'motion' || ev.op === 'prop' || ev.op === 'wipe') && typeof rt.opts.onStageOverlayOp === 'function') {
         rt.opts.onStageOverlayOp(ev);
@@ -647,11 +685,21 @@
 
       if (ev.type === 'lock' && ev.clipId) {
         rt.locks.set(ev.clipId, { agent: ev.agent, name: ev.name, ts: ev.ts });
+        if (isBrowser()) {
+          document.querySelectorAll('.tl-clip[data-clip-id]').forEach((el) => {
+            if (el.dataset.clipId === ev.clipId) el.dataset.locked = 'true';
+          });
+        }
         pushFeed(ev, 'Locked "' + ev.clipId + '"', false);
         return ev;
       }
       if (ev.type === 'unlock' && ev.clipId) {
         rt.locks.delete(ev.clipId);
+        if (isBrowser()) {
+          document.querySelectorAll('.tl-clip[data-clip-id]').forEach((el) => {
+            if (el.dataset.clipId === ev.clipId) el.dataset.locked = 'false';
+          });
+        }
         pushFeed(ev, 'Unlocked "' + ev.clipId + '"', false);
         return ev;
       }
@@ -1168,6 +1216,8 @@
       lockClip,
       unlockClip,
       clearLocks,
+      isLocked: (clipId) => rt.locks.has(String(clipId || '')),
+      getLocks: () => new Map(rt.locks),
       setApplyOps,
       isApplyingOp: () => !!rt.applyingAgentOp,
       getState,

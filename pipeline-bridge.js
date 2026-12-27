@@ -177,10 +177,12 @@
       trimEnd: 0,
       muted: !!cue.muted,
       gainDb: Math.max(-24, Math.min(6, Math.round(gainDb * 2) / 2)),
-      fadeInMs: 0,
-      fadeOutMs: 0,
-      voiceFx: 'none',
-      keyframes: [],
+      fadeInMs: Math.max(0, Math.min(5000, Math.round(Number(cue.fade_in_ms != null ? cue.fade_in_ms : cue.fadeInMs) || 0))),
+      fadeOutMs: Math.max(0, Math.min(5000, Math.round(Number(cue.fade_out_ms != null ? cue.fade_out_ms : cue.fadeOutMs) || 0))),
+      voiceFx: String(cue.voice_fx || cue.voiceFx || 'none'),
+      keyframes: Array.isArray(cue.keyframes)
+        ? cue.keyframes.filter((k) => k && Number.isFinite(Number(k.t))).map((k) => ({ t: round3(Math.max(0, Number(k.t))), gainDb: round3(Number(k.gainDb != null ? k.gainDb : k.gain_db) || 0) }))
+        : [],
       layerType: (cue.role === 'bed' || cue.role === 'music') ? 'music' : 'sfx',
       isDetailExpanded: false,
       eventId: uid,
@@ -242,7 +244,7 @@
     return 'B' + String(idx).padStart(2, '0');
   }
 
-  function exportPlanJson(project, timelineState) {
+  function exportPlanJson(project, timelineState, opts) {
     const base = (project && project.rawPlan) ? deepClone(project.rawPlan) : {
       width: (project && project.width) || 1080,
       height: (project && project.height) || 1920,
@@ -261,6 +263,27 @@
     const groups = Array.isArray(base.groups) ? base.groups : [];
     const nextCues = [];
 
+    const applyCueMeta = (target, clip) => {
+      const fIn = Math.max(0, Math.min(5000, Math.round(Number(clip.fadeInMs) || 0)));
+      const fOut = Math.max(0, Math.min(5000, Math.round(Number(clip.fadeOutMs) || 0)));
+      if (fIn > 0) target.fade_in_ms = fIn;
+      else delete target.fade_in_ms;
+      if (fOut > 0) target.fade_out_ms = fOut;
+      else delete target.fade_out_ms;
+      const vfx = String(clip.voiceFx || 'none');
+      if (vfx && vfx !== 'none') target.voice_fx = vfx;
+      else delete target.voice_fx;
+      if (Array.isArray(clip.keyframes) && clip.keyframes.length) {
+        target.keyframes = clip.keyframes
+          .filter((k) => k && Number.isFinite(Number(k.t)))
+          .map((k) => ({ t: round3(Math.max(0, Number(k.t))), gain_db: round3(Number(k.gainDb != null ? k.gainDb : k.gain_db) || 0) }));
+      } else {
+        delete target.keyframes;
+      }
+      if (clip.muted) target.muted = true;
+      else if (Object.prototype.hasOwnProperty.call(target, 'muted')) delete target.muted;
+    };
+
     for (let i = 0; i < clips.length; i++) {
       const clip = clips[i];
       if (!clip) continue;
@@ -275,17 +298,14 @@
         const delta = startTime - origT;
         merged.t = startTime;
         merged.event_t = round3(Math.max(0, origEventT + delta));
-        // Preserve original verbatim plan path unless absent
         if (clip.planPath != null && clip.planPath !== '') merged.path = clip.planPath;
-        // Preserve original role unless user moved clip to a different role lane
         const laneChanged = typeof clip.planTrackInitial === 'number' && Number(clip.track || 0) !== clip.planTrackInitial;
         merged.role = laneChanged ? trackIndexToRole(clip.track) : (clip.planRole || merged.role || trackIndexToRole(clip.track));
         if (Object.prototype.hasOwnProperty.call(merged, 'fader_db')) merged.fader_db = gainDb;
         if (Object.prototype.hasOwnProperty.call(merged, 'gain_db') || !Object.prototype.hasOwnProperty.call(merged, 'fader_db')) {
           merged.gain_db = gainDb;
         }
-        if (clip.muted) merged.muted = true;
-        else if (Object.prototype.hasOwnProperty.call(merged, 'muted')) delete merged.muted;
+        applyCueMeta(merged, clip);
         nextCues.push(merged);
       } else {
         const file = String(clip.id || clip.name || ('clip-' + i));
@@ -303,13 +323,25 @@
           reason: 'manual_studio_edit',
           origin_verified_real_foley: !isSynthesizedOwnFile(file)
         };
-        if (clip.muted) out.muted = true;
+        applyCueMeta(out, clip);
         nextCues.push(out);
       }
     }
 
     nextCues.sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
     base.cues = nextCues;
+    const va = (opts && opts.videoAudio) || (project && project.videoAudio) || null;
+    if (va && typeof va === 'object') {
+      base.video_audio = deepClone(va);
+    }
+    const gr = (opts && opts.grade) || (project && project.grade) || null;
+    if (gr && typeof gr === 'object') {
+      base.grade = deepClone(gr);
+    }
+    base.mastering = Object.assign(
+      { target_lufs: -16.0, true_peak_dbtp: -1.5 },
+      (opts && opts.mastering && typeof opts.mastering === 'object') ? opts.mastering : {}
+    );
     return base;
   }
 

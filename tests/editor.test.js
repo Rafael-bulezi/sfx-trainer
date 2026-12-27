@@ -126,7 +126,7 @@ test('buildEDL and buildAgentSummaryMarkdown escape pipes, respect muted tracks,
   assert.ok(md.includes('Ambient \\| Bed.mp3'), 'Pipes in filenames must be escaped');
   assert.ok(md.includes('1200ms / 2500ms'));
   assert.ok(md.includes('`harmonious`'));
-  assert.ok(md.includes('-14 LUFS'));
+  assert.ok(md.includes('-16 LUFS'));
 });
 
 test('timeline.js supports 5000ms fades, disposable Voice FX chains, auditionClip (+2s auto-stop), keyframes, and onClipSelect', () => {

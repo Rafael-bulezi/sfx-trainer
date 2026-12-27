@@ -449,8 +449,8 @@
       },
       agentSchema: AGENT_SCHEMA,
       mastering: {
-        targetLufs: -14.0,
-        truePeakDbtp: -1.0,
+        targetLufs: -16.0,
+        truePeakDbtp: -1.5,
         limiter: 'DynamicsCompressorNode(-3dB, 12:1, 3ms/120ms) / ffmpeg alimiter+loudnorm'
       },
       videoAudio: {

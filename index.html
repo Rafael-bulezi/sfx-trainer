@@ -790,10 +790,12 @@ kbd{
 }
 .cap-work{
   flex:1;min-height:0;display:grid;
-  grid-template-columns:minmax(0,1.25fr) minmax(280px,0.95fr);
+  grid-template-columns:minmax(0,1fr) clamp(196px,18vw,232px);
   grid-template-rows:minmax(0,1fr) auto;
-  gap:8px 12px;padding:8px 14px 10px;
+  gap:8px 10px;padding:8px 12px 10px;
+  transition:grid-template-columns 150ms ease;
 }
+.cap-work.is-tiles-expanded{grid-template-columns:minmax(0,1.1fr) clamp(320px,36vw,520px);}
 .cap-stage-col{grid-column:1;grid-row:1;min-height:0;display:flex;align-items:center;justify-content:center;}
 .cap-stage-col .stage{width:100%;height:100%;min-height:0;padding:0;}
 .cap-stage-col .card{max-width:100%;height:100%;max-height:100%;}
@@ -2513,22 +2515,24 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-back svg{width:16px;height:16px;}
 .ov-work{flex:1;min-height:0;display:flex;flex-direction:column;}
 .ov-body{
-  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 66px minmax(240px,310px);
-  gap:12px;padding:6px 14px 6px 14px;transition:grid-template-columns 160ms ease;
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 66px clamp(196px,18vw,232px);
+  gap:10px;padding:6px 12px 6px 12px;transition:grid-template-columns 160ms ease;
 }
 .ov-work:not(.is-split) .ov-stage{grid-column:1;grid-row:1;}
 .ov-work:not(.is-split) .ov-sidebar{grid-column:2;grid-row:1;}
 .ov-work:not(.is-split) .ov-tiles{grid-column:3;grid-row:1;}
-.ov-body.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr) 0px minmax(240px,310px);gap:10px;}
+.ov-body.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr) 0px clamp(196px,18vw,232px);gap:10px;}
+.ov-body.is-tiles-expanded{grid-template-columns:minmax(0,1fr) 66px clamp(300px,34vw,460px);}
 .ov-body.is-sfx-collapsed{grid-template-columns:minmax(0,1fr) 66px 0px;}
 .ov-body.is-sidebar-collapsed.is-sfx-collapsed{grid-template-columns:minmax(0,1fr) 0px 0px;gap:10px;}
 .ov-body.is-sfx-collapsed .ov-tiles{opacity:0;pointer-events:none;border-color:transparent;}
 .ov-work.is-split{
   flex:1;min-height:0;display:grid;
-  grid-template-columns:minmax(0,1fr) 66px clamp(290px,32vw,480px);
+  grid-template-columns:clamp(196px,18vw,232px) 66px minmax(0,1fr);
   grid-template-rows:minmax(0,1fr) auto;
   transition:grid-template-columns 160ms ease;
 }
+.ov-work.is-split.is-tiles-expanded{grid-template-columns:clamp(320px,34vw,490px) 66px minmax(0,1fr);}
 .ov-work.is-split .ov-body{display:contents;}
 .ov-work.is-split .ov-tiles{grid-column:1;grid-row:1;margin:6px 8px 8px 10px;min-height:0;}
 .ov-work.is-split .ov-sidebar{
@@ -2541,7 +2545,8 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   border-left:1px solid var(--line);min-width:0;min-height:0;
 }
 [data-theme="dark"] .ov-work.is-split .ov-stage{border-left-color:#1c2d21;}
-.ov-work.is-split.is-sidebar-collapsed{grid-template-columns:minmax(0,1fr) 0px clamp(290px,32vw,480px);}
+.ov-work.is-split.is-sidebar-collapsed{grid-template-columns:clamp(196px,18vw,232px) 0px minmax(0,1fr);}
+.ov-work.is-split.is-sidebar-collapsed.is-tiles-expanded{grid-template-columns:clamp(320px,34vw,490px) 0px minmax(0,1fr);}
 .ov-work.is-split.is-sidebar-collapsed .ov-sidebar{opacity:0;pointer-events:none;border-color:transparent;margin:0;}
 .ov-work.is-split.is-sfx-collapsed{grid-template-columns:minmax(340px,1fr) 66px clamp(320px,42vw,560px);}
 .ov-work.is-split.is-sfx-collapsed.is-sidebar-collapsed{grid-template-columns:minmax(360px,1fr) 0px clamp(340px,45vw,600px);}
@@ -2739,40 +2744,58 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 .ov-mini.danger{border-color:var(--red);color:var(--red-deep);background:var(--red-soft);}
 .ov-mini.danger:disabled{border-color:var(--line);color:var(--muted);background:var(--surface);}
 .ov-select-count{margin-left:auto;font:700 8.5px/1 var(--mono);color:var(--muted);}
-.ov-tile-list{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));align-content:start;gap:7px;padding:8px;}
+.ov-tile-list{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:5px;}
+.ov-tiles.is-expanded .ov-tile-list{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:7px;padding:8px;}
+.ov-tiles-expand-btn{
+  flex:none;height:24px;min-width:24px;padding:0 6px;border-radius:6px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--muted);
+  font:800 10px/1 var(--mono);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.ov-tiles-expand-btn:hover{color:var(--ink);border-color:var(--ink);}
+.ov-tiles-expand-btn[aria-pressed="true"]{background:var(--green-soft);border-color:var(--green);color:var(--green-deep);}
 .ov-tile{
-  display:grid;grid-template-columns:32px minmax(0,1fr) 24px 24px;align-items:center;gap:8px;
-  border:2px solid var(--line);border-radius:11px;background:var(--surface-2);padding:8px 8px 8px 9px;
+  display:grid;grid-template-columns:22px minmax(0,1fr) 20px 20px;align-items:center;gap:5px;min-height:30px;
+  border:1.5px solid var(--line);border-radius:8px;background:var(--surface-2);padding:3px 5px;
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
 }
-.ov-tile-list.selectable .ov-tile{grid-template-columns:16px 32px minmax(0,1fr) 24px 24px;gap:6px;padding-left:7px;}
-.ov-pick{width:15px;height:15px;margin:0;accent-color:var(--green-deep);cursor:pointer;justify-self:center;}
+.ov-tile-list.selectable .ov-tile{grid-template-columns:15px 22px minmax(0,1fr) 20px 20px;gap:4px;padding-left:4px;}
+.ov-tiles.is-expanded .ov-tile{grid-template-columns:32px minmax(0,1fr) 24px 24px;gap:8px;padding:8px 8px 8px 9px;border-radius:11px;border-width:2px;}
+.ov-tiles.is-expanded .ov-tile-list.selectable .ov-tile{grid-template-columns:16px 32px minmax(0,1fr) 24px 24px;gap:6px;padding-left:7px;}
+.ov-pick{width:14px;height:14px;margin:0;accent-color:var(--green-deep);cursor:pointer;justify-self:center;}
 .ov-tile.assigned{border-color:var(--green);background:var(--green-soft);}
 .ov-tile:hover{border-color:var(--line-strong);}
 .ov-tile.assigned:hover{border-color:var(--green-deep);}
 .ov-tile.dragging{opacity:.35;}
 .ov-tile-play{
-  width:32px;height:32px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);
+  width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--surface);
   display:grid;place-items:center;padding:0;cursor:pointer;color:var(--ink);
 }
+.ov-tiles.is-expanded .ov-tile-play{width:32px;height:32px;border-width:2px;}
 .ov-tile-play:hover{border-color:var(--ink);}
-.ov-tile-play svg{width:11px;height:11px;fill:currentColor;}
-.ov-tile-body{min-width:0;display:flex;flex-direction:column;gap:2px;}
-.ov-tile-name{font:700 12px/1.25 var(--mono);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ov-tile-kind{display:flex;align-items:baseline;gap:5px;min-width:0;font:700 8.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);}
-.ov-tile-kind-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ov-tile-dur{flex:none;font:700 9.5px/1.2 var(--mono);letter-spacing:0;text-transform:none;color:var(--muted);}
+.ov-tile-play svg{width:9px;height:9px;fill:currentColor;}
+.ov-tiles.is-expanded .ov-tile-play svg{width:11px;height:11px;}
+.ov-tile-body{min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:5px;}
+.ov-tiles.is-expanded .ov-tile-body{flex-direction:column;align-items:stretch;justify-content:center;gap:2px;}
+.ov-tile-name{font:700 10.5px/1.15 var(--mono);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto;}
+.ov-tiles.is-expanded .ov-tile-name{font-size:12px;line-height:1.25;}
+.ov-tile-kind{display:flex;align-items:baseline;gap:4px;min-width:0;flex:none;font:700 8.5px/1.1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+.ov-tile-kind-txt{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ov-tiles.is-expanded .ov-tile-kind-txt{display:inline;}
+.ov-tile-dur{flex:none;font:700 9px/1.1 var(--mono);letter-spacing:0;text-transform:none;color:var(--muted);}
+.ov-tiles.is-expanded .ov-tile-dur{font-size:9.5px;}
 .ov-tile-dur.off{color:var(--orange-deep);}
 .ov-bin{
-  width:24px;height:24px;border-radius:7px;border:2px solid transparent;padding:0;
+  width:20px;height:20px;border-radius:5px;border:1.5px solid transparent;padding:0;
   display:grid;place-items:center;color:var(--muted);cursor:pointer;
 }
+.ov-tiles.is-expanded .ov-bin{width:24px;height:24px;border-radius:7px;border-width:2px;}
 .ov-bin:hover{border-color:var(--red);background:var(--red-soft);color:var(--red-deep);}
-.ov-bin svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.ov-bin svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
 .ov-star{
-  width:24px;height:24px;border-radius:7px;border:2px solid transparent;padding:0;
+  width:20px;height:20px;border-radius:5px;border:1.5px solid transparent;padding:0;
   display:grid;place-items:center;color:var(--muted);cursor:pointer;
 }
+.ov-tiles.is-expanded .ov-star{width:24px;height:24px;border-radius:7px;border-width:2px;}
 .ov-star svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;}
 .ov-star:hover{border-color:var(--line-strong);color:var(--ink);}
 .ov-star.on{color:var(--yellow);}
@@ -2982,7 +3005,11 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   .ov-frame{width:auto;height:min(46dvh,480px);max-width:100%;}
   .ov-scrub{width:min(100%,460px);}
   .ov-tiles{flex:1 1 auto;min-height:120px;max-height:30dvh;}
-  .ov-tiles-head{flex-wrap:wrap;gap:6px;}
+  .ov-tiles-head{flex-wrap:wrap;gap:6px;padding:6px 8px;}
+  .ov-kind{flex:1 1 118px;min-width:110px;}
+  .ov-kind select{min-width:0;}
+  .ov-el{min-width:40px;flex:0 0 auto;}
+  .ov-el-toggles{position:static;gap:4px;}
   .ov-foot{flex-wrap:wrap;padding:8px 12px 12px;}
   .ov-foot-tools{flex:1 1 auto;justify-content:center;}
   .ov-foot-actions{flex:1 1 auto;}
@@ -3325,18 +3352,19 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
 }
 .ed-music-preview-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 
-/* Compact 36px High-Density Audio Rows */
+/* Compact 28px Single-Column Audio Rows (expanded -> 36px + meta / 2-col grid) */
 #editorScreen .ed-sfx-list{
   flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable;
-  padding:6px 7px 10px;display:flex;flex-direction:column;gap:4px;
+  padding:4px 5px 8px;display:flex;flex-direction:column;gap:3px;
 }
 #editorScreen .ed-sfx-row{
-  display:flex;align-items:center;gap:6px;
-  height:36px;min-height:36px;padding:0 5px 0 6px;border-radius:9px;
+  display:flex;align-items:center;gap:5px;
+  height:28px;min-height:28px;padding:0 4px 0 4px;border-radius:7px;
   border:1.5px solid var(--line);background:var(--surface);
   cursor:grab;user-select:none;
   transition:background .1s ease,border-color .1s ease,box-shadow .1s ease;
 }
+#editorScreen .ed-sfx-col.is-expanded .ed-sfx-row{height:36px;min-height:36px;gap:6px;padding:0 5px 0 6px;border-radius:9px;}
 #editorScreen .ed-sfx-row:hover{background:var(--surface-2);border-color:var(--line-strong);}
 #editorScreen .ed-sfx-row.is-dragging{opacity:.42;border-style:dashed;border-color:var(--green);}
 #editorScreen .ed-sfx-row.is-fav{
@@ -3353,32 +3381,36 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   background:var(--green-soft);border-color:var(--green);box-shadow:0 1.5px 0 var(--green-deep);
 }
 #editorScreen .ed-sfx-play{
-  flex:none;width:22px;height:22px;border-radius:6.5px;
+  flex:none;width:19px;height:19px;border-radius:5.5px;
   display:grid;place-items:center;
   background:var(--surface-2);border:1.5px solid var(--line-strong);color:var(--ink-soft);
-  font-size:8.5px;pointer-events:none;
+  font-size:7.5px;pointer-events:none;
 }
+#editorScreen .ed-sfx-col.is-expanded .ed-sfx-play{width:22px;height:22px;border-radius:6.5px;font-size:8.5px;}
 #editorScreen .ed-sfx-row.is-playing .ed-sfx-play{background:var(--green);border-color:var(--green-deep);color:var(--green-ink);}
 #editorScreen .ed-sfx-row[data-ed-music] .ed-sfx-play{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-deep);}
-#editorScreen .ed-sfx-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;}
-#editorScreen .ed-sfx-name{font:800 11px/1.15 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#editorScreen .ed-sfx-meta{font:700 8.5px/1 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#editorScreen .ed-sfx-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:0;}
+#editorScreen .ed-sfx-name{font:700 10.5px/1.1 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#editorScreen .ed-sfx-meta{display:none;font:700 8.5px/1 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#editorScreen .ed-sfx-col.is-expanded .ed-sfx-meta{display:block;}
 #editorScreen .ed-sfx-dur{
-  flex:none;padding:2px 5px;border-radius:5px;background:var(--surface-2);
-  font:700 9px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;
+  flex:none;padding:1px 4px;border-radius:4px;background:var(--surface-2);
+  font:700 8.5px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;
 }
 .ed-sfx-star{
-  flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;
-  font-size:12px;color:var(--muted);opacity:.5;transition:transform .1s ease,color .12s ease,opacity .12s ease;
+  flex:none;width:19px;height:19px;border-radius:5px;display:grid;place-items:center;
+  font-size:11px;color:var(--muted);opacity:.5;transition:transform .1s ease,color .12s ease,opacity .12s ease;
 }
+#editorScreen .ed-sfx-col.is-expanded .ed-sfx-star{width:22px;height:22px;border-radius:6px;font-size:12px;}
 #editorScreen .ed-sfx-row:hover .ed-sfx-star{opacity:.9;}
 .ed-sfx-star:hover{opacity:1;transform:scale(1.15);color:var(--yellow-deep);}
 .ed-sfx-star.is-starred{opacity:1;color:#E6A800;}
 [data-theme="dark"] .ed-sfx-star.is-starred{color:var(--yellow);}
 #editorScreen .ed-sfx-add{
-  flex:none;width:22px;height:22px;border-radius:6.5px;display:grid;place-items:center;
-  background:var(--green-soft);border:1.5px solid var(--green);color:var(--st-fit-ink);font:900 13px/1 var(--mono);
+  flex:none;width:19px;height:19px;border-radius:5.5px;display:grid;place-items:center;
+  background:var(--green-soft);border:1.5px solid var(--green);color:var(--st-fit-ink);font:900 12px/1 var(--mono);
 }
+#editorScreen .ed-sfx-col.is-expanded .ed-sfx-add{width:22px;height:22px;border-radius:6.5px;font-size:13px;}
 #editorScreen .ed-sfx-add:hover{background:var(--green);border-color:var(--green-deep);color:var(--green-ink);}
 .ed-sfx-ghost{
   position:fixed;z-index:130;pointer-events:none;padding:5px 11px;border-radius:999px;
@@ -4987,14 +5019,46 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 #editorScreen .ed-top{z-index:40;}
 #editorScreen .ed-export-pop{max-width:calc(100vw - 24px);}
+#editorScreen{
+  --ed-sfx-w:224px;
+  --ed-insp-w:228px;
+}
+#editorScreen.is-sfx-collapsed{--ed-sfx-w:40px;}
+#editorScreen.is-sfx-expanded{--ed-sfx-w:clamp(320px,34vw,480px);}
+#editorScreen.is-insp-pro{--ed-insp-w:320px;}
+#editorScreen.is-insp-collapsed{--ed-insp-w:0px;}
 #editorScreen .ed-workspace{
   flex:1 1 auto;
   min-height:0;
   display:grid;
-  grid-template-columns:clamp(248px,20vw,288px) minmax(0,1fr) clamp(264px,21vw,308px);
+  grid-template-columns:var(--ed-sfx-w) minmax(0,1fr) var(--ed-insp-w);
   grid-template-rows:minmax(0,1fr) auto;
   overflow:hidden;
+  transition:grid-template-columns 150ms ease;
 }
+.ed-drawer-btn{
+  height:22px;min-width:22px;padding:0 6px;border-radius:6px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--muted);
+  font:800 9.5px/1 var(--mono);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;
+}
+.ed-drawer-btn:hover{color:var(--ink);border-color:var(--ink);}
+.ed-drawer-btn[aria-expanded="true"],.ed-drawer-btn.is-on{background:var(--green-soft);border-color:var(--green);color:var(--green-deep);}
+#editorScreen.is-sfx-collapsed .ed-sfx-head{padding:8px 4px;align-items:center;border-bottom:0;}
+#editorScreen.is-sfx-collapsed .ed-sfx-head-row{flex-direction:column;gap:8px;}
+#editorScreen.is-sfx-collapsed .ed-sfx-title,
+#editorScreen.is-sfx-collapsed #edSfxCount,
+#editorScreen.is-sfx-collapsed #edSfxExpandBtn,
+#editorScreen.is-sfx-collapsed #edAudioTabs,
+#editorScreen.is-sfx-collapsed #edMusicUploadBar,
+#editorScreen.is-sfx-collapsed #edSfxSearchWrap,
+#editorScreen.is-sfx-collapsed #edSfxPills,
+#editorScreen.is-sfx-collapsed #edSfxList{display:none;}
+#editorScreen.is-sfx-collapsed .ed-sfx-rail-label{display:block;writing-mode:vertical-rl;transform:rotate(180deg);font:800 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:8px;}
+.ed-sfx-rail-label{display:none;}
+#editorScreen.is-insp-collapsed .ed-inspector{opacity:0;pointer-events:none;border-left:0;}
+#editorScreen.is-tl-compact #edTimelineSlot{max-height:152px;}
+#editorScreen.is-tl-compact #edTimelineSlot #sfxTimeline{--tl-lane-h:24px;}
+.ed-tl-mini-toggle{margin-left:4px;}
 #editorScreen .ed-stage-col{
   grid-column:2;
   grid-row:1;
@@ -5058,13 +5122,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] #editorScreen .ed-sfx-col{border-right-color:#1c2d21;}
 #editorScreen .ed-sfx-list{contain:layout style paint;}
 @container ed-sfx (min-width:440px){
-  #editorScreen .ed-sfx-list{
+  #editorScreen .ed-sfx-col.is-expanded .ed-sfx-list{
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
     align-content:start;
     gap:5px 6px;
   }
-  #editorScreen .ed-sfx-empty{grid-column:1 / -1;}
+  #editorScreen .ed-sfx-col.is-expanded .ed-sfx-empty{grid-column:1 / -1;}
 }
 #editorScreen .ed-inspector{
   grid-column:3;
@@ -5113,7 +5177,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .tl-clip.is-selected{border-color:#fff !important;}
 
 @media (max-width:1180px){
-  #editorScreen .ed-workspace{grid-template-columns:232px minmax(0,1fr) 252px;}
+  #editorScreen:not(.is-sfx-collapsed):not(.is-sfx-expanded){--ed-sfx-w:216px;}
+  #editorScreen:not(.is-insp-collapsed):not(.is-insp-pro){--ed-insp-w:220px;}
 }
 @media (max-width:900px){
   #editorScreen{height:auto;min-height:100dvh;overflow-y:auto;}
@@ -5786,6 +5851,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       <div class="ov-tiles-head">
         <span class="ov-kind-label" style="flex:1">Matching SFX for animation</span>
         <span id="capTileCount" class="ov-tile-count mono"></span>
+        <button id="capTilesExpandBtn" class="ov-tiles-expand-btn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="capTiles" data-agent-id="cap-tiles-expand" title="Expand tiles to multi-column grid">⊞</button>
       </div>
       <div id="capTileList" class="ov-tile-list"></div>
     </aside>
@@ -6099,6 +6165,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <select id="ovKind"></select>
           </label>
           <span id="ovTileCount" class="ov-tile-count mono"></span>
+          <button id="ovTilesExpandBtn" class="ov-tiles-expand-btn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="ovTiles" data-agent-id="ov-tiles-expand" title="Expand tiles to multi-column grid">⊞</button>
         </div>
         <div id="ovSelectBar" class="ov-select-bar" hidden>
           <button id="ovSelectAll" class="ov-mini" type="button">Select all</button>
@@ -6300,6 +6367,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
           <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
           <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
+          <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
+          <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
         </div>
         <div id="edEmpty" class="ed-empty">
           <p class="ed-empty-title">Drop any video clip here</p>
@@ -6333,9 +6402,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         <aside id="edSfxCol" class="ed-sfx-col" aria-label="Audio library">
       <div class="ed-sfx-head">
         <div class="ed-sfx-head-row">
+          <button id="edSfxToggleBtn" class="ed-drawer-btn" type="button" aria-expanded="true" aria-controls="edSfxCol" data-agent-id="ed-sfx-toggle" title="Collapse or expand audio rail">◀</button>
           <span class="ed-sfx-title">Audio</span>
           <span id="edSfxCount" class="mono">225</span>
+          <button id="edSfxExpandBtn" class="ed-drawer-btn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="edSfxCol" data-agent-id="ed-sfx-expand" title="Expand to 2-column grid">⊞</button>
         </div>
+        <span class="ed-sfx-rail-label" aria-hidden="true">Audio</span>
         <div id="edAudioTabs" class="ed-audio-tabs" role="tablist" aria-label="Audio sections">
           <button type="button" class="ed-audio-tab is-active" role="tab" aria-selected="true" data-audio-tab="sfx">SFX</button>
           <button type="button" class="ed-audio-tab" role="tab" aria-selected="false" data-audio-tab="music">Music</button>
@@ -6380,6 +6452,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         <div class="ed-insp-head-top">
           <span class="ed-insp-kicker">Inspector</span>
           <span id="edInspContext" class="ed-insp-pill">Video Audio</span>
+          <button id="edInspProBtn" class="ed-drawer-btn" type="button" aria-expanded="false" aria-controls="edInspector" data-agent-id="ed-insp-pro-toggle" title="Expand Pro grading, scopes, and Voice DSP width">Expand Pro</button>
         </div>
         <div id="edInspTabs" class="ed-insp-tabs" role="tablist" aria-label="Inspector sectors">
           <button type="button" class="ed-insp-tab is-active" role="tab" aria-selected="true" data-insp-tab="basic">Basic</button>
@@ -6681,10 +6754,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261226a"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261226a"></script>
-<script src="video-editor.js?v=20261227h"></script>
-<script src="pipeline-bridge.js?v=20261227h"></script>
-<script src="swarm-overlay.js?v=20261227h"></script>
-<script src="timeline.js?v=20261227h"></script>
+<script src="video-editor.js?v=20261227i"></script>
+<script src="pipeline-bridge.js?v=20261227i"></script>
+<script src="swarm-overlay.js?v=20261227i"></script>
+<script src="timeline.js?v=20261227i"></script>
+<script src="agent-api.js?v=20261227i"></script>
 
 <script>
 (() => {
@@ -15017,6 +15091,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (loadClips && edPipelineRawPlan && window.SFX_TIMELINE && window.SFX_TIMELINE.loadPipelineClips) {
       window.SFX_TIMELINE.loadPipelineClips(edPipelineProject.clips, edPipelineProject.durationSec, edPipelineProject.fps);
     }
+    if (!edUiPrefs.userToggledSfx && typeof edSetUiState === 'function') {
+      edSetUiState({ sfxOpen: false }, { silentPersist: true });
+    }
     edApplyPipelineOverlayUi();
     edScheduleLint(true);
     edRenderVideoTrack();
@@ -15626,7 +15703,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edExportDetails) {
       edExportDetails.innerHTML =
         '<div class="ed-exp-metric"><small>Video</small><b>' + esc(edSession.source.width + '×' + edSession.source.height + ' @ ' + (edSession.source.fps || 30) + 'fps') + '</b></div>' +
-        '<div class="ed-exp-metric"><small>Mastering</small><b>-14 LUFS · -1 dBTP</b></div>' +
+        '<div class="ed-exp-metric"><small>Mastering</small><b>-16 LUFS · -1.5 dBTP</b></div>' +
         '<div class="ed-exp-metric"><small>Audio Mix</small><b>' + activeOnlySfx + ' SFX · ' + activeMusic + ' Music</b></div>' +
         '<div class="ed-exp-metric"><small>Voice FX / KF</small><b>' + esc((edSession.videoVoiceFx || 'clean') + ' · ' + kfTotal + ' KF') + '</b></div>';
     }
@@ -15677,6 +15754,28 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           edSession.videoTransform = next;
           edApplyVideoVisuals();
         },
+        onGradeOp: (payload) => {
+          if (!edSession) return;
+          const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
+          const preset = payload.preset || payload.lut;
+          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], payload) : Object.assign({}, base, payload);
+          edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(next) : next;
+          edApplyVideoVisuals();
+          edSaveCurrentProject();
+        },
+        onVoiceFxOp: (vfx) => {
+          if (!edSession) return;
+          edSession.videoVoiceFx = vfx || 'none';
+          edApplyLiveVideoVoiceFx(edSession.videoVoiceFx);
+          edRenderInspector();
+          edSaveCurrentProject();
+        },
+        onSpeedOp: (spd) => {
+          if (!edSession || !Number.isFinite(spd)) return;
+          edSession.playbackRate = Math.max(0.5, Math.min(2, spd));
+          edApplyVideoVisuals();
+          edSaveCurrentProject();
+        },
         onStageOverlayOp: (ev) => {
           const txt = (ev.payload && (ev.payload.text || ev.payload.label)) || ev.status || ev.op;
           edShowSwarmStageCard(ev.agent + ' · ' + txt, ev.color);
@@ -15696,6 +15795,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     } else { edSyncTimeline(); }
     edRenderTransport();
     edRenderInspector();
+    if (typeof edStampAgentState === 'function') edStampAgentState(true);
     editorScreen.focus({ preventScroll: true });
   }
 
@@ -15899,7 +15999,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edExportPlanBtn.addEventListener('click', () => {
       if (!PB || !edPipelineProject) return;
       const tlState = window.SFX_TIMELINE?.getState?.() || { clips: [] };
-      const outObj = PB.exportPlanJson(edPipelineProject, tlState);
+      const outObj = PB.exportPlanJson(edPipelineProject, tlState, edGetPlanExportOpts());
       const blob = new Blob([JSON.stringify(outObj, null, 2)], { type: 'application/json' });
       const stem = (edPipelineProject.sourceName || 'project').replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
       const filename = stem + '-plan.json';
@@ -15911,7 +16011,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edCopyPlanBtn.addEventListener('click', async () => {
       if (!PB || !edPipelineProject) return;
       const tlState = window.SFX_TIMELINE?.getState?.() || { clips: [] };
-      const outObj = PB.exportPlanJson(edPipelineProject, tlState);
+      const outObj = PB.exportPlanJson(edPipelineProject, tlState, edGetPlanExportOpts());
       const jsonText = JSON.stringify(outObj, null, 2);
       try {
         await navigator.clipboard.writeText(jsonText);
@@ -16529,6 +16629,344 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       });
     }
   }
+
+  // ---------- Minimalist Collapsible Drawers, 1-Col Tile Expansion & Agent API ----------
+  const TILES_EXP_KEY = 'sfx-trainer-tiles-expanded';
+  const ED_UI_KEY = 'sfx-trainer-ed-ui-v1';
+  const edUiPrefs = (() => {
+    const def = { sfxOpen: true, sfxExpanded: false, inspOpen: true, inspPro: false, tlCompact: false, userToggledSfx: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem(ED_UI_KEY) || 'null');
+      return saved && typeof saved === 'object' ? Object.assign(def, saved) : def;
+    } catch (_) { return def; }
+  })();
+  let tilesExpanded = (() => { try { return localStorage.getItem(TILES_EXP_KEY) === '1'; } catch (_) { return false; } })();
+
+  function edGetPlanExportOpts() {
+    if (!edSession) return {};
+    return {
+      videoAudio: {
+        muted: !!edSession.videoMuted,
+        volume: typeof edSession.videoVolume === 'number' ? edSession.videoVolume : 0.85,
+        voice_fx: edSession.videoVoiceFx || 'none',
+        keyframes: Array.isArray(edSession.videoKeyframes) ? edSession.videoKeyframes.slice() : []
+      },
+      grade: VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : edSession.videoGrade,
+      mastering: { target_lufs: -16.0, true_peak_dbtp: -1.5 }
+    };
+  }
+
+  function applyTilesExpanded(flag) {
+    tilesExpanded = !!flag;
+    try { localStorage.setItem(TILES_EXP_KEY, tilesExpanded ? '1' : '0'); } catch (_) {}
+    const ovTiles = document.getElementById('ovTiles');
+    const ovWork = document.getElementById('ovWork');
+    const ovBody = document.getElementById('ovBody');
+    const ovBtn = document.getElementById('ovTilesExpandBtn');
+    const capTiles = document.getElementById('capTiles');
+    const capWork = document.querySelector('.cap-work');
+    const capBtn = document.getElementById('capTilesExpandBtn');
+    if (ovTiles) ovTiles.classList.toggle('is-expanded', tilesExpanded);
+    if (ovWork) ovWork.classList.toggle('is-tiles-expanded', tilesExpanded);
+    if (ovBody) ovBody.classList.toggle('is-tiles-expanded', tilesExpanded);
+    if (ovBtn) { ovBtn.setAttribute('aria-pressed', String(tilesExpanded)); ovBtn.setAttribute('aria-expanded', String(tilesExpanded)); }
+    if (capTiles) capTiles.classList.toggle('is-expanded', tilesExpanded);
+    if (capWork) capWork.classList.toggle('is-tiles-expanded', tilesExpanded);
+    if (capBtn) { capBtn.setAttribute('aria-pressed', String(tilesExpanded)); capBtn.setAttribute('aria-expanded', String(tilesExpanded)); }
+  }
+
+  let edAgentStateTimer = 0;
+  function edStampAgentState(immediate) {
+    if (!editorScreen) return;
+    const write = () => {
+      edAgentStateTimer = 0;
+      const tl = window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+      const summary = {
+        screen: !editorScreen.classList.contains('hidden') ? 'editor' : ((overlayScreen && !overlayScreen.classList.contains('hidden')) ? 'overlay' : 'other'),
+        page: editorScreen.dataset.edPage || 'edit',
+        t: Number(edCurrentTime || 0).toFixed(2),
+        playing: !!edPlaying,
+        clips: tl && Array.isArray(tl.clips) ? tl.clips.length : 0,
+        pipeline: !!edPipelineProject,
+        errors: edLastLintResult ? edLastLintResult.errors : 0,
+        warnings: edLastLintResult ? edLastLintResult.warnings : 0,
+        sfxOpen: edUiPrefs.sfxOpen,
+        inspOpen: edUiPrefs.inspOpen,
+        inspPro: edUiPrefs.inspPro,
+        tlCompact: edUiPrefs.tlCompact
+      };
+      try { editorScreen.setAttribute('data-agent-state', JSON.stringify(summary)); } catch (_) {}
+    };
+    if (immediate) {
+      if (edAgentStateTimer) { clearTimeout(edAgentStateTimer); edAgentStateTimer = 0; }
+      write();
+      return;
+    }
+    if (edAgentStateTimer) return;
+    edAgentStateTimer = setTimeout(write, 120);
+  }
+
+  function edApplyUiState() {
+    if (!editorScreen) return;
+    editorScreen.classList.toggle('is-sfx-collapsed', !edUiPrefs.sfxOpen);
+    editorScreen.classList.toggle('is-sfx-expanded', !!edUiPrefs.sfxOpen && !!edUiPrefs.sfxExpanded);
+    const sfxCol = document.getElementById('edSfxCol');
+    if (sfxCol) sfxCol.classList.toggle('is-expanded', !!edUiPrefs.sfxExpanded);
+    editorScreen.classList.toggle('is-insp-collapsed', !edUiPrefs.inspOpen);
+    editorScreen.classList.toggle('is-insp-pro', !!edUiPrefs.inspOpen && !!edUiPrefs.inspPro);
+    editorScreen.classList.toggle('is-tl-compact', !!edUiPrefs.tlCompact);
+    const sfxBtn = document.getElementById('edSfxToggleBtn');
+    const sfxExpBtn = document.getElementById('edSfxExpandBtn');
+    const inspBtn = document.getElementById('edInspTopBtn');
+    const inspProBtn = document.getElementById('edInspProBtn');
+    const tlBtn = document.getElementById('edTlCompactBtn');
+    if (sfxBtn) { sfxBtn.setAttribute('aria-expanded', String(!!edUiPrefs.sfxOpen)); sfxBtn.textContent = edUiPrefs.sfxOpen ? '◀' : '▶'; }
+    if (sfxExpBtn) { sfxExpBtn.setAttribute('aria-pressed', String(!!edUiPrefs.sfxExpanded)); sfxExpBtn.setAttribute('aria-expanded', String(!!edUiPrefs.sfxExpanded)); }
+    if (inspBtn) { inspBtn.setAttribute('aria-expanded', String(!!edUiPrefs.inspOpen)); inspBtn.classList.toggle('is-on', !!edUiPrefs.inspOpen); }
+    if (inspProBtn) { inspProBtn.setAttribute('aria-expanded', String(!!edUiPrefs.inspPro)); inspProBtn.classList.toggle('is-on', !!edUiPrefs.inspPro); inspProBtn.textContent = edUiPrefs.inspPro ? 'Compact' : 'Expand Pro'; }
+    if (tlBtn) { tlBtn.setAttribute('aria-expanded', String(!edUiPrefs.tlCompact)); tlBtn.classList.toggle('is-on', !!edUiPrefs.tlCompact); }
+    edStampAgentState();
+  }
+
+  function edSetUiState(patch, opts) {
+    if (!patch || typeof patch !== 'object') return edUiPrefs;
+    for (const k of ['sfxOpen', 'sfxExpanded', 'inspOpen', 'inspPro', 'tlCompact', 'userToggledSfx']) {
+      if (k in patch) edUiPrefs[k] = !!patch[k];
+    }
+    if (!(opts && opts.silentPersist)) {
+      try { localStorage.setItem(ED_UI_KEY, JSON.stringify(edUiPrefs)); } catch (_) {}
+    }
+    edApplyUiState();
+    return Object.assign({}, edUiPrefs);
+  }
+
+  const ovTilesExpandBtn = document.getElementById('ovTilesExpandBtn');
+  const capTilesExpandBtn = document.getElementById('capTilesExpandBtn');
+  if (ovTilesExpandBtn) ovTilesExpandBtn.addEventListener('click', () => applyTilesExpanded(!tilesExpanded));
+  if (capTilesExpandBtn) capTilesExpandBtn.addEventListener('click', () => applyTilesExpanded(!tilesExpanded));
+  const edSfxToggleBtn = document.getElementById('edSfxToggleBtn');
+  const edSfxExpandBtn = document.getElementById('edSfxExpandBtn');
+  const edInspTopBtn = document.getElementById('edInspTopBtn');
+  const edInspProBtn = document.getElementById('edInspProBtn');
+  const edTlCompactBtn = document.getElementById('edTlCompactBtn');
+  if (edSfxToggleBtn) edSfxToggleBtn.addEventListener('click', () => edSetUiState({ sfxOpen: !edUiPrefs.sfxOpen, userToggledSfx: true }));
+  if (edSfxExpandBtn) edSfxExpandBtn.addEventListener('click', () => edSetUiState({ sfxOpen: true, sfxExpanded: !edUiPrefs.sfxExpanded, userToggledSfx: true }));
+  if (edInspTopBtn) edInspTopBtn.addEventListener('click', () => edSetUiState({ inspOpen: !edUiPrefs.inspOpen }));
+  if (edInspProBtn) edInspProBtn.addEventListener('click', () => edSetUiState({ inspOpen: true, inspPro: !edUiPrefs.inspPro }));
+  if (edTlCompactBtn) edTlCompactBtn.addEventListener('click', () => edSetUiState({ tlCompact: !edUiPrefs.tlCompact }));
+  applyTilesExpanded(tilesExpanded);
+  edApplyUiState();
+
+  function edRegisterAgentApiHost() {
+    if (!window.SFX_AGENT_API || typeof window.SFX_AGENT_API.registerHost !== 'function') return;
+    window.SFX_AGENT_API.registerHost({
+      swarm: window.SFX_SWARM || null,
+      getState: () => {
+        const tl = window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+        return {
+          screen: (editorScreen && !editorScreen.classList.contains('hidden')) ? 'editor' : ((!overlayScreen.classList.contains('hidden')) ? 'overlay' : 'home'),
+          page: (editorScreen && editorScreen.dataset.edPage) || 'edit',
+          playback: { currentTime: Number(edCurrentTime) || 0, playing: !!edPlaying, rate: edSession ? edSession.playbackRate : 1 },
+          source: edSession ? { id: edSession.source.id, name: edSession.source.name, duration: edSession.source.duration, width: edSession.source.width, height: edSession.source.height, fps: edSession.source.fps } : null,
+          segments: edSession ? edSession.segments : [],
+          videoTransform: edSession ? edSession.videoTransform : null,
+          videoGrade: edSession ? edSession.videoGrade : null,
+          videoVoiceFx: edSession ? (edSession.videoVoiceFx || 'none') : 'none',
+          timeline: tl,
+          pipeline: edPipelineProject ? { sourceName: edPipelineProject.sourceName, fps: edPipelineProject.fps, durationSec: edPipelineProject.durationSec, clipCount: edPipelineProject.clips ? edPipelineProject.clips.length : 0 } : null,
+          lint: edLastLintResult,
+          swarm: window.SFX_SWARM && window.SFX_SWARM.getState ? window.SFX_SWARM.getState() : null,
+          ui: Object.assign({ tilesExpanded }, edUiPrefs)
+        };
+      },
+      setView: (opts) => {
+        if (opts.screen === 'editor') showEditor();
+        else if (opts.screen === 'overlay' && typeof showStage === 'function') showStage('overlay');
+        else if (opts.screen === 'captions' && typeof showTrainer === 'function') showTrainer();
+        else if (opts.screen === 'home') showStart();
+        if (opts.page && typeof edSetPage === 'function') edSetPage(opts.page);
+        if (opts.tilesExpanded != null) applyTilesExpanded(opts.tilesExpanded);
+        edSetUiState(opts);
+        edStampAgentState(true);
+        return { ui: Object.assign({ tilesExpanded }, edUiPrefs), page: (editorScreen && editorScreen.dataset.edPage) || 'edit' };
+      },
+      loadPipeline: (opts) => {
+        if (opts.plan) edPipelineRawPlan = opts.plan;
+        if (opts.words) edPipelineRawWords = opts.words;
+        if (opts.swarmJsonl && window.SFX_SWARM && window.SFX_SWARM.loadJsonlText) {
+          window.SFX_SWARM.loadJsonlText(opts.swarmJsonl, 'agent-api');
+        }
+        edActivatePipelineProject({ skipClips: !opts.plan });
+        edStampAgentState();
+        return { loaded: !!(opts.plan || opts.words), lint: edLastLintResult };
+      },
+      isClipLocked: (cid) => !!(window.SFX_SWARM && window.SFX_SWARM.isLocked && window.SFX_SWARM.isLocked(cid)),
+      withAgentGuard: (fn) => {
+        if (window.SFX_SWARM && window.SFX_SWARM.setApplyOps) {
+          const prev = window.SFX_SWARM.getState().applyOps;
+          window.SFX_SWARM.setApplyOps(true);
+          try { fn(); } finally { window.SFX_SWARM.setApplyOps(prev); }
+        } else fn();
+      },
+      captureSnapshot: () => {
+        const tl = window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+        return {
+          clips: tl && Array.isArray(tl.clips) ? JSON.parse(JSON.stringify(tl.clips)) : [],
+          duration: tl ? tl.stageDuration : 0,
+          fps: tl ? tl.stageFps : 30,
+          session: edSession ? {
+            videoTransform: JSON.parse(JSON.stringify(edSession.videoTransform || {})),
+            videoGrade: JSON.parse(JSON.stringify(edSession.videoGrade || {})),
+            playbackRate: edSession.playbackRate || 1,
+            videoMuted: !!edSession.videoMuted,
+            videoVolume: edSession.videoVolume,
+            videoVoiceFx: edSession.videoVoiceFx || 'none',
+            segments: JSON.parse(JSON.stringify(edSession.segments || []))
+          } : null
+        };
+      },
+      restoreSnapshot: (snap) => {
+        if (!snap) return;
+        if (snap.session && edSession) {
+          edSession.videoTransform = snap.session.videoTransform;
+          edSession.videoGrade = snap.session.videoGrade;
+          edSession.playbackRate = snap.session.playbackRate;
+          edSession.videoMuted = snap.session.videoMuted;
+          edSession.videoVolume = snap.session.videoVolume;
+          edSession.videoVoiceFx = snap.session.videoVoiceFx;
+          edSession.segments = snap.session.segments;
+          edApplyAudioProps();
+          edApplyVideoVisuals();
+          edApplyLiveVideoVoiceFx(edSession.videoVoiceFx || 'none', { skipResume: true });
+        }
+        if (Array.isArray(snap.clips) && window.SFX_TIMELINE && window.SFX_TIMELINE.loadPipelineClips) {
+          window.SFX_TIMELINE.loadPipelineClips(snap.clips, snap.duration || 12, snap.fps || 30);
+        }
+        edRenderInspector();
+        edSaveCurrentProject();
+        edStampAgentState();
+      },
+      executeOp: (ev) => {
+        const tl = window.SFX_TIMELINE;
+        const p = ev.payload || {};
+        if (ev.op === 'lock_clip' && ev.clipId && window.SFX_SWARM && window.SFX_SWARM.lockClip) {
+          window.SFX_SWARM.lockClip(ev.clipId);
+          return { applied: true, action: 'lock_clip' };
+        }
+        if (ev.op === 'unlock_clip' && ev.clipId && window.SFX_SWARM && window.SFX_SWARM.unlockClip) {
+          window.SFX_SWARM.unlockClip(ev.clipId);
+          return { applied: true, action: 'unlock_clip' };
+        }
+        if ((ev.op === 'set_grade' || ev.op === 'set_lut') && edSession) {
+          const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
+          const preset = p.preset || p.lut;
+          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], p) : Object.assign({}, base, p);
+          edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(next) : next;
+          edApplyVideoVisuals();
+          return { applied: true, action: ev.op };
+        }
+        if ((ev.op === 'set_transform' || ev.op === 'camera_kf') && edSession) {
+          const next = Object.assign({}, edSession.videoTransform || { scale: 1, panX: 0, panY: 0, rotateDeg: 0 });
+          if (p.zoom != null || p.scale != null) next.scale = Number(p.zoom != null ? p.zoom : p.scale);
+          if (p.panX != null) next.panX = Number(p.panX);
+          if (p.panY != null) next.panY = Number(p.panY);
+          if (p.rotateDeg != null) next.rotateDeg = Number(p.rotateDeg);
+          edSession.videoTransform = next;
+          edApplyVideoVisuals();
+          return { applied: true, action: ev.op };
+        }
+        if (ev.op === 'set_speed' && edSession && Number.isFinite(Number(p.speed != null ? p.speed : p.playbackRate))) {
+          edSession.playbackRate = Math.max(0.5, Math.min(2, Number(p.speed != null ? p.speed : p.playbackRate)));
+          edApplyVideoVisuals();
+          return { applied: true, action: 'set_speed' };
+        }
+        if (ev.op === 'set_video_audio' && edSession) {
+          if (p.muted != null) edSession.videoMuted = !!p.muted;
+          if (p.volume != null && Number.isFinite(Number(p.volume))) edSession.videoVolume = Math.max(0, Math.min(1, Number(p.volume)));
+          if (p.voiceFx || p.voice_fx) {
+            edSession.videoVoiceFx = String(p.voiceFx || p.voice_fx);
+            edApplyLiveVideoVoiceFx(edSession.videoVoiceFx, { skipResume: true });
+          }
+          edApplyAudioProps();
+          return { applied: true, action: 'set_video_audio' };
+        }
+        if (ev.op === 'split_video' && edSession && VED && VED.splitSegmentAt) {
+          const t = Number(p.time != null ? p.time : edCurrentTime);
+          const ok = VED.splitSegmentAt(edSession, t);
+          if (ok) { edSyncTimeline(); edRenderVideoTrack(); return { applied: true, action: 'split_video' }; }
+          return { applied: false, reason: 'split-out-of-range' };
+        }
+        if (ev.op === 'seek') {
+          const t = Number(p.time != null ? p.time : (ev.anchor && ev.anchor.time));
+          if (Number.isFinite(t)) { edSeek(t); return { applied: true, action: 'seek' }; }
+          return { applied: false, reason: 'invalid-time' };
+        }
+        if (ev.op === 'set_voice_fx' && !ev.clipId && edSession) {
+          edSession.videoVoiceFx = String(p.voiceFx || p.voice_fx || p.preset || 'none');
+          edApplyLiveVideoVoiceFx(edSession.videoVoiceFx, { skipResume: true });
+          return { applied: true, action: 'set_video_voice_fx' };
+        }
+        if (tl) {
+          const st = tl.getState ? tl.getState() : { clips: [] };
+          const clips = st.clips || [];
+          const findIdx = () => (window.SFX_SWARM && window.SFX_SWARM.findClipIndex) ? window.SFX_SWARM.findClipIndex(clips, ev.clipId, p) : -1;
+          if (ev.op === 'add_cue' && p.file) {
+            const t = Number(p.t != null ? p.t : (ev.anchor && ev.anchor.time)) || 0;
+            const trk = PB ? PB.roleToTrackIndex(p.role, p.file) : ((ev.anchor && ev.anchor.track) || 0);
+            const ex = findIdx();
+            if (ex >= 0 && typeof tl.replaceClip === 'function') {
+              tl.replaceClip(ex, p.file, { startTime: t, track: trk, gainDb: p.fader_db != null ? Number(p.fader_db) : undefined, role: p.role });
+              return { applied: true, action: 'dedup-update' };
+            }
+            tl.addClip(p.file, trk, t, { gainDb: p.fader_db != null ? Number(p.fader_db) : -6.5, eventId: ev.clipId || undefined, keepTrack: true });
+            return { applied: true, action: 'add_cue' };
+          }
+          const idx = findIdx();
+          if (idx >= 0) {
+            if ((ev.op === 'replace_cue' || ev.op === 'swap_cue') && p.file && tl.replaceClip) {
+              tl.replaceClip(idx, p.file, { track: p.role && PB ? PB.roleToTrackIndex(p.role, p.file) : undefined, gainDb: p.fader_db != null ? Number(p.fader_db) : undefined, role: p.role });
+              return { applied: true, action: ev.op };
+            }
+            if (ev.op === 'move_cue' && tl.moveClip) {
+              tl.moveClip(idx, Number(p.t != null ? p.t : (ev.anchor && ev.anchor.time)), (ev.anchor && typeof ev.anchor.track === 'number') ? ev.anchor.track : undefined, { keepTrack: true });
+              return { applied: true, action: 'move_cue' };
+            }
+            if (ev.op === 'delete_cue' && tl.removeClip) { tl.removeClip(idx); return { applied: true, action: 'delete_cue' }; }
+            if (ev.op === 'set_gain' && tl.setClipGain) { tl.setClipGain(idx, Number(p.fader_db != null ? p.fader_db : p.gainDb)); return { applied: true, action: 'set_gain' }; }
+            if (ev.op === 'set_fade' && tl.setClipFades) {
+              const cur = clips[idx] || {};
+              tl.setClipFades(idx, p.fadeInMs != null ? p.fadeInMs : (p.fade_in_ms != null ? p.fade_in_ms : cur.fadeInMs), p.fadeOutMs != null ? p.fadeOutMs : (p.fade_out_ms != null ? p.fade_out_ms : cur.fadeOutMs));
+              return { applied: true, action: 'set_fade' };
+            }
+            if (ev.op === 'mute_cue' && tl.setClipMuted) { tl.setClipMuted(idx, p.muted !== false); return { applied: true, action: 'mute_cue' }; }
+            if (ev.op === 'set_voice_fx' && tl.setClipVoiceFx) { tl.setClipVoiceFx(idx, String(p.voiceFx || p.voice_fx || p.preset || 'none')); return { applied: true, action: 'set_voice_fx' }; }
+          }
+        }
+        return { applied: false, reason: 'unsupported-or-clip-not-found' };
+      },
+      afterBatch: () => {
+        edScheduleLint(true);
+        edRenderInspector();
+        edSaveCurrentProject();
+        if (edExportOpen) edRefreshExportMeta();
+        edStampAgentState();
+      },
+      runLint: () => {
+        edScheduleLint(true);
+        return edLastLintResult;
+      },
+      exportBundle: () => {
+        const tlState = window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : { clips: [], tracks: [] };
+        return {
+          planJson: (PB && edPipelineProject) ? PB.exportPlanJson(edPipelineProject, tlState, edGetPlanExportOpts()) : null,
+          edlJson: (VED && edSession) ? VED.buildEDL(edSession, tlState) : null,
+          mixSummaryMd: (VED && edSession) ? VED.buildAgentSummaryMarkdown(edSession, tlState) : '',
+          lint: edLastLintResult
+        };
+      }
+    });
+  }
+  edRegisterAgentApiHost();
 
   edMediaRestorePromise = edRestorePersistedMedia();
 
