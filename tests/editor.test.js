@@ -497,7 +497,11 @@ test('video-editor transform, color grade, and playback speed helpers clamp and 
   assert.ok(VED.buildCssTransform(tr).includes('scale(2)'));
 
   const gr = VED.normalizeGrade({ brightness: 1.1, contrast: 1.2, saturate: 2.5, sepia: 0.9 });
-  assert.deepEqual(gr, { brightness: 1.1, contrast: 1.2, saturate: 2, sepia: 0.6 });
+  assert.equal(gr.version, 2);
+  assert.deepEqual(
+    { brightness: gr.brightness, contrast: gr.contrast, saturate: gr.saturate, sepia: gr.sepia },
+    { brightness: 1.1, contrast: 1.2, saturate: 2, sepia: 0.6 }
+  );
   assert.ok(VED.buildCssFilter(gr).includes('contrast(1.2)'));
 
   const sess = VED.createSession({ id: 'tr-test', name: 'Tr.mp4', duration: 6, fps: 30 });

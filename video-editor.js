@@ -125,13 +125,67 @@
     };
   }
 
+  function clampWheel(arr) {
+    if (!Array.isArray(arr)) return [0, 0, 0, 0];
+    return [0, 1, 2, 3].map((i) => round3(clamp(Number(arr[i]) || 0, -1, 1)));
+  }
+
+  function normalizeCurvePts(pts) {
+    if (!Array.isArray(pts) || pts.length < 2) return [[0, 0], [1, 1]];
+    const clean = pts
+      .filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])))
+      .map((p) => [round3(clamp(Number(p[0]), 0, 1)), round3(clamp(Number(p[1]), 0, 1))])
+      .sort((a, b) => a[0] - b[0]);
+    return clean.length >= 2 ? clean : [[0, 0], [1, 1]];
+  }
+
   function normalizeGrade(g) {
     const src = (g && typeof g === 'object') ? g : {};
+    const wSrc = (src.wheels && typeof src.wheels === 'object') ? src.wheels : {};
+    const cSrc = (src.curves && typeof src.curves === 'object') ? src.curves : {};
+    const lutSrc = (src.lut && typeof src.lut === 'object' && (src.lut.sha256 || src.lut.name || src.lut.localPath))
+      ? {
+          name: String(src.lut.name || 'Custom LUT').slice(0, 80),
+          size: Math.max(0, Math.min(65, Math.floor(Number(src.lut.size) || 0))),
+          intensity: round3(clamp(src.lut.intensity != null ? Number(src.lut.intensity) : 1, 0, 1)),
+          sha256: String(src.lut.sha256 || '').slice(0, 80),
+          localPath: String(src.lut.localPath || '').slice(0, 260)
+        }
+      : null;
+    const pgSrc = (src.printGrade && typeof src.printGrade === 'object') ? src.printGrade : {};
     return {
+      version: 2,
+      preset: String(src.preset || 'clean').slice(0, 32),
       brightness: round3(clamp(src.brightness != null ? Number(src.brightness) : 1, 0.5, 1.5)),
       contrast: round3(clamp(src.contrast != null ? Number(src.contrast) : 1, 0.5, 1.6)),
       saturate: round3(clamp(src.saturate != null ? Number(src.saturate) : 1, 0, 2)),
-      sepia: round3(clamp(src.sepia != null ? Number(src.sepia) : 0, 0, 0.6))
+      sepia: round3(clamp(src.sepia != null ? Number(src.sepia) : 0, 0, 0.6)),
+      exposure: round3(clamp(src.exposure != null ? Number(src.exposure) : 0, -2, 2)),
+      temp: round3(clamp(src.temp != null ? Number(src.temp) : 0, -100, 100)),
+      tint: round3(clamp(src.tint != null ? Number(src.tint) : 0, -100, 100)),
+      shadows: round3(clamp(src.shadows != null ? Number(src.shadows) : 0, -1, 1)),
+      highlights: round3(clamp(src.highlights != null ? Number(src.highlights) : 0, -1, 1)),
+      vibrance: round3(clamp(src.vibrance != null ? Number(src.vibrance) : 0, -1, 1)),
+      wheels: {
+        lift: clampWheel(wSrc.lift),
+        gamma: clampWheel(wSrc.gamma),
+        gain: clampWheel(wSrc.gain)
+      },
+      curves: {
+        master: normalizeCurvePts(cSrc.master),
+        r: normalizeCurvePts(cSrc.r),
+        g: normalizeCurvePts(cSrc.g),
+        b: normalizeCurvePts(cSrc.b)
+      },
+      lut: lutSrc,
+      vignette: round3(clamp(src.vignette != null ? Number(src.vignette) : 0, 0, 1)),
+      grain: round3(clamp(src.grain != null ? Number(src.grain) : 0, 0, 1)),
+      printGrade: {
+        enabled: !!pgSrc.enabled,
+        sceneType: ['dark', 'tabletop', 'paper', 'light'].includes(pgSrc.sceneType) ? pgSrc.sceneType : 'tabletop',
+        halftoneStrength: round3(clamp(pgSrc.halftoneStrength != null ? Number(pgSrc.halftoneStrength) : 0.22, 0, 0.6)),
+        blackLift: round3(clamp(pgSrc.blackLift != null ? Number(pgSrc.blackLift) : 28, 0, 90))
+      }
     };
   }
 
@@ -143,15 +197,27 @@
 
   function buildCssFilter(g) {
     const ng = normalizeGrade(g);
-    if (ng.brightness === 1 && ng.contrast === 1 && ng.saturate === 1 && ng.sepia === 0) return 'none';
-    return 'brightness(' + ng.brightness + ') contrast(' + ng.contrast + ') saturate(' + ng.saturate + ') sepia(' + ng.sepia + ')';
+    const expMul = Math.pow(2, (ng.exposure || 0) * 0.5);
+    const br = round3(clamp(ng.brightness * expMul, 0.35, 2.2));
+    const sa = round3(clamp(ng.saturate * (1 + (ng.vibrance || 0) * 0.35), 0, 2.5));
+    if (br === 1 && ng.contrast === 1 && sa === 1 && ng.sepia === 0) return 'none';
+    return 'brightness(' + br + ') contrast(' + ng.contrast + ') saturate(' + sa + ') sepia(' + ng.sepia + ')';
   }
 
   function drawFrameWithProps(ctx2d, videoEl, outW, outH, session) {
     const tr = normalizeTransform(session && session.videoTransform);
     const gr = normalizeGrade(session && session.videoGrade);
     const hasTr = tr.scale !== 1 || tr.panX !== 0 || tr.panY !== 0 || tr.rotateDeg !== 0;
-    const filterStr = buildCssFilter(gr);
+    const glEng = (typeof globalThis !== 'undefined' && globalThis.SFX_COLOR_GL) ? globalThis.SFX_COLOR_GL : null;
+    let drawSource = videoEl;
+    let filterStr = buildCssFilter(gr);
+    if (glEng && typeof glEng.isIdentityGrade === 'function' && !glEng.isIdentityGrade(gr) && typeof glEng.renderFrame === 'function') {
+      const gradedCanvas = glEng.renderFrame(videoEl, outW, outH, gr, session && session.currentTimeSec ? session.currentTimeSec : 0);
+      if (gradedCanvas) {
+        drawSource = gradedCanvas;
+        filterStr = 'none';
+      }
+    }
     ctx2d.save();
     if (hasTr) {
       ctx2d.fillStyle = '#090d0b';
@@ -162,7 +228,7 @@
       ctx2d.translate(-outW * 0.5, -outH * 0.5);
     }
     if ('filter' in ctx2d) ctx2d.filter = filterStr;
-    ctx2d.drawImage(videoEl, 0, 0, outW, outH);
+    ctx2d.drawImage(drawSource, 0, 0, outW, outH);
     ctx2d.restore();
   }
 

@@ -5056,6 +5056,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen.is-sfx-collapsed .ed-sfx-rail-label{display:block;writing-mode:vertical-rl;transform:rotate(180deg);font:800 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:8px;}
 .ed-sfx-rail-label{display:none;}
 #editorScreen.is-insp-collapsed .ed-inspector{opacity:0;pointer-events:none;border-left:0;}
+#editorScreen .ed-pro-only{display:none;}
+#editorScreen.is-insp-pro .ed-pro-only{display:flex;flex-direction:column;gap:7px;}
+.ed-lut-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.ed-lut-name{font:700 9.5px/1.1 var(--mono);color:var(--muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ed-scopes-canvas{width:100%;height:112px;display:block;border-radius:7px;background:#09100c;border:1px solid var(--line);}
+.ed-scopes-stats{font:700 9px/1.2 var(--mono);color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;}
+.ed-wheel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.ed-wheel-col{display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);}
+.ed-wheel-col b{font:800 8.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;}
+.ed-wheel-col label{display:flex;align-items:center;gap:3px;font:700 8.5px/1 var(--mono);color:var(--muted);}
+.ed-wheel-col input[type="range"]{min-width:0;flex:1;height:14px;}
 #editorScreen.is-tl-compact #edTimelineSlot{max-height:152px;}
 #editorScreen.is-tl-compact #edTimelineSlot #sfxTimeline{--tl-lane-h:24px;}
 .ed-tl-mini-toggle{margin-left:4px;}
@@ -6344,6 +6355,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       <div id="edViewport" class="ed-viewport">
         <div id="edStageInner" class="ed-stage-inner">
           <video id="edVideo" class="ed-video hidden" playsinline preload="auto"></video>
+          <canvas id="edGradeCanvas" class="ed-video hidden" aria-hidden="true" style="pointer-events:none;"></canvas>
           <div id="edCaptionBandGuide" class="ed-cap-band-guide hidden" aria-hidden="true"><span>Caption band</span></div>
           <div id="edSafeZoneGuide" class="ed-safe-guide hidden" aria-hidden="true">
             <div class="ed-safe-top"></div>
@@ -6587,16 +6599,82 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <span class="ed-insp-lbl">Color Grade</span>
               <button id="edGrResetBtn" class="ed-mini-chip" type="button">Reset</button>
             </div>
-            <div id="edGradePresets" class="ed-preset-row">
+            <div id="edGradePresets" class="ed-preset-row" style="flex-wrap:wrap;">
               <button type="button" class="ed-mini-chip is-active" data-ed-lut="clean">Clean</button>
               <button type="button" class="ed-mini-chip" data-ed-lut="punch">Punch</button>
               <button type="button" class="ed-mini-chip" data-ed-lut="cinema">Cinema</button>
+              <button type="button" class="ed-mini-chip ed-pro-only-chip" data-ed-lut="teal-film">Teal Film</button>
+              <button type="button" class="ed-mini-chip ed-pro-only-chip" data-ed-lut="neutral">Neutral</button>
+              <button type="button" class="ed-mini-chip ed-pro-only-chip" data-ed-lut="vusi-studio">Vusi</button>
+              <button type="button" class="ed-mini-chip ed-pro-only-chip" data-ed-lut="doc-print">Doc Print</button>
             </div>
             <div class="ed-grade-grid">
               <label class="ed-grade-item"><span>Bright <b id="edGrBrVal">1.00</b></span><input id="edGrBr" class="ed-insp-range" type="range" min="0.5" max="1.5" step="0.02" value="1"></label>
               <label class="ed-grade-item"><span>Contrast <b id="edGrCtVal">1.00</b></span><input id="edGrCt" class="ed-insp-range" type="range" min="0.5" max="1.6" step="0.02" value="1"></label>
               <label class="ed-grade-item"><span>Saturate <b id="edGrSaVal">1.00</b></span><input id="edGrSa" class="ed-insp-range" type="range" min="0" max="2" step="0.02" value="1"></label>
               <label class="ed-grade-item"><span>Warm <b id="edGrWaVal">0.00</b></span><input id="edGrWa" class="ed-insp-range" type="range" min="0" max="0.6" step="0.02" value="0"></label>
+            </div>
+            <div class="ed-pro-only" id="edProGradeWrap">
+              <div class="ed-insp-divider"></div>
+              <div class="ed-lut-row">
+                <input id="edLutInput" type="file" accept=".cube,.CUBE" hidden>
+                <button id="edLutUploadBtn" class="ed-mini-chip" type="button" data-agent-id="ed-lut-upload">.cube LUT</button>
+                <span id="edLutName" class="ed-lut-name">No LUT loaded</span>
+                <button id="edLutClearBtn" class="ed-mini-chip hidden" type="button">×</button>
+              </div>
+              <label class="ed-grade-item"><span>LUT Mix <b id="edLutMixVal">100%</b></span><input id="edLutMix" class="ed-insp-range" type="range" min="0" max="1" step="0.02" value="1"></label>
+              <div class="ed-grade-grid">
+                <label class="ed-grade-item"><span>Exposure <b id="edGrExpVal">0.00</b></span><input id="edGrExp" class="ed-insp-range" type="range" min="-2" max="2" step="0.05" value="0"></label>
+                <label class="ed-grade-item"><span>Temp <b id="edGrTempVal">0</b></span><input id="edGrTemp" class="ed-insp-range" type="range" min="-100" max="100" step="2" value="0"></label>
+                <label class="ed-grade-item"><span>Tint <b id="edGrTintVal">0</b></span><input id="edGrTint" class="ed-insp-range" type="range" min="-100" max="100" step="2" value="0"></label>
+                <label class="ed-grade-item"><span>Vibrance <b id="edGrVibVal">0.00</b></span><input id="edGrVib" class="ed-insp-range" type="range" min="-1" max="1" step="0.05" value="0"></label>
+                <label class="ed-grade-item"><span>Shadows <b id="edGrShadVal">0.00</b></span><input id="edGrShad" class="ed-insp-range" type="range" min="-1" max="1" step="0.05" value="0"></label>
+                <label class="ed-grade-item"><span>Highl <b id="edGrHighVal">0.00</b></span><input id="edGrHigh" class="ed-insp-range" type="range" min="-1" max="1" step="0.05" value="0"></label>
+                <label class="ed-grade-item"><span>Vignette <b id="edGrVigVal">0.00</b></span><input id="edGrVig" class="ed-insp-range" type="range" min="0" max="1" step="0.02" value="0"></label>
+                <label class="ed-grade-item"><span>Grain <b id="edGrGrainVal">0.00</b></span><input id="edGrGrain" class="ed-insp-range" type="range" min="0" max="1" step="0.02" value="0"></label>
+              </div>
+              <div class="ed-wheel-grid" aria-label="Lift Gamma Gain color wheels">
+                <div class="ed-wheel-col" data-wheel="lift">
+                  <b>Lift</b>
+                  <label>R<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="0"></label>
+                  <label>G<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="1"></label>
+                  <label>B<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="2"></label>
+                </div>
+                <div class="ed-wheel-col" data-wheel="gamma">
+                  <b>Gamma</b>
+                  <label>R<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="0"></label>
+                  <label>G<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="1"></label>
+                  <label>B<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="2"></label>
+                </div>
+                <div class="ed-wheel-col" data-wheel="gain">
+                  <b>Gain</b>
+                  <label>R<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="0"></label>
+                  <label>G<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="1"></label>
+                  <label>B<input type="range" min="-0.3" max="0.3" step="0.01" value="0" data-ch="2"></label>
+                </div>
+              </div>
+              <div class="ed-preset-row" id="edCurvePresets" aria-label="Tone curve presets">
+                <button type="button" class="ed-mini-chip" data-curve="linear">Linear</button>
+                <button type="button" class="ed-mini-chip" data-curve="film-s">Film S</button>
+                <button type="button" class="ed-mini-chip" data-curve="print">Print</button>
+                <button type="button" class="ed-mini-chip" data-curve="punch-s">Hard S</button>
+              </div>
+            </div>
+          </div>
+          <div class="ed-insp-card ed-pro-only" id="edScopesCard">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">Video Scopes</span>
+              <button id="edScopesToggleBtn" class="ed-mini-chip" type="button" aria-expanded="false" aria-controls="edScopesBody" data-agent-id="ed-scopes-toggle">Show</button>
+            </div>
+            <div id="edScopesBody" class="hidden" style="display:flex;flex-direction:column;gap:5px;">
+              <div class="ed-preset-row" id="edScopeModeRow">
+                <button type="button" class="ed-mini-chip is-active" data-scope-mode="waveform">Wave</button>
+                <button type="button" class="ed-mini-chip" data-scope-mode="parade">Parade</button>
+                <button type="button" class="ed-mini-chip" data-scope-mode="vectorscope">Vector</button>
+                <button type="button" class="ed-mini-chip" data-scope-mode="histogram">Hist</button>
+              </div>
+              <canvas id="edScopesCanvas" class="ed-scopes-canvas" width="280" height="112"></canvas>
+              <div id="edScopesStats" class="ed-scopes-stats">p1:— · p99:— · &lt;1%:0% · &gt;99%:0%</div>
             </div>
           </div>
         </div>
@@ -6754,11 +6832,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261226a"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261226a"></script>
-<script src="video-editor.js?v=20261227i"></script>
-<script src="pipeline-bridge.js?v=20261227i"></script>
-<script src="swarm-overlay.js?v=20261227i"></script>
-<script src="timeline.js?v=20261227i"></script>
-<script src="agent-api.js?v=20261227i"></script>
+<script src="color-grade-gl.js?v=20261227j"></script>
+<script src="video-scopes.js?v=20261227j"></script>
+<script src="video-editor.js?v=20261227j"></script>
+<script src="pipeline-bridge.js?v=20261227j"></script>
+<script src="swarm-overlay.js?v=20261227j"></script>
+<script src="timeline.js?v=20261227j"></script>
+<script src="agent-api.js?v=20261227j"></script>
 
 <script>
 (() => {
@@ -14197,7 +14277,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edShowCapsOverlay = true;
   let edSyncingScroll = false;
   let edSwarmCardTimer = 0;
-  const ED_GRADE_LUTS = {
+  const CGL               = window.SFX_COLOR_GL || null;
+  const SCOPES            = window.SFX_VIDEO_SCOPES || null;
+  const edGradeCanvas     = $('#edGradeCanvas');
+  const edLutInput        = $('#edLutInput');
+  const edLutUploadBtn    = $('#edLutUploadBtn');
+  const edLutName         = $('#edLutName');
+  const edLutClearBtn     = $('#edLutClearBtn');
+  const edLutMix          = $('#edLutMix');
+  const edLutMixVal       = $('#edLutMixVal');
+  const edScopesToggleBtn = $('#edScopesToggleBtn');
+  const edScopesBody      = $('#edScopesBody');
+  const edScopesCanvas    = $('#edScopesCanvas');
+  const edScopesStats     = $('#edScopesStats');
+  const edScopeModeRow    = $('#edScopeModeRow');
+  const edCurvePresets    = $('#edCurvePresets');
+  const edScopeCtrl       = SCOPES ? SCOPES.createScopeController() : null;
+  let edScopesOpen        = false;
+  const edLutHydrating    = new Set();
+  const ED_CURVE_PRESETS  = {
+    linear:   [[0, 0], [1, 1]],
+    'film-s': [[0, 0.015], [0.22, 0.205], [0.78, 0.815], [1, 0.985]],
+    print:    [[0, 0.09], [0.20, 0.22], [0.80, 0.86], [1, 0.96]],
+    'punch-s': [[0, 0], [0.20, 0.11], [0.50, 0.50], [0.82, 0.90], [1, 1]]
+  };
+  const ED_GRADE_LUTS = (CGL && CGL.HOUSE_LOOKS) ? CGL.HOUSE_LOOKS : {
     clean:  { brightness: 1,    contrast: 1,    saturate: 1,    sepia: 0 },
     punch:  { brightness: 1.04, contrast: 1.18, saturate: 1.22, sepia: 0 },
     cinema: { brightness: 0.96, contrast: 1.14, saturate: 0.88, sepia: 0.14 }
@@ -14343,11 +14447,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edOpenMediaDb() {
     if (typeof indexedDB === 'undefined') return Promise.reject(new Error('No IndexedDB'));
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(ED_MEDIA_DB, 1);
+      const req = indexedDB.open(ED_MEDIA_DB, 2);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('videos')) db.createObjectStore('videos', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('music')) db.createObjectStore('music', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('luts')) db.createObjectStore('luts', { keyPath: 'sha256' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -14819,6 +14924,57 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRenderLiveOverlays(edCurrentTime);
   }
 
+  function edRenderGradeFrame(forceScopes) {
+    if (!edSession || !edVideo) return;
+    const gr = edSession.videoGrade || {};
+    const tr = VED && VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
+    const trCss = VED && VED.buildCssTransform ? VED.buildCssTransform(tr) : 'none';
+    const isId = CGL ? CGL.isIdentityGrade(gr) : true;
+    let activeSrc = edVideo;
+    const glCanvas = (CGL && edGradeCanvas && !isId && edVideo.readyState >= 2 && edVideo.videoWidth > 0)
+      ? (() => {
+          if (gr.lut && gr.lut.sha256 && !CGL.getLut(gr.lut.sha256) && !edLutHydrating.has(gr.lut.sha256)) {
+            edLutHydrating.add(gr.lut.sha256);
+            edDbGetAll('luts').then((rows) => {
+              const hit = Array.isArray(rows) ? rows.find((x) => x && x.sha256 === gr.lut.sha256) : null;
+              if (hit && hit.text) {
+                const parsed = CGL.parseCubeLut(hit.text, { name: hit.name, sha256: hit.sha256 });
+                CGL.registerLut(parsed);
+                edRenderGradeFrame(true);
+              }
+            }).catch(() => {}).finally(() => edLutHydrating.delete(gr.lut.sha256));
+          }
+          return CGL.renderFrame(edVideo, edVideo.videoWidth, edVideo.videoHeight, gr, edCurrentTime);
+        })()
+      : null;
+    if (glCanvas) {
+      const vw = edVideo.videoWidth;
+      const vh = edVideo.videoHeight;
+      if (edGradeCanvas.width !== vw || edGradeCanvas.height !== vh) {
+        edGradeCanvas.width = vw;
+        edGradeCanvas.height = vh;
+      }
+      const c2 = edGradeCanvas.getContext('2d');
+      if (c2) c2.drawImage(glCanvas, 0, 0, vw, vh);
+      edGradeCanvas.style.transform = trCss;
+      edGradeCanvas.classList.remove('hidden');
+      edVideo.style.opacity = '0';
+      edVideo.style.filter = 'none';
+      activeSrc = edGradeCanvas;
+    } else if (!isId && CGL && edGradeCanvas && edVideo.readyState >= 2 && edVideo.videoWidth > 0) {
+      edGradeCanvas.classList.add('hidden');
+      edVideo.style.opacity = '1';
+      edVideo.style.filter = VED && VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
+    } else {
+      if (edGradeCanvas) edGradeCanvas.classList.add('hidden');
+      edVideo.style.opacity = '1';
+      edVideo.style.filter = VED && VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
+    }
+    if (edScopesOpen && edScopeCtrl && edScopesCanvas && editorScreen.classList.contains('is-insp-pro')) {
+      edScopeCtrl.sampleSource(activeSrc, edScopesCanvas, edScopesStats, !!forceScopes);
+    }
+  }
+
   function edApplyVideoVisuals() {
     if (!edSession || !VED) return;
     const tr = VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
@@ -14829,9 +14985,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edSession.playbackRate = spd;
     if (edVideo) {
       edVideo.style.transform = VED.buildCssTransform ? VED.buildCssTransform(tr) : 'none';
-      edVideo.style.filter = VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
       try { edVideo.playbackRate = spd; } catch (_) {}
     }
+    edRenderGradeFrame(true);
     if (edTrScale) edTrScale.value = String(tr.scale);
     if (edTrScaleVal) edTrScaleVal.textContent = Math.round(tr.scale * 100) + '%';
     if (edTrRot) edTrRot.value = String(tr.rotateDeg);
@@ -14848,6 +15004,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edGrSaVal) edGrSaVal.textContent = gr.saturate.toFixed(2);
     if (edGrWa) edGrWa.value = String(gr.sepia);
     if (edGrWaVal) edGrWaVal.textContent = gr.sepia.toFixed(2);
+    const setSl = (id, v, digits) => {
+      const el = document.getElementById(id);
+      const ve = document.getElementById(id + 'Val');
+      if (el) el.value = String(v);
+      if (ve) ve.textContent = digits === 0 ? String(Math.round(v)) : Number(v).toFixed(digits);
+    };
+    setSl('edGrExp', gr.exposure || 0, 2);
+    setSl('edGrTemp', gr.temp || 0, 0);
+    setSl('edGrTint', gr.tint || 0, 0);
+    setSl('edGrVib', gr.vibrance || 0, 2);
+    setSl('edGrShad', gr.shadows || 0, 2);
+    setSl('edGrHigh', gr.highlights || 0, 2);
+    setSl('edGrVig', gr.vignette || 0, 2);
+    setSl('edGrGrain', gr.grain || 0, 2);
+    if (edLutMix) edLutMix.value = String(gr.lut ? gr.lut.intensity : 1);
+    if (edLutMixVal) edLutMixVal.textContent = Math.round((gr.lut ? gr.lut.intensity : 1) * 100) + '%';
+    if (edLutName) edLutName.textContent = gr.lut ? (gr.lut.name + (gr.lut.size ? ' (' + gr.lut.size + '³)' : '')) : 'No LUT loaded';
+    if (edLutClearBtn) edLutClearBtn.classList.toggle('hidden', !gr.lut);
+    if (gr.wheels) {
+      document.querySelectorAll('.ed-wheel-col[data-wheel]').forEach(col => {
+        const w = gr.wheels[col.dataset.wheel] || [0, 0, 0, 0];
+        col.querySelectorAll('input[data-ch]').forEach(inp => { inp.value = String(w[Number(inp.dataset.ch)] || 0); });
+      });
+    }
+    if (edGradePresets) edGradePresets.querySelectorAll('[data-ed-lut]').forEach(b => b.classList.toggle('is-active', b.dataset.edLut === (gr.preset || 'clean')));
     if (edSpeedVal) edSpeedVal.textContent = spd + '×';
     if (edSpeedRow) edSpeedRow.querySelectorAll('[data-ed-speed]').forEach(b => b.classList.toggle('is-active', Math.abs(Number(b.dataset.edSpeed) - spd) < 0.01));
   }
@@ -15366,6 +15547,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       } else {
         edCurrentTime = r.timelineStart + Math.max(0, Math.min(r.duration, vt - r.segment.srcStart));
         edRenderTimecodeOnly();
+        edRenderGradeFrame(false);
         edRenderLiveOverlays(edCurrentTime);
         edRenderVideoTrack({ scrollOnly: true, playheadTime: edCurrentTime });
       }
@@ -15964,11 +16146,114 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edGradePresets.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ed-lut]');
       if (!b || !edSession || !ED_GRADE_LUTS[b.dataset.edLut]) return;
-      edSession.videoGrade = Object.assign({}, ED_GRADE_LUTS[b.dataset.edLut]);
+      const keepLut = edSession.videoGrade && edSession.videoGrade.lut ? edSession.videoGrade.lut : null;
+      edSession.videoGrade = Object.assign({}, ED_GRADE_LUTS[b.dataset.edLut], { preset: b.dataset.edLut, lut: keepLut });
       edGradePresets.querySelectorAll('[data-ed-lut]').forEach(x => x.classList.toggle('is-active', x === b));
       edApplyVideoVisuals();
       edSaveCurrentProject();
     });
+  }
+  const edProSliders = [
+    ['edGrExp', 'exposure'], ['edGrTemp', 'temp'], ['edGrTint', 'tint'],
+    ['edGrVib', 'vibrance'], ['edGrShad', 'shadows'], ['edGrHigh', 'highlights'],
+    ['edGrVig', 'vignette'], ['edGrGrain', 'grain']
+  ];
+  for (const [id, key] of edProSliders) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.addEventListener('input', () => {
+      if (!edSession) return;
+      edSession.videoGrade = Object.assign({}, edSession.videoGrade || {}, { preset: 'custom', [key]: Number(el.value) });
+      edApplyVideoVisuals();
+    });
+    el.addEventListener('change', () => edSaveCurrentProject());
+  }
+  document.querySelectorAll('.ed-wheel-col[data-wheel]').forEach(col => {
+    const wk = col.dataset.wheel;
+    col.addEventListener('input', (e) => {
+      if (!edSession || !e.target.matches('input[data-ch]')) return;
+      const ch = Number(e.target.dataset.ch);
+      const gr = VED.normalizeGrade(edSession.videoGrade);
+      gr.preset = 'custom';
+      gr.wheels[wk][ch] = Number(e.target.value);
+      edSession.videoGrade = gr;
+      edApplyVideoVisuals();
+    });
+    col.addEventListener('change', () => edSaveCurrentProject());
+  });
+  if (edCurvePresets) {
+    edCurvePresets.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-curve]');
+      if (!b || !edSession || !ED_CURVE_PRESETS[b.dataset.curve]) return;
+      const gr = VED.normalizeGrade(edSession.videoGrade);
+      gr.preset = 'custom';
+      gr.curves.master = ED_CURVE_PRESETS[b.dataset.curve].map(pt => pt.slice());
+      edSession.videoGrade = gr;
+      edApplyVideoVisuals();
+      edSaveCurrentProject();
+    });
+  }
+  if (edLutUploadBtn && edLutInput) {
+    edLutUploadBtn.addEventListener('click', () => edLutInput.click());
+    edLutInput.addEventListener('change', async () => {
+      const file = edLutInput.files && edLutInput.files[0];
+      edLutInput.value = '';
+      if (!file || !CGL || !edSession) return;
+      try {
+        const text = await file.text();
+        const sha = await CGL.computeSha256Hex(text);
+        const lut = CGL.parseCubeLut(text, { name: file.name, sha256: sha });
+        CGL.registerLut(lut);
+        await edDbPut('luts', { sha256: sha, name: file.name, size: lut.size, text, savedAt: Date.now() }).catch(() => {});
+        const gr = VED.normalizeGrade(edSession.videoGrade);
+        gr.lut = { name: file.name, size: lut.size, intensity: 1, sha256: sha, localPath: '' };
+        edSession.videoGrade = gr;
+        edApplyVideoVisuals();
+        edSaveCurrentProject();
+        toast('Loaded LUT ' + file.name + ' (' + lut.size + '³)', 2000);
+      } catch (err) {
+        toast('LUT error: ' + (err && err.message ? err.message : 'invalid .cube'), 2400);
+      }
+    });
+  }
+  if (edLutMix) {
+    edLutMix.addEventListener('input', () => {
+      if (!edSession || !edSession.videoGrade || !edSession.videoGrade.lut) return;
+      edSession.videoGrade.lut.intensity = Number(edLutMix.value);
+      edApplyVideoVisuals();
+    });
+    edLutMix.addEventListener('change', () => edSaveCurrentProject());
+  }
+  if (edLutClearBtn) {
+    edLutClearBtn.addEventListener('click', () => {
+      if (!edSession) return;
+      const gr = VED.normalizeGrade(edSession.videoGrade);
+      gr.lut = null;
+      edSession.videoGrade = gr;
+      edApplyVideoVisuals();
+      edSaveCurrentProject();
+    });
+  }
+  if (edScopesToggleBtn && edScopesBody) {
+    edScopesToggleBtn.addEventListener('click', () => {
+      edScopesOpen = !edScopesOpen;
+      edScopesBody.classList.toggle('hidden', !edScopesOpen);
+      edScopesToggleBtn.setAttribute('aria-expanded', String(edScopesOpen));
+      edScopesToggleBtn.textContent = edScopesOpen ? 'Hide' : 'Show';
+      if (edScopesOpen) edRenderGradeFrame(true);
+    });
+  }
+  if (edScopeModeRow && edScopeCtrl) {
+    edScopeModeRow.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scope-mode]');
+      if (!b) return;
+      edScopeCtrl.setMode(b.dataset.scopeMode);
+      edScopeModeRow.querySelectorAll('[data-scope-mode]').forEach(x => x.classList.toggle('is-active', x === b));
+      edRenderGradeFrame(true);
+    });
+  }
+  if (edVideo) {
+    edVideo.addEventListener('seeked', () => edRenderGradeFrame(false));
   }
 
   if (edDropZone) {
