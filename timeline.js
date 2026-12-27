@@ -2723,6 +2723,7 @@
 
         const pill = document.createElement('button');
         pill.type = 'button';
+        pill.dataset.wordIndex = String(i);
         pill.className = 'tl-word-pill' + (isEm ? ' is-em' : '') + (widthPx < 20 ? ' is-tight' : '');
         pill.style.left = x + 'px';
         pill.style.width = Math.floor(widthPx) + 'px';

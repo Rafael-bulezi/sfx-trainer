@@ -1,0 +1,1042 @@
+/**
+ * SOUNDFIT AI Swarm Cursor Overlay
+ * Pure UMD module (zero external deps, Node unit-testable + live browser DOM).
+ * Resolves semantic anchors (timeline, word, viewport, lint, inspector) into
+ * spring-interpolated specialist cursors (S01..S10) with click ripples, human
+ * override locks, live SSE/WebSocket rooms, and 60fps JSONL replay.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.SFX_SWARM = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const SCHEMA = 'soundfit-swarm-event/v1';
+
+  const AGENTS = [
+    { id: 'S01', name: 'Director',     color: '#F59E0B', ink: '#1f1200' },
+    { id: 'S02', name: 'Transcriber',  color: '#38BDF8', ink: '#041d2e' },
+    { id: 'S03', name: 'Typographer',  color: '#84CC16', ink: '#102400' },
+    { id: 'S04', name: 'Camera Rig',   color: '#A855F7', ink: '#1e0638' },
+    { id: 'S05', name: 'Motion',       color: '#06B6D4', ink: '#002129' },
+    { id: 'S06', name: 'Props',        color: '#FBBF24', ink: '#261700' },
+    { id: 'S07', name: 'Compositor',   color: '#EC4899', ink: '#2d061b' },
+    { id: 'S08', name: 'SFX Foley',    color: '#10B981', ink: '#002618' },
+    { id: 'S09', name: 'Audio Master', color: '#F97316', ink: '#2c1000' },
+    { id: 'S10', name: 'QA Critic',    color: '#EF4444', ink: '#2c0505' }
+  ];
+
+  const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
+  const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
+  const VALID_SURFACES = new Set(['timeline', 'word', 'viewport', 'lint', 'inspector']);
+  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue']);
+
+  function getAgent(id) {
+    const key = String(id || '').toUpperCase().trim();
+    if (key === 'HUMAN' || key === 'YOU') {
+      return { id: 'HUMAN', name: 'You', color: '#FFFFFF', ink: '#0b140e' };
+    }
+    return AGENT_MAP.get(key) || {
+      id: key || 'S00',
+      name: 'Agent',
+      color: '#58CC02',
+      ink: '#0d2200'
+    };
+  }
+
+  function normalizeAnchor(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const surface = String(raw.surface || '').toLowerCase().trim();
+    if (!VALID_SURFACES.has(surface)) return null;
+    if (surface === 'timeline') {
+      const time = Number(raw.time);
+      const track = Number.isFinite(Number(raw.track)) ? Math.max(0, Math.floor(Number(raw.track))) : 0;
+      if (!Number.isFinite(time)) return null;
+      return { surface: 'timeline', time: Math.max(0, Math.round(time * 1000) / 1000), track };
+    }
+    if (surface === 'word') {
+      const out = { surface: 'word' };
+      if (Number.isFinite(Number(raw.wordIndex))) out.wordIndex = Math.max(0, Math.floor(Number(raw.wordIndex)));
+      if (Number.isFinite(Number(raw.time))) out.time = Math.max(0, Math.round(Number(raw.time) * 1000) / 1000);
+      if (out.wordIndex == null && out.time == null) return null;
+      return out;
+    }
+    if (surface === 'viewport') {
+      const nx = Number(raw.normX);
+      const ny = Number(raw.normY);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) return null;
+      return {
+        surface: 'viewport',
+        normX: Math.max(0, Math.min(1, nx)),
+        normY: Math.max(0, Math.min(1, ny))
+      };
+    }
+    if (surface === 'lint') {
+      return {
+        surface: 'lint',
+        rule: String(raw.rule || '').slice(0, 64),
+        time: Number.isFinite(Number(raw.time)) ? Math.max(0, Number(raw.time)) : undefined
+      };
+    }
+    return {
+      surface: 'inspector',
+      control: String(raw.control || 'basic').slice(0, 32)
+    };
+  }
+
+  function normalizeEvent(raw, fallbackTs) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const agentMeta = getAgent(raw.agent);
+    const type = VALID_TYPES.has(String(raw.type || '').toLowerCase())
+      ? String(raw.type).toLowerCase()
+      : 'cursor';
+    const tsRaw = raw.ts != null ? Number(raw.ts) : (typeof fallbackTs === 'number' ? fallbackTs : Date.now());
+    const ts = Number.isFinite(tsRaw) ? tsRaw : Date.now();
+    const anchor = normalizeAnchor(raw.anchor);
+    const payload = (raw.payload && typeof raw.payload === 'object' && !Array.isArray(raw.payload))
+      ? raw.payload
+      : {};
+    const clipId = raw.clipId != null
+      ? String(raw.clipId).slice(0, 140)
+      : (payload.id != null ? String(payload.id).slice(0, 140) : '');
+    return {
+      schema: SCHEMA,
+      agent: agentMeta.id,
+      name: String(raw.name || agentMeta.name).slice(0, 32),
+      color: /^#[0-9a-f]{3,8}$/i.test(String(raw.color || '')) ? String(raw.color) : agentMeta.color,
+      type,
+      op: raw.op ? String(raw.op).slice(0, 48) : '',
+      anchor,
+      payload,
+      clipId,
+      status: String(raw.status || '').slice(0, 120),
+      ts
+    };
+  }
+
+  function parseJsonl(text) {
+    const events = [];
+    let skipped = 0;
+    const lines = String(text || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+      try {
+        const obj = JSON.parse(line);
+        const ev = normalizeEvent(obj, i * 180);
+        if (ev) events.push(ev);
+        else skipped++;
+      } catch (_) {
+        skipped++;
+      }
+    }
+    events.sort((a, b) => a.ts - b.ts);
+    return { events, skipped };
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  /**
+   * Pure semantic-to-viewport coordinate resolver.
+   * Zero raw pixels in event payloads: zooming, scrolling, or resizing the window
+   * always recomputes live cursor targets cleanly.
+   */
+  function resolveAnchor(anchor, layout) {
+    if (!anchor || !layout) return null;
+
+    if (anchor.surface === 'timeline' && layout.timelineRect && layout.timelineRect.width > 0) {
+      const tr = layout.timelineRect;
+      const pps = Math.max(1, Number(layout.pps) || 100);
+      const scrollLeft = Number(layout.scrollLeft) || 0;
+      const rawX = tr.left + (anchor.time * pps) - scrollLeft;
+      const x = clamp(rawX, tr.left + 8, tr.left + tr.width - 10);
+      const laneRect = (layout.laneRects && layout.laneRects[anchor.track]) || null;
+      let y = tr.top + tr.height * 0.5;
+      let box = null;
+      if (laneRect && laneRect.height > 0) {
+        y = laneRect.top + laneRect.height * 0.5;
+        if (rawX >= tr.left - 24 && rawX <= tr.left + tr.width + 24) {
+          box = { left: x - 18, top: laneRect.top + 2, width: 36, height: Math.max(12, laneRect.height - 4) };
+        }
+      }
+      return { x, y, box, inView: rawX >= tr.left && rawX <= tr.left + tr.width };
+    }
+
+    if (anchor.surface === 'word') {
+      const wr = layout.wordRulerRect;
+      if (anchor.wordIndex != null && layout.wordRects && layout.wordRects[anchor.wordIndex]) {
+        const w = layout.wordRects[anchor.wordIndex];
+        return {
+          x: w.left + w.width * 0.5,
+          y: w.top + w.height * 0.5,
+          box: { left: w.left - 2, top: w.top - 2, width: w.width + 4, height: w.height + 4 },
+          inView: true
+        };
+      }
+      if (wr && wr.width > 0 && anchor.time != null) {
+        const pps = Math.max(1, Number(layout.pps) || 100);
+        const scrollLeft = Number(layout.scrollLeft) || 0;
+        const rawX = wr.left + (anchor.time * pps) - scrollLeft;
+        const x = clamp(rawX, wr.left + 8, wr.left + wr.width - 10);
+        return { x, y: wr.top + wr.height * 0.5, box: null, inView: rawX >= wr.left && rawX <= wr.left + wr.width };
+      }
+      if (layout.timelineRect) {
+        return resolveAnchor({ surface: 'timeline', time: anchor.time || 0, track: 0 }, layout);
+      }
+      return null;
+    }
+
+    if (anchor.surface === 'viewport' && layout.viewportRect && layout.viewportRect.width > 0) {
+      const vr = layout.viewportRect;
+      const x = vr.left + clamp(anchor.normX, 0, 1) * vr.width;
+      const y = vr.top + clamp(anchor.normY, 0, 1) * vr.height;
+      return {
+        x,
+        y,
+        box: { left: x - 20, top: y - 20, width: 40, height: 40 },
+        inView: true
+      };
+    }
+
+    if (anchor.surface === 'lint') {
+      const ruleKey = String(anchor.rule || '').toUpperCase();
+      if (ruleKey && layout.lintRects && layout.lintRects[ruleKey]) {
+        const lr = layout.lintRects[ruleKey];
+        return {
+          x: lr.left + Math.min(lr.width * 0.65, 180),
+          y: lr.top + lr.height * 0.5,
+          box: { left: lr.left - 2, top: lr.top - 2, width: lr.width + 4, height: lr.height + 4 },
+          inView: true
+        };
+      }
+      if (layout.lintTabRect && layout.lintTabRect.width > 0) {
+        const t = layout.lintTabRect;
+        return {
+          x: t.left + t.width * 0.5,
+          y: t.top + t.height * 0.5,
+          box: { left: t.left - 2, top: t.top - 2, width: t.width + 4, height: t.height + 4 },
+          inView: true
+        };
+      }
+      return null;
+    }
+
+    if (anchor.surface === 'inspector' && layout.inspectorRect && layout.inspectorRect.width > 0) {
+      const ir = layout.inspectorRect;
+      return {
+        x: ir.left + ir.width * 0.5,
+        y: ir.top + Math.min(ir.height * 0.35, 120),
+        box: null,
+        inView: true
+      };
+    }
+
+    return null;
+  }
+
+  function shouldBlockOp(ev, locksMap) {
+    if (!ev || ev.agent === 'HUMAN' || ev.type !== 'op') return { blocked: false, reason: '' };
+    if (!MUTATING_OPS.has(ev.op)) return { blocked: false, reason: '' };
+    const cid = ev.clipId || (ev.payload && ev.payload.id) || '';
+    if (!cid || !locksMap) return { blocked: false, reason: '' };
+    const lock = locksMap instanceof Map ? locksMap.get(cid) : locksMap[cid];
+    if (lock && lock.agent === 'HUMAN') {
+      return { blocked: true, reason: 'Human override lock on "' + cid + '"' };
+    }
+    return { blocked: false, reason: '' };
+  }
+
+  function buildDemoSequence(opts) {
+    const dur = Math.max(4, Math.min(60, Number(opts && opts.durationSec) || 12));
+    const words = Array.isArray(opts && opts.words) ? opts.words : [];
+    const maxTracks = Math.max(1, Number(opts && opts.trackCount) || 4);
+    const tAt = (frac) => Math.round(clamp(frac, 0.04, 0.96) * dur * 100) / 100;
+    const wordIdx = (frac) => (words.length ? Math.min(words.length - 1, Math.floor(frac * words.length)) : 0);
+    const t0 = 0;
+    const seq = [
+      { agent: 'S01', type: 'status', ts: t0 + 0,    anchor: { surface: 'viewport', normX: 0.50, normY: 0.22 }, status: 'Briefing 10 specialists for pass 1' },
+      { agent: 'S02', type: 'op',     ts: t0 + 220,  op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.08), time: tAt(0.08) }, status: 'Indexing word onset timings' },
+      { agent: 'S03', type: 'op',     ts: t0 + 480,  op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.22), time: tAt(0.22) }, status: 'Marking kinetic emphasis beat' },
+      { agent: 'S04', type: 'op',     ts: t0 + 680,  op: 'camera_kf', anchor: { surface: 'viewport', normX: 0.50, normY: 0.34 }, status: 'Locking eye-line for punch-in' },
+      { agent: 'S05', type: 'op',     ts: t0 + 920,  op: 'wipe', anchor: { surface: 'viewport', normX: 0.72, normY: 0.55 }, status: 'Scheduling slide reveal curve' },
+      { agent: 'S06', type: 'op',     ts: t0 + 1140, op: 'prop', anchor: { surface: 'viewport', normX: 0.28, normY: 0.62 }, status: 'Placing lower-third badge zone' },
+      { agent: 'S07', type: 'op',     ts: t0 + 1320, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.535 }, status: 'Checking caption band clearance' },
+      { agent: 'S08', type: 'op',     ts: t0 + 1540, op: 'add_cue', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.18), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', file: 'reels/kenney-ui_click1.ogg', t: tAt(0.18), role: 'micro_foley', fader_db: -7.0 }, status: 'Locking micro-foley click' },
+      { agent: 'S09', type: 'op',     ts: t0 + 1760, op: 'set_gain', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.20), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', fader_db: -6.5 }, status: 'Trimming headroom under voice' },
+      { agent: 'S02', type: 'op',     ts: t0 + 1960, op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.45), time: tAt(0.45) }, status: 'Verifying mid-beat pause gap' },
+      { agent: 'S08', type: 'op',     ts: t0 + 2160, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh onset' },
+      { agent: 'S04', type: 'op',     ts: t0 + 2360, op: 'camera_kf', anchor: { surface: 'viewport', normX: 0.48, normY: 0.30 }, status: 'Easing push back to wide' },
+      { agent: 'S10', type: 'op',     ts: t0 + 2580, op: 'flag_lint', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Auditing NO_WHOOSH_ON_TEXT' },
+      { agent: 'S03', type: 'op',     ts: t0 + 2820, op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.68), time: tAt(0.68) }, status: 'Syncing numeric callout word' },
+      { agent: 'S08', type: 'op',     ts: t0 + 3020, op: 'add_cue', clipId: 'demo-cue-3', anchor: { surface: 'timeline', time: tAt(0.68), track: Math.min(2, maxTracks - 1) }, payload: { id: 'demo-cue-3', file: 'bubble-pop.wav', t: tAt(0.68), role: 'impact', fader_db: -5.5 }, status: 'Adding impact accent @ payoff' },
+      { agent: 'S05', type: 'op',     ts: t0 + 3240, op: 'motion', anchor: { surface: 'viewport', normX: 0.62, normY: 0.46 }, status: 'Balancing spring overshoot' },
+      { agent: 'S06', type: 'op',     ts: t0 + 3440, op: 'prop', anchor: { surface: 'timeline', time: tAt(0.75), track: Math.min(3, maxTracks - 1) }, status: 'Timing payoff UI chime slot' },
+      { agent: 'S07', type: 'op',     ts: t0 + 3620, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.72 }, status: 'Confirming 1-2 overlay zone cap' },
+      { agent: 'S09', type: 'op',     ts: t0 + 3820, op: 'master', anchor: { surface: 'inspector', control: 'gain' }, status: 'Checking -14 LUFS / -1 dBTP' },
+      { agent: 'S10', type: 'done',   ts: t0 + 4080, op: 'lint_pass', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA pass logged' },
+      { agent: 'S01', type: 'done',   ts: t0 + 4320, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: 'Demo swarm wave complete' }
+    ];
+    return seq.map((e) => normalizeEvent(e));
+  }
+
+  // ---------- Browser Runtime Controller ----------
+  function createController() {
+    const rt = {
+      mounted: false,
+      panelOpen: false,
+      visible: true,
+      applyOps: false,
+      mode: 'idle', // idle | connecting | live | replay | paused | error
+      modeLabel: 'Idle',
+      roomUrl: '',
+      projectId: '',
+      roomKey: '',
+      source: null, // EventSource | WebSocket
+      log: [],
+      feed: [],
+      locks: new Map(),
+      cursors: new Map(), // agentId -> { x, y, tx, ty, vx, vy, el, ringEl, boxEl, status, lastTs, rippleUntil, active }
+      replayTimer: 0,
+      replayIdx: 0,
+      replaySpeed: 1,
+      replayBaseTs: 0,
+      replayStartPerf: 0,
+      rafId: 0,
+      opts: {},
+      dom: {}
+    };
+
+    function isBrowser() {
+      return typeof window !== 'undefined' && typeof document !== 'undefined';
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function collectLayout() {
+      if (!isBrowser()) return null;
+      const vp = document.getElementById('tlScrollViewport');
+      const lanesEl = document.getElementById('tlLanesContainer');
+      const wrEl = document.getElementById('tlWordRuler');
+      const vidEl = document.getElementById('edVideo');
+      const stageEl = document.getElementById('edViewport');
+      const inspEl = document.getElementById('edInspector');
+      const lintTab = document.querySelector('[data-insp-tab="lint"]');
+
+      const tlState = (window.SFX_TIMELINE && window.SFX_TIMELINE.getState) ? window.SFX_TIMELINE.getState() : null;
+      const laneRects = {};
+      if (lanesEl) {
+        lanesEl.querySelectorAll('.tl-lane').forEach((el) => {
+          const idx = parseInt(el.dataset.track, 10);
+          if (!Number.isNaN(idx)) laneRects[idx] = el.getBoundingClientRect();
+        });
+      }
+
+      const wordRects = {};
+      if (wrEl && !wrEl.classList.contains('hidden')) {
+        wrEl.querySelectorAll('.tl-word-pill').forEach((el, domIdx) => {
+          const idxAttr = el.dataset.wordIndex;
+          const idx = idxAttr != null ? parseInt(idxAttr, 10) : domIdx;
+          wordRects[idx] = el.getBoundingClientRect();
+        });
+      }
+
+      const lintRects = {};
+      document.querySelectorAll('#edInspLintList .ed-lint-item').forEach((el) => {
+        const ruleEl = el.querySelector('.ed-lint-rule');
+        const key = ruleEl ? ruleEl.textContent.trim().toUpperCase() : '';
+        if (key && !lintRects[key]) lintRects[key] = el.getBoundingClientRect();
+      });
+
+      const videoVisible = vidEl && !vidEl.classList.contains('hidden') && vidEl.getBoundingClientRect().width > 20;
+      const stageRect = videoVisible ? vidEl.getBoundingClientRect() : (stageEl ? stageEl.getBoundingClientRect() : null);
+
+      return {
+        timelineRect: vp ? vp.getBoundingClientRect() : null,
+        scrollLeft: vp ? vp.scrollLeft : 0,
+        scrollWidth: vp ? vp.scrollWidth : 0,
+        pps: (tlState && tlState.pixelsPerSecond) || 100,
+        laneRects,
+        wordRulerRect: (wrEl && !wrEl.classList.contains('hidden')) ? wrEl.getBoundingClientRect() : null,
+        wordRects,
+        viewportRect: stageRect,
+        lintRects,
+        lintTabRect: lintTab ? lintTab.getBoundingClientRect() : null,
+        inspectorRect: inspEl ? inspEl.getBoundingClientRect() : null
+      };
+    }
+
+    function ensureCursorDom(agentId) {
+      if (rt.cursors.has(agentId)) return rt.cursors.get(agentId);
+      const meta = getAgent(agentId);
+      const layer = rt.dom.layer;
+      if (!layer) return null;
+
+      const el = document.createElement('div');
+      el.className = 'sw-cursor';
+      el.dataset.agent = meta.id;
+      el.style.setProperty('--sw-color', meta.color);
+      el.style.setProperty('--sw-ink', meta.ink);
+      el.innerHTML =
+        '<svg class="sw-arrow" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">' +
+          '<path d="M2.2 1.8 L17.6 8.2 L10.7 10.6 L8.1 17.5 Z" fill="var(--sw-color)" stroke="rgba(9,13,11,0.9)" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '</svg>' +
+        '<div class="sw-pill"><span class="sw-id">' + escapeHtml(meta.id) + '</span><span class="sw-name">' + escapeHtml(meta.name) + '</span></div>' +
+        '<div class="sw-status hidden"></div>' +
+        '<div class="sw-ripple"></div>';
+      layer.appendChild(el);
+
+      const boxEl = document.createElement('div');
+      boxEl.className = 'sw-target-box hidden';
+      boxEl.style.setProperty('--sw-color', meta.color);
+      layer.appendChild(boxEl);
+
+      const cx = (typeof window !== 'undefined' ? window.innerWidth * 0.5 : 400);
+      const cy = (typeof window !== 'undefined' ? window.innerHeight * 0.5 : 300);
+      const st = {
+        id: meta.id,
+        x: cx,
+        y: cy,
+        tx: cx,
+        ty: cy,
+        hasSpawned: false,
+        el,
+        statusEl: el.querySelector('.sw-status'),
+        rippleEl: el.querySelector('.sw-ripple'),
+        boxEl,
+        anchor: null,
+        lastTs: 0,
+        active: false,
+        rippleUntil: 0,
+        boxUntil: 0
+      };
+      rt.cursors.set(agentId, st);
+      return st;
+    }
+
+    function startAnimLoop() {
+      if (rt.rafId || !isBrowser()) return;
+      const tick = (now) => {
+        rt.rafId = 0;
+        let needMore = false;
+        const layout = rt.visible ? collectLayout() : null;
+
+        rt.cursors.forEach((c) => {
+          if (!c.active) return;
+          if (!rt.visible) {
+            c.el.style.opacity = '0';
+            c.boxEl.classList.add('hidden');
+            return;
+          }
+          if (c.anchor && layout) {
+            const pt = resolveAnchor(c.anchor, layout);
+            if (pt) {
+              c.tx = pt.x;
+              c.ty = pt.y;
+              if (pt.box && now < c.boxUntil) {
+                c.boxEl.classList.remove('hidden');
+                c.boxEl.style.left = Math.round(pt.box.left) + 'px';
+                c.boxEl.style.top = Math.round(pt.box.top) + 'px';
+                c.boxEl.style.width = Math.round(pt.box.width) + 'px';
+                c.boxEl.style.height = Math.round(pt.box.height) + 'px';
+              } else {
+                c.boxEl.classList.add('hidden');
+              }
+            }
+          }
+          const dx = c.tx - c.x;
+          const dy = c.ty - c.y;
+          if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3) {
+            c.x += dx * 0.24;
+            c.y += dy * 0.24;
+            needMore = true;
+          } else {
+            c.x = c.tx;
+            c.y = c.ty;
+          }
+          const age = now - c.lastTs;
+          const fade = age > 25000 ? Math.max(0, 1 - (age - 25000) / 5000) : 1;
+          c.el.style.opacity = fade.toFixed(2);
+          c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)';
+          if (fade > 0 && age < 30200) needMore = true;
+          else if (fade <= 0) {
+            c.active = false;
+            c.boxEl.classList.add('hidden');
+          }
+          if (now < c.rippleUntil) needMore = true;
+          else c.rippleEl.classList.remove('is-popping');
+        });
+
+        if (needMore) {
+          rt.rafId = requestAnimationFrame(tick);
+        }
+      };
+      rt.rafId = requestAnimationFrame(tick);
+    }
+
+    function pushFeed(ev, note, isBlocked) {
+      rt.feed.unshift({
+        agent: ev.agent,
+        name: ev.name,
+        color: ev.color,
+        op: ev.op || ev.type,
+        status: note || ev.status || ev.op || ev.type,
+        blocked: !!isBlocked,
+        ts: Date.now()
+      });
+      if (rt.feed.length > 40) rt.feed.length = 40;
+      renderPanel();
+    }
+
+    function applyTimelineOp(ev) {
+      if (!rt.applyOps || !isBrowser() || !window.SFX_TIMELINE) return;
+      if (ev.op === 'add_cue' && ev.payload && ev.payload.file) {
+        const t = Number(ev.payload.t != null ? ev.payload.t : (ev.anchor && ev.anchor.time)) || 0;
+        const PB = window.SFX_PIPELINE_BRIDGE;
+        const trk = PB ? PB.roleToTrackIndex(ev.payload.role, ev.payload.file) : ((ev.anchor && ev.anchor.track) || 0);
+        window.SFX_TIMELINE.addClip(ev.payload.file, trk, t, {
+          gainDb: Number.isFinite(Number(ev.payload.fader_db)) ? Number(ev.payload.fader_db) : -6.5,
+          eventId: ev.payload.id || undefined,
+          keepTrack: true
+        });
+      } else if (ev.op === 'seek' && ev.anchor && ev.anchor.time != null) {
+        window.SFX_TIMELINE.seek(ev.anchor.time);
+      }
+    }
+
+    function ingestEvent(raw, opts) {
+      const ev = normalizeEvent(raw);
+      if (!ev) return null;
+      if (!(opts && opts.skipLog)) {
+        rt.log.push(ev);
+        if (rt.log.length > 2000) rt.log.shift();
+      }
+
+      if (ev.type === 'lock' && ev.clipId) {
+        rt.locks.set(ev.clipId, { agent: ev.agent, name: ev.name, ts: ev.ts });
+        pushFeed(ev, 'Locked "' + ev.clipId + '"', false);
+        return ev;
+      }
+      if (ev.type === 'unlock' && ev.clipId) {
+        rt.locks.delete(ev.clipId);
+        pushFeed(ev, 'Unlocked "' + ev.clipId + '"', false);
+        return ev;
+      }
+
+      const guard = shouldBlockOp(ev, rt.locks);
+      if (guard.blocked) {
+        pushFeed(ev, 'HELD · ' + guard.reason, true);
+        return ev;
+      }
+
+      if (ev.type === 'op' && !(opts && opts.visualOnly)) {
+        applyTimelineOp(ev);
+      }
+
+      if (isBrowser() && rt.dom.layer && ev.agent !== 'HUMAN') {
+        const c = ensureCursorDom(ev.agent);
+        if (c) {
+          const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          c.anchor = ev.anchor || c.anchor;
+          c.active = true;
+          c.lastTs = now;
+          if (ev.type === 'op' || ev.type === 'done') {
+            c.rippleUntil = now + 520;
+            c.boxUntil = now + 1100;
+            c.rippleEl.classList.remove('is-popping');
+            void c.rippleEl.offsetWidth;
+            c.rippleEl.classList.add('is-popping');
+          }
+          if (c.statusEl) {
+            if (ev.status) {
+              c.statusEl.textContent = ev.status;
+              c.statusEl.classList.remove('hidden');
+            } else {
+              c.statusEl.classList.add('hidden');
+            }
+          }
+          const layout = collectLayout();
+          if (c.anchor && layout) {
+            const pt = resolveAnchor(c.anchor, layout);
+            if (pt) {
+              if (!c.hasSpawned) {
+                c.x = pt.x;
+                c.y = pt.y;
+                c.hasSpawned = true;
+              }
+              c.tx = pt.x;
+              c.ty = pt.y;
+              c.el.style.opacity = '1';
+              c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)';
+              if (pt.box && now < c.boxUntil) {
+                c.boxEl.classList.remove('hidden');
+                c.boxEl.style.left = Math.round(pt.box.left) + 'px';
+                c.boxEl.style.top = Math.round(pt.box.top) + 'px';
+                c.boxEl.style.width = Math.round(pt.box.width) + 'px';
+                c.boxEl.style.height = Math.round(pt.box.height) + 'px';
+              }
+            }
+          }
+          startAnimLoop();
+        }
+      }
+
+      if (!(opts && opts.quiet)) {
+        pushFeed(ev, ev.status || ev.op || ev.type, false);
+      }
+      return ev;
+    }
+
+    function ingestBatch(list, opts) {
+      if (!Array.isArray(list)) return 0;
+      let count = 0;
+      for (const item of list) {
+        if (ingestEvent(item, opts)) count++;
+      }
+      return count;
+    }
+
+    function stopReplayTimer() {
+      if (rt.replayTimer) {
+        clearTimeout(rt.replayTimer);
+        rt.replayTimer = 0;
+      }
+    }
+
+    function scheduleNextReplay() {
+      stopReplayTimer();
+      if (rt.mode !== 'replay') return;
+      if (rt.replayIdx >= rt.log.length) {
+        rt.mode = 'idle';
+        rt.modeLabel = 'Done (' + rt.log.length + ')';
+        renderPanel();
+        return;
+      }
+      const ev = rt.log[rt.replayIdx];
+      const relMs = Math.max(0, (ev.ts - rt.replayBaseTs) / Math.max(0.25, rt.replaySpeed));
+      const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - rt.replayStartPerf;
+      const waitMs = Math.max(0, Math.min(2500, relMs - elapsed));
+      rt.replayTimer = setTimeout(() => {
+        rt.replayTimer = 0;
+        if (rt.mode !== 'replay') return;
+        const cur = rt.log[rt.replayIdx++];
+        if (cur) ingestEvent(cur, { skipLog: true, visualOnly: !rt.applyOps });
+        renderPanel();
+        scheduleNextReplay();
+      }, waitMs);
+    }
+
+    function startReplay(speed) {
+      if (!rt.log.length) return;
+      if (typeof speed === 'number' && speed > 0) rt.replaySpeed = speed;
+      if (rt.replayIdx >= rt.log.length) rt.replayIdx = 0;
+      rt.mode = 'replay';
+      rt.modeLabel = 'Replay ' + rt.replaySpeed + '×';
+      rt.replayBaseTs = rt.log[0].ts;
+      const curOffset = rt.replayIdx < rt.log.length ? (rt.log[rt.replayIdx].ts - rt.replayBaseTs) : 0;
+      rt.replayStartPerf = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - (curOffset / rt.replaySpeed);
+      renderPanel();
+      scheduleNextReplay();
+    }
+
+    function pauseReplay() {
+      stopReplayTimer();
+      if (rt.mode === 'replay') {
+        rt.mode = 'paused';
+        rt.modeLabel = 'Paused';
+        renderPanel();
+      }
+    }
+
+    function resetReplay() {
+      stopReplayTimer();
+      rt.replayIdx = 0;
+      rt.mode = 'idle';
+      rt.modeLabel = rt.log.length ? ('Ready (' + rt.log.length + ')') : 'Idle';
+      rt.cursors.forEach((c) => {
+        c.active = false;
+        c.hasSpawned = false;
+        c.el.style.opacity = '0';
+        c.boxEl.classList.add('hidden');
+      });
+      renderPanel();
+    }
+
+    function runDemo() {
+      const tl = isBrowser() && window.SFX_TIMELINE && window.SFX_TIMELINE.getState ? window.SFX_TIMELINE.getState() : null;
+      const wrEl = isBrowser() ? document.querySelectorAll('#tlWordRuler .tl-word-pill') : [];
+      const seq = buildDemoSequence({
+        durationSec: (tl && tl.stageDuration) || 12,
+        words: wrEl.length ? Array.from(wrEl).map((_, i) => ({ index: i })) : [],
+        trackCount: (tl && tl.tracks && tl.tracks.length) || 4
+      });
+      rt.log = seq;
+      rt.feed = [];
+      rt.replayIdx = 0;
+      if (!rt.panelOpen) setPanelOpen(true);
+      startReplay(1);
+    }
+
+    function loadJsonlText(text, label) {
+      const parsed = parseJsonl(text);
+      if (!parsed.events.length) {
+        rt.modeLabel = 'No valid events';
+        renderPanel();
+        return { count: 0, skipped: parsed.skipped };
+      }
+      rt.log = parsed.events;
+      rt.feed = [];
+      rt.replayIdx = 0;
+      rt.modeLabel = (label || 'JSONL') + ' (' + parsed.events.length + ')';
+      if (!rt.panelOpen) setPanelOpen(true);
+      startReplay(rt.replaySpeed);
+      return { count: parsed.events.length, skipped: parsed.skipped };
+    }
+
+    function disconnect() {
+      stopReplayTimer();
+      if (rt.source) {
+        try { rt.source.close(); } catch (_) {}
+        rt.source = null;
+      }
+      if (rt.mode === 'live' || rt.mode === 'connecting') {
+        rt.mode = 'idle';
+        rt.modeLabel = 'Disconnected';
+        renderPanel();
+      }
+    }
+
+    function connect(opts) {
+      if (!isBrowser()) return;
+      disconnect();
+      const base = String((opts && opts.url) || 'http://127.0.0.1:8792').replace(/\/+$/, '');
+      const projectId = String((opts && opts.projectId) || 'default').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 64) || 'default';
+      const key = String((opts && opts.key) || '');
+      rt.roomUrl = base;
+      rt.projectId = projectId;
+      rt.roomKey = key;
+      if (rt.dom.roomInput) rt.dom.roomInput.value = base;
+      if (rt.dom.projectInput) rt.dom.projectInput.value = projectId;
+      rt.mode = 'connecting';
+      rt.modeLabel = 'Connecting…';
+      renderPanel();
+
+      const qp = key ? ('?key=' + encodeURIComponent(key)) : '';
+      const isWs = /^wss?:\/\//i.test(base) || (opts && opts.transport === 'ws');
+      if (isWs) {
+        const wsBase = base.replace(/^http/i, 'ws');
+        const ws = new WebSocket(wsBase + '/api/room/' + encodeURIComponent(projectId) + '/ws' + qp);
+        rt.source = ws;
+        ws.onopen = () => { rt.mode = 'live'; rt.modeLabel = 'Live WS · ' + projectId; renderPanel(); };
+        ws.onmessage = (m) => {
+          try {
+            const d = JSON.parse(m.data);
+            if (Array.isArray(d.events)) ingestBatch(d.events);
+            else ingestEvent(d);
+          } catch (_) {}
+        };
+        ws.onerror = () => { rt.mode = 'error'; rt.modeLabel = 'WS error'; renderPanel(); };
+        ws.onclose = () => { if (rt.source === ws) { rt.source = null; rt.mode = 'idle'; rt.modeLabel = 'Closed'; renderPanel(); } };
+      } else {
+        const es = new EventSource(base + '/api/room/' + encodeURIComponent(projectId) + '/stream' + qp);
+        rt.source = es;
+        es.onopen = () => { rt.mode = 'live'; rt.modeLabel = 'Live · ' + projectId; renderPanel(); };
+        es.onmessage = (m) => {
+          try {
+            const d = JSON.parse(m.data);
+            if (Array.isArray(d.events)) ingestBatch(d.events);
+            else ingestEvent(d);
+          } catch (_) {}
+        };
+        es.onerror = () => { rt.mode = 'error'; rt.modeLabel = 'Relay offline'; renderPanel(); };
+      }
+      // Pull existing history so late viewers immediately see recent agent activity
+      if (!isWs && typeof fetch === 'function') {
+        fetch(base + '/api/room/' + encodeURIComponent(projectId) + '/replay' + qp)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && Array.isArray(data.events) && data.events.length && rt.log.length === 0) {
+              rt.log = data.events.map((e) => normalizeEvent(e)).filter(Boolean);
+              renderPanel();
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function sendHumanLock(clipId, action) {
+      if (!clipId) return;
+      const ev = {
+        agent: 'HUMAN',
+        name: 'You',
+        type: action === 'unlock' ? 'unlock' : 'lock',
+        clipId: String(clipId),
+        status: (action === 'unlock' ? 'Unlocked ' : 'Holding ') + clipId,
+        ts: Date.now()
+      };
+      ingestEvent(ev);
+      if (rt.roomUrl && rt.projectId && typeof fetch === 'function') {
+        const qp = rt.roomKey ? ('?key=' + encodeURIComponent(rt.roomKey)) : '';
+        fetch(rt.roomUrl + '/api/room/' + encodeURIComponent(rt.projectId) + '/event' + qp, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ev)
+        }).catch(() => {});
+      }
+    }
+
+    function lockClip(clipId) { sendHumanLock(clipId, 'lock'); }
+    function unlockClip(clipId) { sendHumanLock(clipId, 'unlock'); }
+    function clearLocks() { rt.locks.clear(); renderPanel(); }
+    function setApplyOps(flag) { rt.applyOps = !!flag; renderPanel(); }
+    function setVisible(flag) {
+      rt.visible = !!flag;
+      if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !rt.visible);
+      if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
+      if (rt.visible) startAnimLoop();
+    }
+    function setPanelOpen(open) {
+      rt.panelOpen = !!open;
+      if (rt.dom.panel) rt.dom.panel.classList.toggle('hidden', !rt.panelOpen);
+      if (rt.dom.toggleBtn) rt.dom.toggleBtn.setAttribute('aria-expanded', String(rt.panelOpen));
+      renderPanel();
+    }
+
+    function renderPanel() {
+      if (!rt.mounted) return;
+      if (rt.dom.dot) {
+        rt.dom.dot.className = 'sw-dot is-' + rt.mode;
+      }
+      if (rt.dom.badge) {
+        const activeCount = Array.from(rt.cursors.values()).filter((c) => c.active).length;
+        rt.dom.badge.textContent = activeCount > 0 ? (activeCount + ' live') : String(rt.log.length || 10);
+      }
+      if (rt.dom.modeText) rt.dom.modeText.textContent = rt.modeLabel;
+      if (rt.dom.playBtn) rt.dom.playBtn.textContent = rt.mode === 'replay' ? 'Pause' : 'Replay';
+      if (rt.dom.connectBtn) rt.dom.connectBtn.textContent = rt.source ? 'Stop' : 'Live';
+      if (rt.dom.applyChk) rt.dom.applyChk.checked = rt.applyOps;
+      if (rt.dom.progress) {
+        const pct = rt.log.length ? Math.round((rt.replayIdx / rt.log.length) * 100) : 0;
+        rt.dom.progress.style.width = pct + '%';
+      }
+      if (rt.dom.locksRow) {
+        if (rt.locks.size === 0) {
+          rt.dom.locksRow.innerHTML = '';
+          rt.dom.locksRow.classList.add('hidden');
+        } else {
+          rt.dom.locksRow.classList.remove('hidden');
+          const items = [];
+          rt.locks.forEach((v, k) => {
+            items.push('<button type="button" class="sw-lock-chip" data-sw-unlock="' + escapeHtml(k) + '" title="Click to unlock">Lock: ' + escapeHtml(k.slice(0, 18)) + ' ×</button>');
+          });
+          rt.dom.locksRow.innerHTML = items.join('');
+        }
+      }
+      if (rt.dom.feedList) {
+        if (!rt.feed.length) {
+          rt.dom.feedList.innerHTML = '<div class="sw-feed-empty">Connect a live room, import swarm_events.jsonl, or run Demo to watch S01–S10 cursors.</div>';
+        } else {
+          rt.dom.feedList.innerHTML = rt.feed.slice(0, 18).map((f) =>
+            '<div class="sw-feed-item' + (f.blocked ? ' is-blocked' : '') + '">' +
+              '<span class="sw-feed-chip" style="--sw-color:' + escapeHtml(f.color) + '">' + escapeHtml(f.agent) + '</span>' +
+              '<span class="sw-feed-msg">' + escapeHtml(f.status) + '</span>' +
+            '</div>'
+          ).join('');
+        }
+      }
+      if (rt.dom.speedRow) {
+        rt.dom.speedRow.querySelectorAll('[data-sw-speed]').forEach((b) => {
+          b.classList.toggle('is-active', Number(b.dataset.swSpeed) === rt.replaySpeed);
+        });
+      }
+    }
+
+    function init(opts) {
+      if (!isBrowser() || rt.mounted) return;
+      rt.opts = opts || {};
+      const host = (opts && opts.host) || document.body;
+
+      const layer = document.createElement('div');
+      layer.id = 'swarmCursorLayer';
+      layer.className = 'sw-cursor-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+
+      const root = document.createElement('div');
+      root.id = 'swarmDock';
+      root.className = 'sw-dock';
+      root.innerHTML =
+        '<div id="swPanel" class="sw-panel hidden" role="dialog" aria-label="AI Swarm Cursors">' +
+          '<div class="sw-panel-head">' +
+            '<span class="sw-panel-title"><span id="swDot" class="sw-dot is-idle"></span>AI Swarm <small id="swModeText">Idle</small></span>' +
+            '<button type="button" id="swCloseBtn" class="sw-icon-btn" aria-label="Collapse swarm panel">×</button>' +
+          '</div>' +
+          '<div class="sw-roster">' +
+            AGENTS.map((a) => '<span class="sw-agent-dot" style="--sw-color:' + a.color + '" title="' + a.id + ' · ' + a.name + '">' + a.id.slice(1) + '</span>').join('') +
+          '</div>' +
+          '<div class="sw-controls">' +
+            '<button type="button" id="swDemoBtn" class="sw-btn is-primary" title="Play a 10-agent preview wave">Demo</button>' +
+            '<button type="button" id="swPlayBtn" class="sw-btn">Replay</button>' +
+            '<button type="button" id="swResetBtn" class="sw-btn">Reset</button>' +
+            '<button type="button" id="swJsonlBtn" class="sw-btn" title="Load swarm_events.jsonl">JSONL</button>' +
+          '</div>' +
+          '<div class="sw-speed-row" id="swSpeedRow">' +
+            '<button type="button" class="sw-speed is-active" data-sw-speed="1">1×</button>' +
+            '<button type="button" class="sw-speed" data-sw-speed="2">2×</button>' +
+            '<button type="button" class="sw-speed" data-sw-speed="5">5×</button>' +
+            '<label class="sw-apply-lbl" title="Apply add_cue/seek ops onto timeline"><input type="checkbox" id="swApplyChk"> Apply ops</label>' +
+          '</div>' +
+          '<div class="sw-connect-row">' +
+            '<input id="swRoomInput" class="sw-input" type="text" placeholder="http://127.0.0.1:8792" value="http://127.0.0.1:8792" aria-label="Swarm relay URL">' +
+            '<input id="swProjectInput" class="sw-input sw-input-sm" type="text" placeholder="project-id" value="job-1" aria-label="Swarm project id">' +
+            '<button type="button" id="swConnectBtn" class="sw-btn">Live</button>' +
+          '</div>' +
+          '<div class="sw-prog-track"><i id="swProgress"></i></div>' +
+          '<div id="swLocksRow" class="sw-locks-row hidden"></div>' +
+          '<div id="swFeedList" class="sw-feed-list"></div>' +
+          '<input id="swJsonlInput" class="hidden" type="file" accept=".jsonl,.ndjson,.json,text/plain">' +
+        '</div>' +
+        '<button type="button" id="swToggleBtn" class="sw-pill-toggle" aria-expanded="false" aria-controls="swPanel">' +
+          '<span class="sw-dot-mini"></span><span>Swarm</span><span id="swBadge" class="sw-badge">10</span>' +
+        '</button>';
+      host.appendChild(root);
+
+      rt.dom = {
+        layer,
+        root,
+        panel: root.querySelector('#swPanel'),
+        toggleBtn: root.querySelector('#swToggleBtn'),
+        closeBtn: root.querySelector('#swCloseBtn'),
+        dot: root.querySelector('#swDot'),
+        badge: root.querySelector('#swBadge'),
+        modeText: root.querySelector('#swModeText'),
+        demoBtn: root.querySelector('#swDemoBtn'),
+        playBtn: root.querySelector('#swPlayBtn'),
+        resetBtn: root.querySelector('#swResetBtn'),
+        jsonlBtn: root.querySelector('#swJsonlBtn'),
+        jsonlInput: root.querySelector('#swJsonlInput'),
+        speedRow: root.querySelector('#swSpeedRow'),
+        applyChk: root.querySelector('#swApplyChk'),
+        roomInput: root.querySelector('#swRoomInput'),
+        projectInput: root.querySelector('#swProjectInput'),
+        connectBtn: root.querySelector('#swConnectBtn'),
+        progress: root.querySelector('#swProgress'),
+        locksRow: root.querySelector('#swLocksRow'),
+        feedList: root.querySelector('#swFeedList')
+      };
+
+      rt.dom.toggleBtn.addEventListener('click', () => setPanelOpen(!rt.panelOpen));
+      rt.dom.closeBtn.addEventListener('click', () => setPanelOpen(false));
+      rt.dom.demoBtn.addEventListener('click', runDemo);
+      rt.dom.playBtn.addEventListener('click', () => {
+        if (rt.mode === 'replay') pauseReplay();
+        else if (rt.log.length) startReplay(rt.replaySpeed);
+        else runDemo();
+      });
+      rt.dom.resetBtn.addEventListener('click', resetReplay);
+      rt.dom.jsonlBtn.addEventListener('click', () => rt.dom.jsonlInput.click());
+      rt.dom.jsonlInput.addEventListener('change', async () => {
+        const f = rt.dom.jsonlInput.files && rt.dom.jsonlInput.files[0];
+        rt.dom.jsonlInput.value = '';
+        if (!f) return;
+        const text = await f.text();
+        loadJsonlText(text, f.name);
+      });
+      rt.dom.speedRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sw-speed]');
+        if (!btn) return;
+        rt.replaySpeed = Number(btn.dataset.swSpeed) || 1;
+        if (rt.mode === 'replay') startReplay(rt.replaySpeed);
+        else renderPanel();
+      });
+      rt.dom.applyChk.addEventListener('change', () => setApplyOps(rt.dom.applyChk.checked));
+      rt.dom.connectBtn.addEventListener('click', () => {
+        if (rt.source) disconnect();
+        else connect({ url: rt.dom.roomInput.value.trim(), projectId: rt.dom.projectInput.value.trim() });
+      });
+      rt.dom.locksRow.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sw-unlock]');
+        if (b) unlockClip(b.dataset.swUnlock);
+      });
+
+      rt.mounted = true;
+      renderPanel();
+    }
+
+    function getState() {
+      return {
+        mounted: rt.mounted,
+        panelOpen: rt.panelOpen,
+        visible: rt.visible,
+        applyOps: rt.applyOps,
+        mode: rt.mode,
+        modeLabel: rt.modeLabel,
+        projectId: rt.projectId,
+        logCount: rt.log.length,
+        replayIdx: rt.replayIdx,
+        replaySpeed: rt.replaySpeed,
+        lockCount: rt.locks.size,
+        activeCursors: Array.from(rt.cursors.values()).filter((c) => c.active).map((c) => c.id)
+      };
+    }
+
+    function destroy() {
+      disconnect();
+      stopReplayTimer();
+      if (rt.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rt.rafId);
+        rt.rafId = 0;
+      }
+      if (rt.dom.layer) rt.dom.layer.remove();
+      if (rt.dom.root) rt.dom.root.remove();
+      rt.cursors.clear();
+      rt.mounted = false;
+    }
+
+    return {
+      init,
+      setVisible,
+      setPanelOpen,
+      connect,
+      disconnect,
+      ingestEvent,
+      ingestBatch,
+      loadJsonlText,
+      startReplay,
+      pauseReplay,
+      resetReplay,
+      runDemo,
+      lockClip,
+      unlockClip,
+      clearLocks,
+      setApplyOps,
+      getState,
+      destroy
+    };
+  }
+
+  const defaultController = createController();
+
+  return Object.assign({
+    SCHEMA,
+    AGENTS,
+    getAgent,
+    normalizeAnchor,
+    normalizeEvent,
+    parseJsonl,
+    resolveAnchor,
+    shouldBlockOp,
+    buildDemoSequence,
+    createController
+  }, defaultController);
+});

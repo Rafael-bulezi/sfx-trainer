@@ -9,3 +9,4 @@ node_modules/
 # working material, not source
 scratch/
 model/onnx/
+server/.swarm-logs/

@@ -1,0 +1,141 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const SWARM = require(path.join(ROOT, 'swarm-overlay.js'));
+const { createSwarmRelay } = require(path.join(ROOT, 'server', 'swarm-relay.js'));
+
+test('swarm-overlay defines 10 specialist agents S01..S10 and resolves semantic anchors cleanly', () => {
+  assert.equal(SWARM.AGENTS.length, 10);
+  const ids = new Set(SWARM.AGENTS.map((a) => a.id));
+  for (let i = 1; i <= 10; i++) {
+    assert.ok(ids.has('S' + String(i).padStart(2, '0')));
+  }
+
+  const layout = {
+    timelineRect: { left: 100, top: 400, width: 800, height: 180 },
+    scrollLeft: 200,
+    pps: 100,
+    laneRects: { 1: { top: 445, height: 42 } },
+    wordRulerRect: { left: 100, top: 376, width: 800, height: 22 },
+    wordRects: { 5: { left: 320, top: 378, width: 54, height: 18 } },
+    viewportRect: { left: 20, top: 60, width: 300, height: 480 },
+    lintRects: { NO_WHOOSH_ON_TEXT: { left: 920, top: 180, width: 240, height: 64 } },
+    lintTabRect: { left: 980, top: 90, width: 90, height: 26 },
+    inspectorRect: { left: 920, top: 120, width: 250, height: 400 }
+  };
+
+  // Timeline anchor: 100 + 4.5 * 100 - 200 = 350
+  const tlPt = SWARM.resolveAnchor({ surface: 'timeline', time: 4.5, track: 1 }, layout);
+  assert.equal(tlPt.x, 350);
+  assert.equal(tlPt.y, 466);
+  assert.equal(tlPt.inView, true);
+
+  // Zoom invariance: doubling pps + adjusting scroll keeps same relative coordinate
+  const tlPtZoom = SWARM.resolveAnchor(
+    { surface: 'timeline', time: 4.5, track: 1 },
+    Object.assign({}, layout, { pps: 200, scrollLeft: 650 })
+  );
+  assert.equal(tlPtZoom.x, 350);
+
+  // Word pill lock
+  const wPt = SWARM.resolveAnchor({ surface: 'word', wordIndex: 5 }, layout);
+  assert.equal(wPt.x, 347);
+  assert.equal(wPt.y, 387);
+
+  // Normalized 9:16 viewport anchor
+  const vPt = SWARM.resolveAnchor({ surface: 'viewport', normX: 0.5, normY: 0.25 }, layout);
+  assert.equal(vPt.x, 170);
+  assert.equal(vPt.y, 180);
+
+  // Lint card anchor with fallback to tab
+  const lPt = SWARM.resolveAnchor({ surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT' }, layout);
+  assert.ok(lPt.x > 920 && lPt.y === 212);
+  const lFallback = SWARM.resolveAnchor({ surface: 'lint', rule: 'OTHER_RULE' }, layout);
+  assert.equal(lFallback.x, 1025);
+});
+
+test('swarm-overlay human override locks block AI mutations and JSONL parser sorts timestamps', () => {
+  const locks = new Map([['cue-12', { agent: 'HUMAN', name: 'You', ts: 1000 }]]);
+  const blockedEv = SWARM.normalizeEvent({
+    agent: 'S08',
+    type: 'op',
+    op: 'move_cue',
+    clipId: 'cue-12',
+    anchor: { surface: 'timeline', time: 3.1, track: 1 }
+  });
+  assert.equal(SWARM.shouldBlockOp(blockedEv, locks).blocked, true);
+
+  const safeEv = SWARM.normalizeEvent({
+    agent: 'S08',
+    type: 'op',
+    op: 'add_cue',
+    clipId: 'cue-99',
+    anchor: { surface: 'timeline', time: 4.1, track: 1 }
+  });
+  assert.equal(SWARM.shouldBlockOp(safeEv, locks).blocked, false);
+
+  const jsonl = [
+    '# comment line',
+    JSON.stringify({ agent: 'S09', type: 'op', op: 'set_gain', ts: 200, anchor: { surface: 'inspector', control: 'gain' } }),
+    'not-valid-json',
+    JSON.stringify({ agent: 'S02', type: 'op', op: 'index_words', ts: 100, anchor: { surface: 'word', wordIndex: 0 } })
+  ].join('\n');
+  const parsed = SWARM.parseJsonl(jsonl);
+  assert.equal(parsed.events.length, 2);
+  assert.equal(parsed.skipped, 1);
+  assert.equal(parsed.events[0].agent, 'S02');
+  assert.equal(parsed.events[1].agent, 'S09');
+
+  const demo = SWARM.buildDemoSequence({ durationSec: 15, words: [{}, {}, {}], trackCount: 4 });
+  assert.ok(demo.length >= 15);
+  assert.equal(new Set(demo.map((e) => e.agent)).size, 10, 'Demo uses all 10 specialists S01..S10');
+});
+
+test('local swarm-relay accepts 10 concurrent agent POSTs, persists JSONL, and serves /replay', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swarm-test-'));
+  const { server } = createSwarmRelay({ logDir: tmpDir, roomKey: 'room-secret' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  const base = 'http://127.0.0.1:' + addr.port;
+
+  try {
+    // Reject wrong room key
+    const unauth = await fetch(base + '/api/room/job-x/event?key=wrong', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agent: 'S01', type: 'status', status: 'nope' })
+    });
+    assert.equal(unauth.status, 401);
+
+    // Fire 10 concurrent agent POSTs S01..S10
+    await Promise.all(
+      SWARM.AGENTS.map((a, idx) =>
+        fetch(base + '/api/room/job-x/event?key=room-secret', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            agent: a.id,
+            type: 'op',
+            op: 'step',
+            status: a.name + ' active',
+            anchor: { surface: 'timeline', time: idx * 0.5, track: idx % 4 }
+          })
+        }).then((r) => assert.equal(r.status, 200))
+      )
+    );
+
+    const replay = await fetch(base + '/api/room/job-x/replay?key=room-secret').then((r) => r.json());
+    assert.equal(replay.count, 10);
+    assert.equal(new Set(replay.events.map((e) => e.agent)).size, 10);
+    assert.ok(fs.existsSync(path.join(tmpDir, 'job-x.jsonl')));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
