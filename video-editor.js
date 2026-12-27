@@ -115,6 +115,57 @@
     }));
   }
 
+  function normalizeTransform(t) {
+    const src = (t && typeof t === 'object') ? t : {};
+    return {
+      scale: round3(clamp(src.scale != null ? Number(src.scale) : 1, 1, 2)),
+      panX: round3(clamp(src.panX != null ? Number(src.panX) : 0, -40, 40)),
+      panY: round3(clamp(src.panY != null ? Number(src.panY) : 0, -40, 40)),
+      rotateDeg: round3(clamp(src.rotateDeg != null ? Number(src.rotateDeg) : 0, -15, 15))
+    };
+  }
+
+  function normalizeGrade(g) {
+    const src = (g && typeof g === 'object') ? g : {};
+    return {
+      brightness: round3(clamp(src.brightness != null ? Number(src.brightness) : 1, 0.5, 1.5)),
+      contrast: round3(clamp(src.contrast != null ? Number(src.contrast) : 1, 0.5, 1.6)),
+      saturate: round3(clamp(src.saturate != null ? Number(src.saturate) : 1, 0, 2)),
+      sepia: round3(clamp(src.sepia != null ? Number(src.sepia) : 0, 0, 0.6))
+    };
+  }
+
+  function buildCssTransform(t) {
+    const nt = normalizeTransform(t);
+    if (nt.scale === 1 && nt.panX === 0 && nt.panY === 0 && nt.rotateDeg === 0) return 'none';
+    return 'translate(' + nt.panX + '%, ' + nt.panY + '%) scale(' + nt.scale + ') rotate(' + nt.rotateDeg + 'deg)';
+  }
+
+  function buildCssFilter(g) {
+    const ng = normalizeGrade(g);
+    if (ng.brightness === 1 && ng.contrast === 1 && ng.saturate === 1 && ng.sepia === 0) return 'none';
+    return 'brightness(' + ng.brightness + ') contrast(' + ng.contrast + ') saturate(' + ng.saturate + ') sepia(' + ng.sepia + ')';
+  }
+
+  function drawFrameWithProps(ctx2d, videoEl, outW, outH, session) {
+    const tr = normalizeTransform(session && session.videoTransform);
+    const gr = normalizeGrade(session && session.videoGrade);
+    const hasTr = tr.scale !== 1 || tr.panX !== 0 || tr.panY !== 0 || tr.rotateDeg !== 0;
+    const filterStr = buildCssFilter(gr);
+    ctx2d.save();
+    if (hasTr) {
+      ctx2d.fillStyle = '#090d0b';
+      ctx2d.fillRect(0, 0, outW, outH);
+      ctx2d.translate(outW * (0.5 + tr.panX / 100), outH * (0.5 + tr.panY / 100));
+      if (tr.rotateDeg !== 0) ctx2d.rotate((tr.rotateDeg * Math.PI) / 180);
+      if (tr.scale !== 1) ctx2d.scale(tr.scale, tr.scale);
+      ctx2d.translate(-outW * 0.5, -outH * 0.5);
+    }
+    if ('filter' in ctx2d) ctx2d.filter = filterStr;
+    ctx2d.drawImage(videoEl, 0, 0, outW, outH);
+    ctx2d.restore();
+  }
+
   function createSession(source) {
     const src = source || {};
     const duration = Math.max(MIN_SEGMENT_SEC, Number(src.duration) || 0);
@@ -135,6 +186,9 @@
       videoMuted: false,
       videoVolume: 0.85,
       videoVoiceFx: 'none',
+      videoTransform: normalizeTransform(null),
+      videoGrade: normalizeGrade(null),
+      playbackRate: 1,
       videoKeyframes: [],
       history: [],
       redoStack: []
@@ -405,6 +459,9 @@
         voiceFx: sess.videoVoiceFx || 'none',
         keyframes: Array.isArray(sess.videoKeyframes) ? sess.videoKeyframes.slice() : []
       },
+      videoTransform: normalizeTransform(sess.videoTransform),
+      videoGrade: normalizeGrade(sess.videoGrade),
+      playbackRate: round3(clamp(sess.playbackRate || 1, 0.5, 2)),
       editedDurationSec: editedDurationSec,
       segments: ranges.map((r) => ({
         index: r.index,
@@ -712,7 +769,7 @@
       });
 
       await seekElement(expVideo, ranges[0].segment.srcStart);
-      ctx2d.drawImage(expVideo, 0, 0, outW, outH);
+      drawFrameWithProps(ctx2d, expVideo, outW, outH, session);
       requestCanvasFrame();
 
       recorder.start(150);
@@ -813,7 +870,7 @@
           const endTol = Math.min(0.008, 0.5 / fps);
           const drawCurrent = () => {
             if (expVideo.currentTime !== lastDrawnTime) {
-              ctx2d.drawImage(expVideo, 0, 0, outW, outH);
+              drawFrameWithProps(ctx2d, expVideo, outW, outH, session);
               requestCanvasFrame();
               lastDrawnTime = expVideo.currentTime;
             }
@@ -924,6 +981,10 @@
     sanitizeFilename,
     applyClipFadeEnvelope,
     createMasterLimiter,
+    normalizeTransform,
+    normalizeGrade,
+    buildCssTransform,
+    buildCssFilter,
     triggerDownload,
     pickSupportedWebMMime,
     exportWebM

@@ -482,3 +482,30 @@ test('Gemini bug-hunt regressions: unique clip labels, splitClipAtTime trim & ke
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.doesNotThrow(() => new Function(scripts[scripts.length - 1][1]), 'App inline script must parse cleanly');
 });
+
+test('video-editor transform, color grade, and playback speed helpers clamp and flow into EDL', () => {
+  assert.equal(typeof VED.normalizeTransform, 'function');
+  assert.equal(typeof VED.normalizeGrade, 'function');
+  assert.equal(typeof VED.buildCssTransform, 'function');
+  assert.equal(typeof VED.buildCssFilter, 'function');
+
+  assert.equal(VED.buildCssTransform({ scale: 1, panX: 0, panY: 0, rotateDeg: 0 }), 'none');
+  assert.equal(VED.buildCssFilter({ brightness: 1, contrast: 1, saturate: 1, sepia: 0 }), 'none');
+
+  const tr = VED.normalizeTransform({ scale: 5, panX: -99, panY: 20, rotateDeg: 45 });
+  assert.deepEqual(tr, { scale: 2, panX: -40, panY: 20, rotateDeg: 15 });
+  assert.ok(VED.buildCssTransform(tr).includes('scale(2)'));
+
+  const gr = VED.normalizeGrade({ brightness: 1.1, contrast: 1.2, saturate: 2.5, sepia: 0.9 });
+  assert.deepEqual(gr, { brightness: 1.1, contrast: 1.2, saturate: 2, sepia: 0.6 });
+  assert.ok(VED.buildCssFilter(gr).includes('contrast(1.2)'));
+
+  const sess = VED.createSession({ id: 'tr-test', name: 'Tr.mp4', duration: 6, fps: 30 });
+  sess.videoTransform = { scale: 1.25, panX: 0, panY: -4, rotateDeg: 0 };
+  sess.videoGrade = { brightness: 1.04, contrast: 1.18, saturate: 1.22, sepia: 0 };
+  sess.playbackRate = 1.5;
+  const edl = VED.buildEDL(sess, { clips: [], tracks: [] });
+  assert.equal(edl.videoTransform.scale, 1.25);
+  assert.equal(edl.videoGrade.contrast, 1.18);
+  assert.equal(edl.playbackRate, 1.5);
+});

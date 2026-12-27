@@ -626,6 +626,14 @@
         tl.seek(ev.anchor.time);
         return { applied: true, action: 'seek' };
       }
+      if (ev.op === 'camera_kf' && typeof rt.opts.onCameraOp === 'function') {
+        rt.opts.onCameraOp(ev.payload || {}, ev);
+        return { applied: true, action: 'camera_kf' };
+      }
+      if ((ev.op === 'motion' || ev.op === 'prop' || ev.op === 'wipe') && typeof rt.opts.onStageOverlayOp === 'function') {
+        rt.opts.onStageOverlayOp(ev);
+        return { applied: true, action: ev.op };
+      }
       return { applied: false };
     }
 
@@ -996,8 +1004,9 @@
     }
 
     function init(opts) {
-      if (!isBrowser() || rt.mounted) return;
-      rt.opts = opts || {};
+      if (!isBrowser()) return;
+      if (opts && typeof opts === 'object') rt.opts = Object.assign({}, rt.opts, opts);
+      if (rt.mounted) return;
       const host = (opts && opts.host) || document.body;
 
       const layer = document.createElement('div');

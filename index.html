@@ -4991,22 +4991,25 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   flex:1 1 auto;
   min-height:0;
   display:grid;
-  grid-template-columns:clamp(320px,min(38vw,calc((100dvh - var(--ed-top-h) - var(--ed-tr-h) - 20px) * var(--ed-ar) + 20px)),540px) minmax(0,1fr);
+  grid-template-columns:clamp(248px,20vw,288px) minmax(0,1fr) clamp(264px,21vw,308px);
+  grid-template-rows:minmax(0,1fr) auto;
   overflow:hidden;
 }
 #editorScreen .ed-stage-col{
-  grid-column:1;
+  grid-column:2;
+  grid-row:1;
   min-width:0;
   min-height:0;
   display:flex;
   flex-direction:column;
   background:var(--bg-deep);
   border-right:1px solid var(--line);
+  border-left:1px solid var(--line);
   overflow:hidden;
   container-type:inline-size;
   container-name:ed-stage;
 }
-[data-theme="dark"] #editorScreen .ed-stage-col{border-right-color:#1c2d21;}
+[data-theme="dark"] #editorScreen .ed-stage-col{border-color:#1c2d21;}
 #editorScreen .ed-transport{
   flex:none;
   min-height:var(--ed-tr-h);
@@ -5023,34 +5026,34 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-tr-right{grid-column:2 / -1;grid-row:2;justify-content:flex-end;}
   #editorScreen .ed-vol-slider{width:56px;}
 }
-#editorScreen .ed-studio-col{
-  grid-column:2;
-  min-width:0;
-  min-height:0;
-  display:grid;
-  grid-template-rows:minmax(200px,1fr) auto;
-  overflow:hidden;
-  background:var(--ed-panel);
-}
-#editorScreen .ed-studio-top{
+#editorScreen .ed-studio-col,#editorScreen .ed-studio-top{display:contents;}
+#editorScreen .ed-sfx-col{
+  grid-column:1;
   grid-row:1;
   min-width:0;
   min-height:0;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) clamp(268px,24vw,320px);
-  overflow:hidden;
-}
-#editorScreen .ed-sfx-col{
-  grid-column:1;
-  min-width:0;
-  min-height:0;
-  border-right:1px solid var(--line);
+  border-right:0;
   background:var(--ed-panel);
   display:flex;
   flex-direction:column;
   overflow:hidden;
   container-type:inline-size;
   container-name:ed-sfx;
+}
+#editorScreen .ed-inspector{
+  grid-column:3;
+  grid-row:1;
+  border-left:0;
+}
+#editorScreen #edTimelineSlot{
+  grid-column:1 / -1;
+  grid-row:2;
+  min-width:0;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  border-top:1px solid var(--line);
+  background:var(--ed-panel);
 }
 [data-theme="dark"] #editorScreen .ed-sfx-col{border-right-color:#1c2d21;}
 #editorScreen .ed-sfx-list{contain:layout style paint;}
@@ -5064,7 +5067,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-sfx-empty{grid-column:1 / -1;}
 }
 #editorScreen .ed-inspector{
-  grid-column:2;
+  grid-column:3;
+  grid-row:1;
   min-width:0;
   min-height:0;
   border-left:0;
@@ -5074,10 +5078,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   overflow:hidden;
 }
 #editorScreen #edTimelineSlot{
+  grid-column:1 / -1;
   grid-row:2;
   min-width:0;
   min-height:0;
-  max-height:min(390px,52dvh);
+  max-height:min(265px,45dvh);
   display:flex;
   flex-direction:column;
   border-top:1px solid var(--line);
@@ -5085,6 +5090,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   overflow:hidden;
 }
 #editorScreen #edTimelineSlot #sfxTimeline{
+  --tl-lane-h:34px;
+  flex:1 1 auto;
+  min-height:0;
   width:100%;
   min-width:0;
   max-height:100%;
@@ -5093,7 +5101,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   border-radius:0;
   box-shadow:none;
 }
-#editorScreen #edTimelineSlot .tl-body{min-height:0;overflow-y:auto;}
+#editorScreen #edTimelineSlot .tl-body{flex:1 1 auto;min-height:0;overflow-y:auto;}
 
 /* Perf & stacking fixes across the app */
 .ov-vid-sound{backdrop-filter:none;background:rgba(12,18,14,.88);}
@@ -5105,8 +5113,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .tl-clip.is-selected{border-color:#fff !important;}
 
 @media (max-width:1180px){
-  #editorScreen .ed-workspace{grid-template-columns:clamp(280px,34vw,390px) minmax(0,1fr);}
-  #editorScreen .ed-studio-top{grid-template-columns:minmax(220px,1fr) clamp(238px,26vw,268px);}
+  #editorScreen .ed-workspace{grid-template-columns:232px minmax(0,1fr) 252px;}
 }
 @media (max-width:900px){
   #editorScreen{height:auto;min-height:100dvh;overflow-y:auto;}
@@ -5117,16 +5124,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-vlib-btn-name{min-width:0;flex:1 1 auto;}
   #editorScreen .ed-btn.primary{padding:0 11px;font-size:11.5px;}
   #editorScreen .ed-workspace{display:flex;flex-direction:column;overflow:visible;}
-  #editorScreen .ed-stage-col{flex:none;border-right:0;border-bottom:1px solid var(--line);min-width:0;width:100%;}
+  #editorScreen .ed-stage-col{flex:none;border-right:0;border-left:0;border-bottom:1px solid var(--line);min-width:0;width:100%;}
   #editorScreen .ed-viewport{height:min(48dvh,420px);flex:none;}
   #editorScreen .ed-transport{height:auto;min-height:var(--ed-tr-h);grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;row-gap:6px;padding:6px 10px;}
   #editorScreen .ed-tr-center{grid-column:1 / -1;grid-row:1;justify-content:center;}
   #editorScreen .ed-tr-left{grid-column:1;grid-row:2;}
   #editorScreen .ed-tr-right{grid-column:2 / -1;grid-row:2;justify-content:flex-end;}
-  #editorScreen .ed-studio-col{display:flex;flex-direction:column;overflow:visible;width:100%;min-width:0;}
-  #editorScreen .ed-studio-top{display:flex;flex-direction:column;overflow:visible;width:100%;min-width:0;}
+  #editorScreen .ed-studio-col,#editorScreen .ed-studio-top{display:flex;flex-direction:column;overflow:visible;width:100%;min-width:0;}
   #editorScreen .ed-sfx-col{display:flex !important;width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line);max-height:320px;}
-  #editorScreen .ed-inspector{display:flex !important;width:100%;min-width:0;max-height:380px;}
+  #editorScreen .ed-inspector{display:flex !important;width:100%;min-width:0;max-height:420px;}
   #editorScreen #edTimelineSlot{max-height:none;order:-1;border-top:0;border-bottom:1px solid var(--line);width:100%;min-width:0;}
 }
 @media (max-width:820px){
@@ -5353,6 +5359,132 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 .sw-feed-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 @media (max-width:640px){.sw-dock{right:8px;bottom:8px;}.sw-panel{width:calc(100vw - 16px);}}
+
+/* ---------- Real Video-Editor Upgrades (Monitor guides, live captions, V1/T1 tracks, Transform/Grade/Speed) ---------- */
+#editorScreen .ed-viewport{display:flex;align-items:center;justify-content:center;padding:10px;}
+.ed-stage-inner{
+  position:relative;width:100%;height:100%;max-width:100%;max-height:100%;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#090d0b;
+  container-type:inline-size;
+}
+.ed-stage-inner.ar-9x16{width:auto;height:100%;aspect-ratio:9 / 16;}
+.ed-stage-inner.ar-1x1{width:auto;height:100%;aspect-ratio:1 / 1;}
+.ed-stage-inner.ar-16x9{width:100%;height:auto;aspect-ratio:16 / 9;}
+#editorScreen .ed-stage-inner .ed-video{
+  position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;object-fit:contain;
+  transition:transform 220ms cubic-bezier(.2,.9,.25,1);transform-origin:50% 50%;
+}
+.ed-guides-bar{
+  position:absolute;top:16px;left:16px;z-index:18;display:flex;align-items:center;gap:4px;
+  padding:3px;border-radius:999px;background:rgba(9,14,11,.74);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(6px);
+}
+.ed-guide-btn{
+  height:22px;padding:0 8px;border-radius:999px;border:0;background:transparent;color:#d6e7db;
+  font:800 9.5px/1 var(--mono);cursor:pointer;
+}
+.ed-guide-btn:hover{background:rgba(255,255,255,.12);}
+.ed-guide-btn.is-on{background:var(--green);color:#0b2000;}
+.ed-safe-guide{position:absolute;inset:0;pointer-events:none;z-index:9;}
+.ed-safe-top{position:absolute;left:0;right:0;top:0;height:10%;background:rgba(255,75,75,.14);border-bottom:1px dashed rgba(255,122,122,.7);}
+.ed-safe-bot{position:absolute;left:0;right:0;bottom:0;height:20%;background:rgba(255,75,75,.14);border-top:1px dashed rgba(255,122,122,.7);}
+.ed-safe-right{position:absolute;top:25%;bottom:20%;right:0;width:15%;background:rgba(255,75,75,.14);border-left:1px dashed rgba(255,122,122,.7);}
+.ed-safe-tag{position:absolute;top:10.5%;left:8px;font:800 8.5px/1 var(--mono);color:#ff9e9e;letter-spacing:.05em;text-transform:uppercase;}
+.ed-thirds-guide{position:absolute;inset:0;pointer-events:none;z-index:8;}
+.ed-thirds-v1,.ed-thirds-v2{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.28);}
+.ed-thirds-v1{left:33.33%;}.ed-thirds-v2{left:66.66%;}
+.ed-thirds-h1,.ed-thirds-h2{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.28);}
+.ed-thirds-h1{top:33.33%;}.ed-thirds-h2{top:66.66%;}
+.ed-eyeline{position:absolute;left:12%;right:12%;top:34%;border-top:1.5px dashed rgba(168,85,247,.82);}
+.ed-eyeline span{position:absolute;left:0;top:2px;font:800 8px/1 var(--mono);color:#d8b4fe;text-transform:uppercase;}
+.ed-live-overlays{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden;}
+.ed-live-cap{
+  position:absolute;left:8%;right:8%;transform:translateY(-50%);text-align:center;
+  font:900 clamp(9px,8.5cqw,18px)/1.12 var(--display);color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.9),0 1px 2px rgba(0,0,0,.95);
+  display:flex;flex-wrap:wrap;justify-content:center;gap:2px 4px;
+}
+.ed-live-cap .w{padding:0 2px;border-radius:4px;}
+.ed-live-cap .w.is-cur{background:rgba(88,204,2,.28);color:#d8ffbe;}
+.ed-live-cap .w.is-em{color:var(--cap-em,#F0A85A);font-style:italic;}
+.ed-live-insert{
+  position:absolute;left:50%;top:18%;transform:translateX(-50%);max-width:78%;
+  padding:6px 12px;border-radius:10px;border:1.5px solid rgba(255,255,255,.28);
+  background:rgba(12,18,14,.84);color:#f8fafc;backdrop-filter:blur(6px);
+  font:800 12px/1.2 var(--display);box-shadow:0 6px 20px rgba(0,0,0,.45);
+}
+.ed-swarm-card{
+  position:absolute;right:12px;bottom:14%;max-width:65%;padding:5px 10px;border-radius:9px;
+  border:1.5px solid #06B6D4;background:rgba(6,28,36,.88);color:#cffafe;
+  font:800 10.5px/1.2 var(--mono);box-shadow:0 4px 16px rgba(0,0,0,.45);
+}
+
+/* Unified V1 Video Filmstrip + T1 Caption/Insert Track synced above SFX Timeline */
+.ed-vtrack-wrap{
+  flex:none;width:100%;display:grid;grid-template-columns:140px minmax(0,1fr);
+  border-bottom:1px solid var(--line);background:var(--surface);overflow:hidden;
+}
+[data-theme="dark"] .ed-vtrack-wrap{background:#0b130e;border-bottom-color:#1c2d21;}
+.ed-vtrack-headers{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--surface-2);}
+[data-theme="dark"] .ed-vtrack-headers{background:#0d140f;border-right-color:#1c2d21;}
+.ed-vtrack-hdr{
+  display:flex;align-items:center;gap:6px;padding:0 10px;font:800 9.5px/1 var(--mono);
+  letter-spacing:.04em;color:var(--ink-soft);border-bottom:1px solid var(--line);
+}
+[data-theme="dark"] .ed-vtrack-hdr{border-bottom-color:#1c2d21;}
+.ed-vtrack-hdr.is-t1{height:22px;}
+.ed-vtrack-hdr.is-v1{height:40px;border-bottom:0;}
+.ed-vtrack-tag{
+  display:inline-grid;place-items:center;min-width:20px;height:16px;padding:0 4px;border-radius:4px;
+  font:900 8.5px/1 var(--mono);
+}
+.ed-vtrack-hdr.is-t1 .ed-vtrack-tag{background:rgba(240,168,90,.2);color:#d97706;}
+[data-theme="dark"] .ed-vtrack-hdr.is-t1 .ed-vtrack-tag{color:#fdba74;}
+.ed-vtrack-hdr.is-v1 .ed-vtrack-tag{background:rgba(28,176,246,.2);color:#0369a1;}
+[data-theme="dark"] .ed-vtrack-hdr.is-v1 .ed-vtrack-tag{color:#7dd3fc;}
+.ed-vtrack-scroll{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+.ed-vtrack-scroll::-webkit-scrollbar{display:none;}
+.ed-vtrack-canvas{position:relative;min-width:100%;}
+.ed-t1-lane{position:relative;height:22px;border-bottom:1px solid var(--line);background:var(--surface-2);}
+[data-theme="dark"] .ed-t1-lane{background:#0d1610;border-bottom-color:#1c2d21;}
+.ed-v1-lane{position:relative;height:40px;background:var(--bg-deep);}
+[data-theme="dark"] .ed-v1-lane{background:#09100c;}
+.ed-t1-clip{
+  position:absolute;top:2px;height:17px;padding:0 5px;border-radius:4px;overflow:hidden;
+  border:1px solid #d97706;background:rgba(240,168,90,.22);color:var(--ink);
+  font:700 9px/15px var(--body);white-space:nowrap;text-overflow:clip;cursor:pointer;box-sizing:border-box;
+}
+[data-theme="dark"] .ed-t1-clip{color:#ffedd5;background:rgba(240,168,90,.2);}
+.ed-t1-clip.is-insert{border-color:#06B6D4;background:rgba(6,182,212,.22);}
+[data-theme="dark"] .ed-t1-clip.is-insert{color:#cffafe;}
+.ed-v1-clip{
+  position:absolute;top:3px;height:34px;border-radius:6px;overflow:hidden;cursor:pointer;box-sizing:border-box;
+  border:1.5px solid #0284c7;background:#0f2433;display:flex;align-items:stretch;
+}
+.ed-v1-clip.is-selected{border-color:var(--green);box-shadow:0 0 0 1px var(--green);}
+.ed-v1-clip.is-muted{opacity:.52;border-color:#ef4444;}
+.ed-v1-thumbs{position:absolute;inset:0;display:flex;pointer-events:none;opacity:.82;}
+.ed-v1-thumbs img{flex:1 1 0;min-width:0;height:100%;object-fit:cover;}
+.ed-v1-label{
+  position:relative;z-index:2;align-self:flex-start;margin:3px 0 0 5px;padding:1px 5px;border-radius:4px;
+  background:rgba(9,14,11,.78);color:#f1f8ee;font:800 8.5px/1.2 var(--mono);white-space:nowrap;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;
+}
+.ed-vtrack-playhead{
+  position:absolute;top:0;bottom:0;width:2px;background:var(--green);pointer-events:none;z-index:8;
+}
+.ed-preset-row{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;}
+.ed-speed-row{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;}
+.ed-mini-chip{
+  height:23px;padding:0 4px;border-radius:6px;border:1.5px solid var(--line-strong);
+  background:var(--surface);color:var(--ink-soft);font:800 9.5px/1 var(--mono);cursor:pointer;
+}
+.ed-mini-chip:hover{border-color:var(--green);color:var(--ink);}
+.ed-mini-chip.is-active{background:var(--green);border-color:var(--green-deep);color:var(--green-ink);}
+.ed-grade-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;}
+.ed-grade-item{display:flex;flex-direction:column;gap:3px;}
+.ed-grade-item span{display:flex;justify-content:space-between;font:700 9px/1 var(--mono);color:var(--muted);}
+@media (max-width:1100px){.ed-vtrack-wrap{grid-template-columns:95px minmax(0,1fr);}}
+@media (max-width:480px){.ed-vtrack-wrap{grid-template-columns:34px minmax(0,1fr);}.ed-vtrack-name{display:none;}}
 
 </style>
 </head>
@@ -6143,8 +6275,32 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   <div class="ed-workspace">
     <div class="ed-stage-col">
       <div id="edViewport" class="ed-viewport">
-        <video id="edVideo" class="ed-video hidden" playsinline preload="auto"></video>
-        <div id="edCaptionBandGuide" class="ed-cap-band-guide hidden" aria-hidden="true"><span>Caption band</span></div>
+        <div id="edStageInner" class="ed-stage-inner">
+          <video id="edVideo" class="ed-video hidden" playsinline preload="auto"></video>
+          <div id="edCaptionBandGuide" class="ed-cap-band-guide hidden" aria-hidden="true"><span>Caption band</span></div>
+          <div id="edSafeZoneGuide" class="ed-safe-guide hidden" aria-hidden="true">
+            <div class="ed-safe-top"></div>
+            <div class="ed-safe-bot"></div>
+            <div class="ed-safe-right"></div>
+            <span class="ed-safe-tag">9:16 UI safe zone</span>
+          </div>
+          <div id="edThirdsGuide" class="ed-thirds-guide hidden" aria-hidden="true">
+            <div class="ed-thirds-v1"></div><div class="ed-thirds-v2"></div>
+            <div class="ed-thirds-h1"></div><div class="ed-thirds-h2"></div>
+            <div class="ed-eyeline"><span>Eye-line 34%</span></div>
+          </div>
+          <div id="edLiveOverlays" class="ed-live-overlays hidden" aria-hidden="true">
+            <div id="edLiveInserts"></div>
+            <div id="edLiveCaption" class="ed-live-cap"></div>
+            <div id="edSwarmStageCard" class="ed-swarm-card hidden"></div>
+          </div>
+        </div>
+        <div id="edGuidesBar" class="ed-guides-bar" role="toolbar" aria-label="Monitor guides">
+          <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
+          <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
+          <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
+          <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
+        </div>
         <div id="edEmpty" class="ed-empty">
           <p class="ed-empty-title">Drop any video clip here</p>
           <p class="ed-empty-sub">Any size, any aspect ratio. Layer SFX &amp; music, dial in Voice FX, and export.</p>
@@ -6327,6 +6483,49 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <button id="edResetBtn" class="ed-btn" type="button" title="Reset trim &amp; cuts">Reset</button>
             </div>
           </div>
+          <div class="ed-insp-card">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">Speed</span>
+              <span id="edSpeedVal" class="ed-insp-val">1×</span>
+            </div>
+            <div id="edSpeedRow" class="ed-speed-row" role="group" aria-label="Playback speed">
+              <button type="button" class="ed-mini-chip" data-ed-speed="0.5">0.5×</button>
+              <button type="button" class="ed-mini-chip" data-ed-speed="0.75">0.75</button>
+              <button type="button" class="ed-mini-chip is-active" data-ed-speed="1">1×</button>
+              <button type="button" class="ed-mini-chip" data-ed-speed="1.25">1.25</button>
+              <button type="button" class="ed-mini-chip" data-ed-speed="1.5">1.5×</button>
+              <button type="button" class="ed-mini-chip" data-ed-speed="2">2×</button>
+            </div>
+          </div>
+          <div class="ed-insp-card">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">Camera / Transform</span>
+              <button id="edTrResetBtn" class="ed-mini-chip" type="button">Reset</button>
+            </div>
+            <div class="ed-grade-grid">
+              <label class="ed-grade-item"><span>Scale <b id="edTrScaleVal">100%</b></span><input id="edTrScale" class="ed-insp-range" type="range" min="1" max="2" step="0.02" value="1"></label>
+              <label class="ed-grade-item"><span>Rotate <b id="edTrRotVal">0°</b></span><input id="edTrRot" class="ed-insp-range" type="range" min="-15" max="15" step="0.5" value="0"></label>
+              <label class="ed-grade-item"><span>Pan X <b id="edTrXVal">0%</b></span><input id="edTrX" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
+              <label class="ed-grade-item"><span>Pan Y <b id="edTrYVal">0%</b></span><input id="edTrY" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
+            </div>
+          </div>
+          <div class="ed-insp-card">
+            <div class="ed-insp-row">
+              <span class="ed-insp-lbl">Color Grade</span>
+              <button id="edGrResetBtn" class="ed-mini-chip" type="button">Reset</button>
+            </div>
+            <div id="edGradePresets" class="ed-preset-row">
+              <button type="button" class="ed-mini-chip is-active" data-ed-lut="clean">Clean</button>
+              <button type="button" class="ed-mini-chip" data-ed-lut="punch">Punch</button>
+              <button type="button" class="ed-mini-chip" data-ed-lut="cinema">Cinema</button>
+            </div>
+            <div class="ed-grade-grid">
+              <label class="ed-grade-item"><span>Bright <b id="edGrBrVal">1.00</b></span><input id="edGrBr" class="ed-insp-range" type="range" min="0.5" max="1.5" step="0.02" value="1"></label>
+              <label class="ed-grade-item"><span>Contrast <b id="edGrCtVal">1.00</b></span><input id="edGrCt" class="ed-insp-range" type="range" min="0.5" max="1.6" step="0.02" value="1"></label>
+              <label class="ed-grade-item"><span>Saturate <b id="edGrSaVal">1.00</b></span><input id="edGrSa" class="ed-insp-range" type="range" min="0" max="2" step="0.02" value="1"></label>
+              <label class="ed-grade-item"><span>Warm <b id="edGrWaVal">0.00</b></span><input id="edGrWa" class="ed-insp-range" type="range" min="0" max="0.6" step="0.02" value="0"></label>
+            </div>
+          </div>
         </div>
 
         <!-- Sector 2: VOICE FX (CapCut 3x3 Visual Icon Grid applied directly to selected SFX/Music/Video) -->
@@ -6355,7 +6554,21 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     </aside>
       </div>
 
-      <div id="edTimelineSlot" aria-label="Synced SFX multi-track dock"></div>
+      <div id="edTimelineSlot" aria-label="Synced video, caption, and SFX multi-track dock">
+        <div id="edVideoTrackWrap" class="ed-vtrack-wrap">
+          <div class="ed-vtrack-headers">
+            <div class="ed-vtrack-hdr is-t1"><span class="ed-vtrack-tag">T1</span><span class="ed-vtrack-name">Captions</span></div>
+            <div class="ed-vtrack-hdr is-v1"><span class="ed-vtrack-tag">V1</span><span class="ed-vtrack-name">Video</span></div>
+          </div>
+          <div id="edVideoTrackScroll" class="ed-vtrack-scroll">
+            <div id="edVideoTrackCanvas" class="ed-vtrack-canvas">
+              <div id="edT1Lane" class="ed-t1-lane"></div>
+              <div id="edV1Lane" class="ed-v1-lane"></div>
+              <div id="edVTrackPlayhead" class="ed-vtrack-playhead"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </main>
@@ -6468,10 +6681,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="overlay.js?v=20261226a"></script>
 <script src="pack.js?v=20261028"></script>
 <script src="video-stage.js?v=20261226a"></script>
-<script src="video-editor.js?v=20261226a"></script>
-<script src="pipeline-bridge.js?v=20261227f"></script>
-<script src="swarm-overlay.js?v=20261227g"></script>
-<script src="timeline.js?v=20261227f"></script>
+<script src="video-editor.js?v=20261227h"></script>
+<script src="pipeline-bridge.js?v=20261227h"></script>
+<script src="swarm-overlay.js?v=20261227h"></script>
+<script src="timeline.js?v=20261227h"></script>
 
 <script>
 (() => {
@@ -13861,6 +14074,60 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   const edExportPlanRow   = $('#edExportPlanRow');
   const edExportPlanBtn   = $('#edExportPlanBtn');
   const edCopyPlanBtn     = $('#edCopyPlanBtn');
+  const edStageInner      = $('#edStageInner');
+  const edSafeZoneGuide   = $('#edSafeZoneGuide');
+  const edThirdsGuide     = $('#edThirdsGuide');
+  const edLiveOverlays    = $('#edLiveOverlays');
+  const edLiveInserts     = $('#edLiveInserts');
+  const edLiveCaption     = $('#edLiveCaption');
+  const edSwarmStageCard  = $('#edSwarmStageCard');
+  const edGuideSafeBtn    = $('#edGuideSafeBtn');
+  const edGuideGridBtn    = $('#edGuideGridBtn');
+  const edGuideCapsBtn    = $('#edGuideCapsBtn');
+  const edAspectBtn       = $('#edAspectBtn');
+  const edVideoTrackScroll = $('#edVideoTrackScroll');
+  const edVideoTrackCanvas = $('#edVideoTrackCanvas');
+  const edT1Lane          = $('#edT1Lane');
+  const edV1Lane          = $('#edV1Lane');
+  const edVTrackPlayhead  = $('#edVTrackPlayhead');
+  const edSpeedRow        = $('#edSpeedRow');
+  const edSpeedVal        = $('#edSpeedVal');
+  const edTrResetBtn      = $('#edTrResetBtn');
+  const edTrScale         = $('#edTrScale');
+  const edTrScaleVal      = $('#edTrScaleVal');
+  const edTrRot           = $('#edTrRot');
+  const edTrRotVal        = $('#edTrRotVal');
+  const edTrX             = $('#edTrX');
+  const edTrXVal          = $('#edTrXVal');
+  const edTrY             = $('#edTrY');
+  const edTrYVal          = $('#edTrYVal');
+  const edGrResetBtn      = $('#edGrResetBtn');
+  const edGradePresets    = $('#edGradePresets');
+  const edGrBr            = $('#edGrBr');
+  const edGrBrVal         = $('#edGrBrVal');
+  const edGrCt            = $('#edGrCt');
+  const edGrCtVal         = $('#edGrCtVal');
+  const edGrSa            = $('#edGrSa');
+  const edGrSaVal         = $('#edGrSaVal');
+  const edGrWa            = $('#edGrWa');
+  const edGrWaVal         = $('#edGrWaVal');
+  const edFilmstripCache  = new Map();
+  const edFilmstripPending = new Set();
+  const ED_ASPECT_MODES   = [
+    { id: 'orig', label: 'Orig', cls: '' },
+    { id: '9x16', label: '9:16', cls: 'ar-9x16' },
+    { id: '1x1',  label: '1:1',  cls: 'ar-1x1' },
+    { id: '16x9', label: '16:9', cls: 'ar-16x9' }
+  ];
+  let edAspectIdx = 0;
+  let edShowCapsOverlay = true;
+  let edSyncingScroll = false;
+  let edSwarmCardTimer = 0;
+  const ED_GRADE_LUTS = {
+    clean:  { brightness: 1,    contrast: 1,    saturate: 1,    sepia: 0 },
+    punch:  { brightness: 1.04, contrast: 1.18, saturate: 1.22, sepia: 0 },
+    cinema: { brightness: 0.96, contrast: 1.14, saturate: 0.88, sepia: 0.14 }
+  };
   const PB                = window.SFX_PIPELINE_BRIDGE || null;
 
   let edPipelineProject = null;
@@ -14106,6 +14373,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       videoMuted: !!edSession.videoMuted,
       videoVolume: Math.max(0, Math.min(1, typeof edSession.videoVolume === 'number' ? edSession.videoVolume : 0.85)),
       videoVoiceFx: edSession.videoVoiceFx || 'none',
+      videoTransform: VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : edSession.videoTransform,
+      videoGrade: VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : edSession.videoGrade,
+      playbackRate: Number(edSession.playbackRate) || 1,
       currentTime: Math.max(0, Number(edCurrentTime) || 0),
       updatedAt: Date.now()
     };
@@ -14122,6 +14392,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     session.videoMuted = !!saved.videoMuted;
     if (typeof saved.videoVolume === 'number') session.videoVolume = Math.max(0, Math.min(1, saved.videoVolume));
     session.videoVoiceFx = saved.videoVoiceFx || 'none';
+    if (saved.videoTransform && VED.normalizeTransform) session.videoTransform = VED.normalizeTransform(saved.videoTransform);
+    if (saved.videoGrade && VED.normalizeGrade) session.videoGrade = VED.normalizeGrade(saved.videoGrade);
+    if (typeof saved.playbackRate === 'number') session.playbackRate = Math.max(0.5, Math.min(2, saved.playbackRate));
     session._restoredSegments = true;
     const editedDur = VED.getEditedDuration(session.segments);
     return Math.max(0, Math.min(editedDur, Number(saved.currentTime) || 0));
@@ -14456,6 +14729,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (!window.SFX_TIMELINE || !window.SFX_TIMELINE.syncStageCues || !edSession || !VED) return;
     if (edPipelineProject) {
       edApplyPipelineOverlayUi();
+      edRenderVideoTrack();
+      edRenderLiveOverlays(edCurrentTime);
       return;
     }
     window.SFX_TIMELINE.syncStageCues({
@@ -14466,6 +14741,180 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       events: VED.buildSegmentBoundaryEvents(edSession.segments),
       picks: {}
     });
+    edRenderVideoTrack();
+    edRenderLiveOverlays(edCurrentTime);
+  }
+
+  function edApplyVideoVisuals() {
+    if (!edSession || !VED) return;
+    const tr = VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
+    const gr = VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : { brightness: 1, contrast: 1, saturate: 1, sepia: 0 };
+    edSession.videoTransform = tr;
+    edSession.videoGrade = gr;
+    const spd = Math.max(0.5, Math.min(2, Number(edSession.playbackRate) || 1));
+    edSession.playbackRate = spd;
+    if (edVideo) {
+      edVideo.style.transform = VED.buildCssTransform ? VED.buildCssTransform(tr) : 'none';
+      edVideo.style.filter = VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
+      try { edVideo.playbackRate = spd; } catch (_) {}
+    }
+    if (edTrScale) edTrScale.value = String(tr.scale);
+    if (edTrScaleVal) edTrScaleVal.textContent = Math.round(tr.scale * 100) + '%';
+    if (edTrRot) edTrRot.value = String(tr.rotateDeg);
+    if (edTrRotVal) edTrRotVal.textContent = tr.rotateDeg.toFixed(1).replace(/\.0$/, '') + '°';
+    if (edTrX) edTrX.value = String(tr.panX);
+    if (edTrXVal) edTrXVal.textContent = Math.round(tr.panX) + '%';
+    if (edTrY) edTrY.value = String(tr.panY);
+    if (edTrYVal) edTrYVal.textContent = Math.round(tr.panY) + '%';
+    if (edGrBr) edGrBr.value = String(gr.brightness);
+    if (edGrBrVal) edGrBrVal.textContent = gr.brightness.toFixed(2);
+    if (edGrCt) edGrCt.value = String(gr.contrast);
+    if (edGrCtVal) edGrCtVal.textContent = gr.contrast.toFixed(2);
+    if (edGrSa) edGrSa.value = String(gr.saturate);
+    if (edGrSaVal) edGrSaVal.textContent = gr.saturate.toFixed(2);
+    if (edGrWa) edGrWa.value = String(gr.sepia);
+    if (edGrWaVal) edGrWaVal.textContent = gr.sepia.toFixed(2);
+    if (edSpeedVal) edSpeedVal.textContent = spd + '×';
+    if (edSpeedRow) edSpeedRow.querySelectorAll('[data-ed-speed]').forEach(b => b.classList.toggle('is-active', Math.abs(Number(b.dataset.edSpeed) - spd) < 0.01));
+  }
+
+  function edRenderLiveOverlays(tSec) {
+    if (!edLiveOverlays || !edLiveCaption || !edLiveInserts) return;
+    const t = Number(tSec) || 0;
+    const hasPlan = !!edPipelineProject;
+    const show = edShowCapsOverlay && hasPlan;
+    edLiveOverlays.classList.toggle('hidden', !edShowCapsOverlay);
+    if (!show) {
+      edLiveCaption.innerHTML = '';
+      edLiveInserts.innerHTML = '';
+      return;
+    }
+    const bandY = (edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54;
+    edLiveCaption.style.top = (bandY * 100).toFixed(1) + '%';
+    edLiveCaption.style.setProperty('--cap-em', edPipelineProject.emphasisInk || '#F0A85A');
+    const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
+    const activeGroup = groups.find(g => t >= (Number(g.start) || 0) - 0.05 && t <= (Number(g.end) || 0) + 0.12);
+    if (activeGroup && Array.isArray(activeGroup.words) && activeGroup.words.length) {
+      const emW = String(activeGroup.emphasis_word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      edLiveCaption.innerHTML = activeGroup.words.map(w => {
+        const wt = String(w.t || w.w || '');
+        const isCur = t >= (Number(w.start) || 0) && t <= (Number(w.end) || 0) + 0.06;
+        const isEm = emW && wt.toLowerCase().replace(/[^a-z0-9]/g, '') === emW;
+        return '<span class="w' + (isCur ? ' is-cur' : '') + (isEm ? ' is-em' : '') + '">' + esc(wt) + '</span>';
+      }).join('');
+    } else if (activeGroup && activeGroup.text) {
+      edLiveCaption.textContent = activeGroup.text;
+    } else {
+      edLiveCaption.innerHTML = '';
+    }
+    const inserts = Array.isArray(edPipelineProject.inserts) ? edPipelineProject.inserts : [];
+    const actIns = inserts.filter(ins => {
+      const st = Number(ins && (ins.start != null ? ins.start : ins.t));
+      const en = Number(ins && (ins.end != null ? ins.end : (st + (Number(ins.dur || ins.duration) || 1.2))));
+      return Number.isFinite(st) && t >= st && t <= en;
+    }).slice(0, 2);
+    edLiveInserts.innerHTML = actIns.map(ins => '<div class="ed-live-insert">' + esc(String(ins.text || ins.label || ins.value || ins.kind || 'Insert')) + '</div>').join('');
+  }
+
+  function edShowSwarmStageCard(label, color) {
+    if (!edSwarmStageCard) return;
+    if (edSwarmCardTimer) clearTimeout(edSwarmCardTimer);
+    edSwarmStageCard.textContent = label || 'Overlay update';
+    if (color) edSwarmStageCard.style.borderColor = color;
+    edSwarmStageCard.classList.remove('hidden');
+    edSwarmCardTimer = setTimeout(() => { edSwarmStageCard.classList.add('hidden'); }, 2200);
+  }
+
+  function edEnsureFilmstripThumbs(source) {
+    if (!source || !source.id || !source.src) return;
+    if (edFilmstripCache.has(source.id) || edFilmstripPending.has(source.id)) return;
+    edFilmstripPending.add(source.id);
+    const probe = document.createElement('video');
+    probe.muted = true; probe.playsInline = true; probe.preload = 'metadata';
+    if (!source.isLocal && !String(source.src).startsWith('blob:') && !String(source.src).startsWith('data:')) probe.crossOrigin = 'anonymous';
+    const frames = [];
+    const targets = [0.08, 0.24, 0.42, 0.60, 0.78, 0.92];
+    let stepIdx = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true; clearTimeout(timer); edFilmstripPending.delete(source.id);
+      if (frames.length) { edFilmstripCache.set(source.id, frames); edRenderVideoTrack(); }
+      try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (_) {}
+    };
+    const timer = setTimeout(finish, 9000);
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 54;
+    const ctx = c.getContext('2d');
+    const seekNext = () => {
+      if (done || stepIdx >= targets.length || !Number.isFinite(probe.duration) || probe.duration <= 0.1) { finish(); return; }
+      try { probe.currentTime = Math.max(0.02, Math.min(probe.duration - 0.05, probe.duration * targets[stepIdx])); } catch (_) { finish(); }
+    };
+    probe.addEventListener('loadedmetadata', seekNext, { once: true });
+    probe.addEventListener('seeked', () => {
+      if (done) return;
+      try { if (ctx && probe.videoWidth) { ctx.drawImage(probe, 0, 0, 96, 54); frames.push(c.toDataURL('image/jpeg', 0.6)); } } catch (_) {}
+      stepIdx++;
+      seekNext();
+    });
+    probe.addEventListener('error', finish, { once: true });
+    probe.src = source.src; probe.load();
+  }
+
+  function edRenderVideoTrack(syncOpts) {
+    if (!edVideoTrackCanvas || !edV1Lane || !edT1Lane) return;
+    const tlState = (window.SFX_TIMELINE && window.SFX_TIMELINE.getState) ? window.SFX_TIMELINE.getState() : { pixelsPerSecond: 100, totalDuration: 7 };
+    const pps = (syncOpts && syncOpts.pps) || tlState.pixelsPerSecond || 100;
+    const renderW = (syncOpts && syncOpts.renderWidth) || (window.SFX_TIMELINE && window.SFX_TIMELINE.getRenderWidth ? window.SFX_TIMELINE.getRenderWidth() : Math.max(1200, Math.ceil((tlState.totalDuration || 7) * pps)));
+    edVideoTrackCanvas.style.width = renderW + 'px';
+    if (edVTrackPlayhead) edVTrackPlayhead.style.left = Math.round(((syncOpts && syncOpts.playheadTime != null ? syncOpts.playheadTime : edCurrentTime) || 0) * pps) + 'px';
+    if (syncOpts && syncOpts.scrollOnly) return;
+
+    // T1 Captions & Inserts from active pipeline plan
+    if (edPipelineProject) {
+      const parts = [];
+      const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
+      for (const g of groups) {
+        const st = Number(g.start) || 0;
+        const en = Number(g.end) > st ? Number(g.end) : (st + 0.4);
+        const w = Math.max(18, Math.floor((en - st) * pps - 2));
+        parts.push('<button type="button" class="ed-t1-clip" data-ed-t1-t="' + st.toFixed(3) + '" style="left:' + Math.round(st * pps) + 'px;width:' + w + 'px;" title="' + esc(g.text || '') + '">' + esc(String(g.text || '')) + '</button>');
+      }
+      const inserts = Array.isArray(edPipelineProject.inserts) ? edPipelineProject.inserts : [];
+      for (const ins of inserts) {
+        const st = Number(ins && (ins.start != null ? ins.start : ins.t));
+        const en = Number(ins && (ins.end != null ? ins.end : (st + (Number(ins.dur || ins.duration) || 1.2))));
+        if (!Number.isFinite(st)) continue;
+        const w = Math.max(18, Math.floor((en - st) * pps - 2));
+        const lbl = String(ins.text || ins.label || ins.kind || 'Insert');
+        parts.push('<button type="button" class="ed-t1-clip is-insert" data-ed-t1-t="' + st.toFixed(3) + '" style="left:' + Math.round(st * pps) + 'px;width:' + w + 'px;" title="' + esc(lbl) + '">' + esc(lbl) + '</button>');
+      }
+      edT1Lane.innerHTML = parts.join('');
+    } else {
+      edT1Lane.innerHTML = '';
+    }
+
+    // V1 Video Filmstrip Segments
+    if (edSession && VED && Array.isArray(edSession.segments)) {
+      const thumbs = edFilmstripCache.get(edSession.source.id) || (edSession.source.poster ? [edSession.source.poster] : []);
+      const ranges = VED.getSegmentTimelineRanges(edSession.segments);
+      edV1Lane.innerHTML = ranges.map((r) => {
+        const w = Math.max(24, Math.floor(r.duration * pps - 2));
+        const isSel = r.index === edSession.selectedSegmentIndex;
+        const thumbCount = Math.max(1, Math.min(thumbs.length || 1, Math.ceil(w / 62)));
+        let stripHtml = '';
+        if (thumbs.length) {
+          const imgs = [];
+          for (let ti = 0; ti < thumbCount; ti++) {
+            imgs.push('<img src="' + esc(thumbs[Math.floor((ti / thumbCount) * thumbs.length)]) + '" alt="">');
+          }
+          stripHtml = '<div class="ed-v1-thumbs">' + imgs.join('') + '</div>';
+        }
+        return '<div class="ed-v1-clip' + (isSel ? ' is-selected' : '') + (r.segment.muted ? ' is-muted' : '') + '" data-ed-v1-seg="' + r.index + '" style="left:' + Math.round(r.timelineStart * pps) + 'px;width:' + w + 'px;" title="' + esc(r.segment.label + ' (' + r.duration.toFixed(2) + 's)') + '">' +
+          stripHtml + '<span class="ed-v1-label">' + esc(r.segment.label) + (r.segment.muted ? ' · MUTE' : '') + ' · ' + r.duration.toFixed(1) + 's</span></div>';
+      }).join('');
+    } else {
+      edV1Lane.innerHTML = '';
+    }
   }
 
   function edApplyPipelineOverlayUi() {
@@ -14570,6 +15019,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     edApplyPipelineOverlayUi();
     edScheduleLint(true);
+    edRenderVideoTrack();
+    edRenderLiveOverlays(edCurrentTime);
     edRenderInspector();
     if (edExportOpen) edRefreshExportMeta();
   }
@@ -14763,6 +15214,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edSession.selectedSegmentIndex = hit.segmentIndex;
     if (edVideo.readyState >= 1) { try { edVideo.currentTime = hit.sourceTime; } catch (e) {} }
     edApplyAudioProps();
+    edApplyVideoVisuals();
+    edRenderVideoTrack();
+    edRenderLiveOverlays(edCurrentTime);
     edRenderTransport();
     edRenderInspector();
     if (!(opts && opts.fromTimeline) && window.SFX_TIMELINE && window.SFX_TIMELINE.seek) {
@@ -14835,6 +15289,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       } else {
         edCurrentTime = r.timelineStart + Math.max(0, Math.min(r.duration, vt - r.segment.srcStart));
         edRenderTimecodeOnly();
+        edRenderLiveOverlays(edCurrentTime);
+        edRenderVideoTrack({ scrollOnly: true, playheadTime: edCurrentTime });
       }
     }
     edRafId = requestAnimationFrame(edTick);
@@ -14889,6 +15345,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edVideo.load();
     edApplyLiveVideoVoiceFx(edSession.videoVoiceFx || 'none', { skipResume: true });
     edApplyAudioProps();
+    edApplyVideoVisuals();
+    edEnsureFilmstripThumbs(source);
     edPopulateSourceSelect();
     edRenderTransport();
     edSyncTimeline();
@@ -15207,7 +15665,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const tl = document.getElementById('sfxTimeline');
     if (tl && edTimelineSlot && tl.parentNode !== edTimelineSlot) edTimelineSlot.appendChild(tl);
     if (window.SFX_SWARM && window.SFX_SWARM.init) {
-      window.SFX_SWARM.init({ host: editorScreen });
+      window.SFX_SWARM.init({
+        host: editorScreen,
+        onCameraOp: (payload) => {
+          if (!edSession) return;
+          const next = Object.assign({}, edSession.videoTransform || { scale: 1, panX: 0, panY: 0, rotateDeg: 0 });
+          if (payload.zoom != null || payload.scale != null) next.scale = Number(payload.zoom != null ? payload.zoom : payload.scale);
+          if (payload.panX != null) next.panX = Number(payload.panX);
+          if (payload.panY != null) next.panY = Number(payload.panY);
+          if (payload.rotateDeg != null) next.rotateDeg = Number(payload.rotateDeg);
+          edSession.videoTransform = next;
+          edApplyVideoVisuals();
+        },
+        onStageOverlayOp: (ev) => {
+          const txt = (ev.payload && (ev.payload.text || ev.payload.label)) || ev.status || ev.op;
+          edShowSwarmStageCard(ev.agent + ' · ' + txt, ev.color);
+        }
+      });
       window.SFX_SWARM.setVisible(true);
     }
     edResumePipelineChrome();
@@ -15281,6 +15755,122 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   if (edVideoFileInput) edVideoFileInput.addEventListener('change', () => { const fs = Array.from(edVideoFileInput.files || []); edVideoFileInput.value = ''; if (fs.length) edHandleVideoFiles(fs); });
   if (edVideosBtn) edVideosBtn.addEventListener('click', () => edSetVideosMenuOpen(!edVideosOpen));
   if (edVideosCloseBtn) edVideosCloseBtn.addEventListener('click', () => edSetVideosMenuOpen(false));
+  if (edVideoTrackScroll) {
+    edVideoTrackScroll.addEventListener('scroll', () => {
+      if (edSyncingScroll) return;
+      const vp = document.getElementById('tlScrollViewport');
+      if (!vp) return;
+      edSyncingScroll = true;
+      vp.scrollLeft = edVideoTrackScroll.scrollLeft;
+      edSyncingScroll = false;
+    }, { passive: true });
+  }
+  if (edT1Lane) {
+    edT1Lane.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ed-t1-t]');
+      if (!btn) return;
+      const t = Number(btn.dataset.edT1T) || 0;
+      edPause();
+      if (edSession) edSeek(t);
+      else if (window.SFX_TIMELINE?.seek) window.SFX_TIMELINE.seek(t);
+      edRenderLiveOverlays(t);
+    });
+  }
+  if (edV1Lane) {
+    edV1Lane.addEventListener('click', (e) => {
+      const clip = e.target.closest('[data-ed-v1-seg]');
+      if (!clip || !edSession || !VED) return;
+      const idx = Number(clip.dataset.edV1Seg);
+      const seg = edSession.segments[idx];
+      if (!seg) return;
+      edPause();
+      edSession.selectedSegmentIndex = idx;
+      if (window.SFX_TIMELINE?.deselectClip) window.SFX_TIMELINE.deselectClip();
+      edSeek(VED.sourceToTimeline(edSession.segments, idx, seg.srcStart));
+      edRenderVideoTrack();
+      edRenderInspector();
+    });
+  }
+  if (edGuideSafeBtn && edSafeZoneGuide) {
+    edGuideSafeBtn.addEventListener('click', () => {
+      const on = edSafeZoneGuide.classList.toggle('hidden') === false;
+      edGuideSafeBtn.classList.toggle('is-on', on);
+      edGuideSafeBtn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  if (edGuideGridBtn && edThirdsGuide) {
+    edGuideGridBtn.addEventListener('click', () => {
+      const on = edThirdsGuide.classList.toggle('hidden') === false;
+      edGuideGridBtn.classList.toggle('is-on', on);
+      edGuideGridBtn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  if (edGuideCapsBtn) {
+    edGuideCapsBtn.addEventListener('click', () => {
+      edShowCapsOverlay = !edShowCapsOverlay;
+      edGuideCapsBtn.classList.toggle('is-on', edShowCapsOverlay);
+      edGuideCapsBtn.setAttribute('aria-pressed', String(edShowCapsOverlay));
+      edRenderLiveOverlays(edCurrentTime);
+    });
+  }
+  if (edAspectBtn && edStageInner) {
+    edAspectBtn.addEventListener('click', () => {
+      edAspectIdx = (edAspectIdx + 1) % ED_ASPECT_MODES.length;
+      const m = ED_ASPECT_MODES[edAspectIdx];
+      edStageInner.classList.remove('ar-9x16', 'ar-1x1', 'ar-16x9');
+      if (m.cls) edStageInner.classList.add(m.cls);
+      edAspectBtn.textContent = m.label;
+    });
+  }
+  if (edSpeedRow) {
+    edSpeedRow.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ed-speed]');
+      if (!b || !edSession) return;
+      edSession.playbackRate = Number(b.dataset.edSpeed) || 1;
+      edApplyVideoVisuals();
+      edSaveCurrentProject();
+    });
+  }
+  const bindTransformRange = (el, key) => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      if (!edSession) return;
+      edSession.videoTransform = Object.assign({}, edSession.videoTransform || { scale: 1, panX: 0, panY: 0, rotateDeg: 0 }, { [key]: Number(el.value) });
+      edApplyVideoVisuals();
+    });
+    el.addEventListener('change', () => edSaveCurrentProject());
+  };
+  bindTransformRange(edTrScale, 'scale');
+  bindTransformRange(edTrRot, 'rotateDeg');
+  bindTransformRange(edTrX, 'panX');
+  bindTransformRange(edTrY, 'panY');
+  if (edTrResetBtn) edTrResetBtn.addEventListener('click', () => { if (!edSession) return; edSession.videoTransform = { scale: 1, panX: 0, panY: 0, rotateDeg: 0 }; edApplyVideoVisuals(); edSaveCurrentProject(); });
+  const bindGradeRange = (el, key) => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      if (!edSession) return;
+      edSession.videoGrade = Object.assign({}, edSession.videoGrade || { brightness: 1, contrast: 1, saturate: 1, sepia: 0 }, { [key]: Number(el.value) });
+      edApplyVideoVisuals();
+      if (edGradePresets) edGradePresets.querySelectorAll('[data-ed-lut]').forEach(b => b.classList.remove('is-active'));
+    });
+    el.addEventListener('change', () => edSaveCurrentProject());
+  };
+  bindGradeRange(edGrBr, 'brightness');
+  bindGradeRange(edGrCt, 'contrast');
+  bindGradeRange(edGrSa, 'saturate');
+  bindGradeRange(edGrWa, 'sepia');
+  if (edGrResetBtn) edGrResetBtn.addEventListener('click', () => { if (!edSession) return; edSession.videoGrade = Object.assign({}, ED_GRADE_LUTS.clean); edApplyVideoVisuals(); edSaveCurrentProject(); if (edGradePresets) edGradePresets.querySelectorAll('[data-ed-lut]').forEach(b => b.classList.toggle('is-active', b.dataset.edLut === 'clean')); });
+  if (edGradePresets) {
+    edGradePresets.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ed-lut]');
+      if (!b || !edSession || !ED_GRADE_LUTS[b.dataset.edLut]) return;
+      edSession.videoGrade = Object.assign({}, ED_GRADE_LUTS[b.dataset.edLut]);
+      edGradePresets.querySelectorAll('[data-ed-lut]').forEach(x => x.classList.toggle('is-active', x === b));
+      edApplyVideoVisuals();
+      edSaveCurrentProject();
+    });
+  }
+
   if (edDropZone) {
     edDropZone.addEventListener('click', (e) => { if (!e.target.closest('#edLoadBtn') && edVideoFileInput) edVideoFileInput.click(); });
     edDropZone.addEventListener('dragover', (e) => { e.preventDefault(); edDropZone.classList.add('is-dragover'); });
@@ -15878,6 +16468,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         },
         getVideoTime: () => (editorScreen && !editorScreen.classList.contains('hidden')) ? (edPlaying ? edCurrentTime : null) : ((ovPlaying && ovReady() && !ovVideo.paused) ? ovVideo.currentTime : null),
         keepSelectionSelector: '#edInspector',
+        onViewportSync: (info) => {
+          if (!editorScreen || editorScreen.classList.contains('hidden')) return;
+          if (edVideoTrackScroll && !edSyncingScroll && Math.abs(edVideoTrackScroll.scrollLeft - info.scrollLeft) > 1) {
+            edSyncingScroll = true;
+            edVideoTrackScroll.scrollLeft = info.scrollLeft;
+            edSyncingScroll = false;
+          }
+          edRenderVideoTrack(info);
+        },
         onWordDblClick: (w) => {
           if (!w || !window.SFX_TIMELINE || !window.SFX_TIMELINE.addClip) return;
           const sound = edPlayingPreviewSound || (window.SFX_GET_CURRENT_SOUND ? window.SFX_GET_CURRENT_SOUND() : null);

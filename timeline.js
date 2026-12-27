@@ -367,6 +367,7 @@
     legacyTracks: null,
     wordRuler: { words: [], groups: [], lintMarkers: [], emphasisInk: '#58CC02' },
     onWordDblClick: null,
+    onViewportSync: null,
     lastWordRulerKey: '',
     playheadTime: 0.0,
     pixelsPerSecond: 100, // MIN_PPS (15) to MAX_PPS (2400)
@@ -2619,6 +2620,9 @@
     if (state.dom.playhead) {
       state.dom.playhead.style.left = x + 'px';
     }
+    if (typeof state.onViewportSync === 'function') {
+      state.onViewportSync({ scrollLeft: state.dom.scrollViewport ? state.dom.scrollViewport.scrollLeft : 0, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime });
+    }
     const vp = state.dom.scrollViewport;
     if (vp && state.isPlaying && vp.clientWidth > 0) {
       if (x > vp.scrollLeft + vp.clientWidth - 48 || x < vp.scrollLeft) {
@@ -3539,6 +3543,9 @@
     if (state.dom.scrollViewport) {
       let scrollRedrawRaf = 0;
       state.dom.scrollViewport.addEventListener('scroll', () => {
+        if (typeof state.onViewportSync === 'function') {
+          state.onViewportSync({ scrollLeft: state.dom.scrollViewport.scrollLeft, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime });
+        }
         if (scrollRedrawRaf) return;
         const schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn => setTimeout(fn, 16));
         scrollRedrawRaf = schedule(() => {
@@ -3975,6 +3982,7 @@
     if (typeof opts.onClipSelect === 'function') state.onClipSelect = opts.onClipSelect;
     if (typeof opts.onClipLiveUpdate === 'function') state.onClipLiveUpdate = opts.onClipLiveUpdate;
     if (typeof opts.onWordDblClick === 'function') state.onWordDblClick = opts.onWordDblClick;
+    if (typeof opts.onViewportSync === 'function') state.onViewportSync = opts.onViewportSync;
     if (typeof opts.keepSelectionSelector === 'string') state.keepSelectionSelector = opts.keepSelectionSelector;
   }
 
