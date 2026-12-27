@@ -363,6 +363,11 @@
     stageFps: DEFAULT_FPS,
     stageEvents: [],
     tracks: JSON.parse(JSON.stringify(TRACK_CONFIG)),
+    pipelineMode: false,
+    legacyTracks: null,
+    wordRuler: { words: [], groups: [], lintMarkers: [], emphasisInk: '#58CC02' },
+    onWordDblClick: null,
+    lastWordRulerKey: '',
     playheadTime: 0.0,
     pixelsPerSecond: 100, // MIN_PPS (15) to MAX_PPS (2400)
     laneHeight: DEFAULT_LANE_H,
@@ -621,16 +626,58 @@
     notifyClipChange('redo', null);
   }
 
+  function getTrackCfg(idx) {
+    const list = (state.tracks && state.tracks.length) ? state.tracks : TRACK_CONFIG;
+    return list[idx] || TRACK_CONFIG[idx % TRACK_CONFIG.length];
+  }
+
   function hydrateClip(c) {
+    const maxTrack = Math.max(0, (state.tracks ? state.tracks.length : 3) - 1);
+    const preservePlanFields = (target, src) => {
+      if (src.planCue !== undefined) target.planCue = src.planCue;
+      if (src.planPath !== undefined) target.planPath = src.planPath;
+      if (src.planRole !== undefined) target.planRole = src.planRole;
+      if (typeof src.planTrackInitial === 'number') target.planTrackInitial = src.planTrackInitial;
+      if (src.planMissingAsset !== undefined) target.planMissingAsset = !!src.planMissingAsset;
+      if (typeof src.onsetSec === 'number') target.onsetSec = src.onsetSec;
+      return target;
+    };
+    if (c.planCue || c.planMissingAsset) {
+      const catMeta = (!c.planMissingAsset && c.id) ? resolveSoundMeta(c.id) : null;
+      const dur = typeof c.duration === 'number' ? c.duration : (catMeta ? catMeta.duration : 0.45);
+      const out = {
+        id: c.id || (catMeta ? catMeta.id : 'plan-cue'),
+        name: c.name || (catMeta ? catMeta.name : 'Cue'),
+        path: c.planMissingAsset ? '' : (c.path !== undefined ? c.path : (catMeta ? catMeta.path : '')),
+        originalDuration: typeof c.originalDuration === 'number' ? c.originalDuration : dur,
+        onsetSec: typeof c.onsetSec === 'number' ? c.onsetSec : (catMeta ? catMeta.onsetSec : 0),
+        duration: dur,
+        startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
+        track: Math.min(maxTrack, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+        trimStart: c.trimStart || 0,
+        trimEnd: c.trimEnd || 0,
+        muted: !!c.muted,
+        gainDb: clampGainDb(typeof c.gainDb === 'number' ? c.gainDb : 0),
+        fadeInMs: clampFadeMs(c.fadeInMs),
+        fadeOutMs: clampFadeMs(c.fadeOutMs),
+        voiceFx: c.voiceFx || 'none',
+        keyframes: Array.isArray(c.keyframes) ? c.keyframes.map((k) => ({ t: Number(k.t) || 0, gainDb: clampGainDb(k.gainDb) })) : [],
+        layerType: c.layerType || 'sfx',
+        isDetailExpanded: !!c.isDetailExpanded,
+        eventId: c.eventId || null,
+        beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
+      };
+      return preservePlanFields(out, c);
+    }
     if (c.id && c.id.startsWith('custom-')) {
-      return {
+      return preservePlanFields({
         id: c.id,
         name: c.name || 'Custom Audio',
         path: c.id,
         originalDuration: typeof c.duration === 'number' ? c.duration : 1.0,
         duration: typeof c.duration === 'number' ? c.duration : 1.0,
         startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
-        track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+        track: Math.min(maxTrack, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
         trimStart: c.trimStart || 0,
         trimEnd: c.trimEnd || 0,
         muted: !!c.muted,
@@ -644,10 +691,10 @@
         isCustom: true,
         eventId: c.eventId || null,
         beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
-      };
+      }, c);
     }
     const meta = resolveSoundMeta(c.id);
-    return {
+    return preservePlanFields({
       id: meta.id,
       name: meta.name,
       path: meta.path,
@@ -655,7 +702,7 @@
       onsetSec: meta.onsetSec,
       duration: typeof c.duration === 'number' ? c.duration : meta.duration,
       startTime: Math.max(0, typeof c.startTime === 'number' ? c.startTime : 0.0),
-      track: Math.min(2, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
+      track: Math.min(maxTrack, Math.max(0, typeof c.track === 'number' ? c.track : 0)),
       trimStart: c.trimStart || 0,
       trimEnd: c.trimEnd || 0,
       muted: !!c.muted,
@@ -668,11 +715,11 @@
       isDetailExpanded: !!c.isDetailExpanded,
       eventId: c.eventId || null,
       beatTime: typeof c.beatTime === 'number' ? c.beatTime : null
-    };
+    }, c);
   }
 
   function serializeClip(c) {
-    return {
+    const out = {
       id: c.id,
       name: c.name,
       startTime: Math.round(c.startTime * 1000) / 1000,
@@ -691,6 +738,13 @@
       eventId: c.eventId || null,
       beatTime: typeof c.beatTime === 'number' ? Math.round(c.beatTime * 1000) / 1000 : null
     };
+    if (typeof c.onsetSec === 'number') out.onsetSec = Math.round(c.onsetSec * 1000) / 1000;
+    if (c.planCue !== undefined) out.planCue = c.planCue;
+    if (c.planPath !== undefined) out.planPath = c.planPath;
+    if (c.planRole !== undefined) out.planRole = c.planRole;
+    if (typeof c.planTrackInitial === 'number') out.planTrackInitial = c.planTrackInitial;
+    if (c.planMissingAsset) out.planMissingAsset = true;
+    return out;
   }
 
   function loadPersistedState() {
@@ -1115,7 +1169,7 @@
     }
     const normBase = maxPeak > 0.008 ? maxPeak : 1;
 
-    const trackCfg = TRACK_CONFIG[trackIndex % TRACK_CONFIG.length];
+    const trackCfg = getTrackCfg(trackIndex);
     ctx.fillStyle = isDark ? trackCfg.colorDark : trackCfg.colorLight;
     const useRound = typeof ctx.roundRect === 'function' && numBars <= 64;
 
@@ -1270,15 +1324,15 @@
       const header = document.createElement('div');
       header.className = 'tl-lane-header' + (!track.visible ? ' is-hidden-lane' : '') + (track.muted ? ' is-muted-lane' : '');
       header.dataset.trackIndex = String(idx);
-      const trackCfg = TRACK_CONFIG[idx % TRACK_CONFIG.length];
+      const trackCfg = getTrackCfg(idx);
       const accent = isDark ? trackCfg.colorDark : trackCfg.colorLight;
       const volPct = Math.round(track.volume * 100);
       header.style.setProperty('--lane-accent', accent);
       header.style.setProperty('--vol-pct', volPct + '%');
 
       header.innerHTML = `
-        <span class="tl-lane-handle" title="Track ${track.label}">${SVG_GRIP}</span>
-        <span class="tl-lane-num" title="Track ${track.label}">${track.label}</span>
+        <span class="tl-lane-handle" title="${track.name || ('Track ' + track.label)}">${SVG_GRIP}</span>
+        <span class="tl-lane-num" title="${track.name || ('Track ' + track.label)}">${track.label}</span>
         <button type="button" class="tl-lane-btn tl-eye-btn ${track.visible ? 'on' : 'off'}" title="${track.visible ? 'Hide lane' : 'Show lane'}">
           ${track.visible ? SVG_EYE_ON : SVG_EYE_OFF}
         </button>
@@ -1787,7 +1841,7 @@
       clipEl.classList.add('is-gain-hidden');
     }
 
-    const trackCfg = TRACK_CONFIG[trackIdx % TRACK_CONFIG.length];
+    const trackCfg = getTrackCfg(trackIdx);
     clipEl.style.setProperty('--clip-accent', isDark ? trackCfg.colorDark : trackCfg.colorLight);
     clipEl.style.setProperty('--clip-bg', isDark ? trackCfg.bgDark : trackCfg.bgLight);
     clipEl.style.setProperty('--clip-border', isDark ? trackCfg.borderDark : trackCfg.borderLight);
@@ -2179,9 +2233,9 @@
       }
 
       function applyClipTrackVisuals(trkIdx) {
-        clipEl.classList.remove('track-0', 'track-1', 'track-2');
+        clipEl.classList.remove('track-0', 'track-1', 'track-2', 'track-3');
         clipEl.classList.add('track-' + trkIdx);
-        const trkCfg = TRACK_CONFIG[trkIdx % TRACK_CONFIG.length];
+        const trkCfg = getTrackCfg(trkIdx);
         const darkNow = isCurrentDarkTheme();
         clipEl.style.setProperty('--clip-accent', darkNow ? trkCfg.colorDark : trkCfg.colorLight);
         clipEl.style.setProperty('--clip-bg', darkNow ? trkCfg.bgDark : trkCfg.bgLight);
@@ -2616,8 +2670,108 @@
     });
   }
 
+  function renderWordRuler() {
+    const el = state.dom && state.dom.wordRuler;
+    if (!el) return;
+    const wr = state.wordRuler || { words: [], groups: [], lintMarkers: [], emphasisInk: '#58CC02' };
+    const words = Array.isArray(wr.words) ? wr.words : [];
+    const lintMarkers = Array.isArray(wr.lintMarkers) ? wr.lintMarkers : [];
+    const hasContent = words.length > 0 || lintMarkers.length > 0;
+    el.classList.toggle('hidden', !hasContent);
+    if (state.dom.container) state.dom.container.classList.toggle('has-word-ruler', hasContent);
+    if (!hasContent) {
+      if (el.childNodes.length) el.innerHTML = '';
+      state.lastWordRulerKey = '';
+      return;
+    }
+
+    const renderWidth = getRenderWidth();
+    const pps = state.pixelsPerSecond;
+    const vp = state.dom.scrollViewport;
+    const hasVp = !!(vp && vp.clientWidth > 0);
+    const vpLeft = hasVp ? Math.max(0, vp.scrollLeft - 80) : 0;
+    const vpRight = hasVp ? (vp.scrollLeft + vp.clientWidth + 80) : renderWidth;
+    const lintSig = lintMarkers.length + ':' + (lintMarkers.length ? (lintMarkers[0].t + '_' + lintMarkers[lintMarkers.length - 1].t) : '');
+    const key = renderWidth + '|' + pps + '|' + words.length + '|' + lintSig + '|' + Math.floor(vpLeft / 80) + '|' + Math.floor(vpRight / 80) + '|' + (wr.emphasisInk || '');
+    el.style.width = renderWidth + 'px';
+    if (state.lastWordRulerKey === key && el.childNodes.length > 0) return;
+    state.lastWordRulerKey = key;
+
+    const frag = document.createDocumentFragment();
+    const groups = Array.isArray(wr.groups) ? wr.groups : [];
+    const emSet = new Set();
+    for (const g of groups) {
+      if (g && g.emphasis_word) emSet.add(String(g.emphasis_word).toLowerCase().replace(/[^a-z0-9]/g, ''));
+    }
+
+    if (typeof document !== 'undefined') {
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (!w) continue;
+        const st = Number(w.start) || 0;
+        const en = Number(w.end) > st ? Number(w.end) : (st + 0.14);
+        const x = st * pps;
+        const nextW = (i + 1 < words.length) ? words[i + 1] : null;
+        const nextSt = (nextW && Number(nextW.start) > st) ? Number(nextW.start) : Infinity;
+        const rawSpanPx = Math.max(12, (en - st) * pps - 2);
+        const slotPx = Number.isFinite(nextSt) ? Math.max(0, (nextSt - st) * pps - 2) : Math.max(rawSpanPx, 40);
+        if (slotPx < 6) continue;
+        const widthPx = Math.max(6, Math.min(Number.isFinite(nextSt) ? slotPx : Math.max(rawSpanPx, 20), Math.max(rawSpanPx, Math.min(slotPx, rawSpanPx + 16))));
+        if (x + widthPx < vpLeft || x > vpRight) continue;
+        const cleanWord = String(w.w || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const isEm = !!(w.emphasis || (cleanWord && emSet.has(cleanWord)));
+
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'tl-word-pill' + (isEm ? ' is-em' : '') + (widthPx < 20 ? ' is-tight' : '');
+        pill.style.left = x + 'px';
+        pill.style.width = Math.floor(widthPx) + 'px';
+        if (isEm && wr.emphasisInk) pill.style.setProperty('--em-ink', wr.emphasisInk);
+        pill.textContent = widthPx >= 16 ? String(w.w || '') : '';
+        pill.title = String(w.w || '') + ' (' + st.toFixed(2) + 's) · Click to seek, double-click to drop SFX';
+        pill.addEventListener('pointerdown', (e) => e.stopPropagation());
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          seek(st);
+        });
+        pill.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          if (typeof state.onWordDblClick === 'function') state.onWordDblClick(w);
+        });
+        frag.appendChild(pill);
+      }
+
+      for (let i = 0; i < lintMarkers.length; i++) {
+        const m = lintMarkers[i];
+        if (!m || !Number.isFinite(Number(m.t))) continue;
+        const mt = Number(m.t);
+        const mx = mt * pps;
+        if (mx < vpLeft - 16 || mx > vpRight + 16) continue;
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'tl-lint-tick ' + (m.severity === 'error' ? 'is-error' : 'is-warn');
+        dot.style.left = mx + 'px';
+        dot.title = (m.rule || 'Lint') + ': ' + (m.message || '') + ' (' + mt.toFixed(2) + 's)';
+        dot.setAttribute('aria-label', dot.title);
+        dot.addEventListener('pointerdown', (e) => e.stopPropagation());
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          seek(mt);
+          if (typeof m.clipIndex === 'number' && m.clipIndex >= 0 && state.clips[m.clipIndex]) {
+            selectClip(m.clipIndex);
+          }
+        });
+        frag.appendChild(dot);
+      }
+    }
+
+    el.innerHTML = '';
+    el.appendChild(frag);
+  }
+
   function renderAll() {
     updateTimelineWidth();
+    renderWordRuler();
     renderLaneHeaders(state.dom.laneHeaders);
     renderLanes();
     updatePlayheadUI();
@@ -3213,6 +3367,7 @@
           <!-- Fixed Lane Headers on the Left -->
           <div class="tl-headers-column" id="tlHeadersColumn">
             <div class="tl-headers-corner"><span class="tl-headers-title">TRACKS</span></div>
+            <div class="tl-headers-word-spacer" id="tlWordSpacer" aria-hidden="true">WORDS</div>
             <div class="tl-lane-headers" id="tlLaneHeaders"></div>
           </div>
 
@@ -3226,6 +3381,8 @@
               </div>
               <!-- Time Ruler with full-height playhead -->
               <div class="tl-ruler" id="tlRuler"></div>
+              <!-- Transcript Word & Lint Ruler (shown when words.json / plan.json active) -->
+              <div class="tl-word-ruler hidden" id="tlWordRuler" aria-label="Transcript word ruler"></div>
               <!-- Track Lanes -->
               <div class="tl-lanes-container" id="tlLanesContainer"></div>
               <!-- Playhead line and handle -->
@@ -3258,6 +3415,7 @@
     state.dom.scrollViewport = containerEl.querySelector('#tlScrollViewport');
     state.dom.canvasWrap = containerEl.querySelector('#tlCanvasWrap');
     state.dom.ruler = containerEl.querySelector('#tlRuler');
+    state.dom.wordRuler = containerEl.querySelector('#tlWordRuler');
     state.dom.lanesContainer = containerEl.querySelector('#tlLanesContainer');
     state.dom.playhead = containerEl.querySelector('#tlPlayhead');
 
@@ -3328,6 +3486,7 @@
         scrollRedrawRaf = schedule(() => {
           scrollRedrawRaf = 0;
           redrawAllWaveforms();
+          renderWordRuler();
         });
       }, { passive: true });
       state.dom.scrollViewport.addEventListener('wheel', (e) => {
@@ -3662,7 +3821,8 @@
     if (!soundId) return null;
     clearTileHover();
     const meta = resolveSoundMeta(soundId);
-    const targetTrack = Math.min(2, Math.max(0, getTrackIndexFromY(clientY)));
+    const maxTrackIdx = Math.max(0, (state.tracks ? state.tracks.length : 3) - 1);
+    const targetTrack = Math.min(maxTrackIdx, Math.max(0, getTrackIndexFromY(clientY)));
     const startTime = getTimeFromClientX(clientX, state.snapEnabled, meta.onsetSec);
 
     let targetEvent = null;
@@ -3756,7 +3916,71 @@
     if (typeof opts.getVideoTime === 'function') state.getVideoTime = opts.getVideoTime;
     if (typeof opts.onClipSelect === 'function') state.onClipSelect = opts.onClipSelect;
     if (typeof opts.onClipLiveUpdate === 'function') state.onClipLiveUpdate = opts.onClipLiveUpdate;
+    if (typeof opts.onWordDblClick === 'function') state.onWordDblClick = opts.onWordDblClick;
     if (typeof opts.keepSelectionSelector === 'string') state.keepSelectionSelector = opts.keepSelectionSelector;
+  }
+
+  function setPipelineMode(enabled, opts) {
+    if (enabled) {
+      if (!state.pipelineMode) {
+        state.legacyTracks = JSON.parse(JSON.stringify(state.tracks));
+      }
+      state.pipelineMode = true;
+      state.tracks = (opts && Array.isArray(opts.tracks) && opts.tracks.length)
+        ? JSON.parse(JSON.stringify(opts.tracks))
+        : JSON.parse(JSON.stringify(TRACK_CONFIG));
+    } else {
+      state.pipelineMode = false;
+      state.tracks = (Array.isArray(state.legacyTracks) && state.legacyTracks.length === 3)
+        ? state.legacyTracks
+        : JSON.parse(JSON.stringify(TRACK_CONFIG));
+      state.legacyTracks = null;
+      const maxIdx = Math.max(0, state.tracks.length - 1);
+      if (Array.isArray(state.clips)) {
+        state.clips.forEach((c) => {
+          if (c && (c.track || 0) > maxIdx) c.track = maxIdx;
+        });
+      }
+    }
+    state.lastRulerKey = '';
+    state.lastWordRulerKey = '';
+    if (state.dom && state.dom.container) {
+      state.dom.container.classList.toggle('is-pipeline-mode', !!state.pipelineMode);
+      renderAll();
+    }
+    return state.tracks.slice();
+  }
+
+  function setWordRulerData(data) {
+    const d = (data && typeof data === 'object') ? data : {};
+    state.wordRuler = {
+      words: Array.isArray(d.words) ? d.words : [],
+      groups: Array.isArray(d.groups) ? d.groups : [],
+      lintMarkers: Array.isArray(d.lintMarkers) ? d.lintMarkers : [],
+      emphasisInk: d.emphasisInk || '#58CC02'
+    };
+    state.lastWordRulerKey = '';
+    renderWordRuler();
+  }
+
+  function loadPipelineClips(clips, durationSec, fps) {
+    if (Number.isFinite(Number(durationSec)) && Number(durationSec) > 0) {
+      state.stageDuration = Number(durationSec);
+    }
+    if (Number.isFinite(Number(fps)) && Number(fps) > 0) {
+      state.stageFps = Math.round(Number(fps));
+    }
+    state.clips = Array.isArray(clips) ? clips.map((c) => hydrateClip(Object.assign({}, c))) : [];
+    state.selectedClipIndex = -1;
+    state.selectedKeyframe = { clipIndex: -1, kfIndex: -1 };
+    state.lastRulerKey = '';
+    state.lastWordRulerKey = '';
+    if (state.dom && state.dom.container) {
+      hidePopover();
+      renderAll();
+    }
+    notifyClipChange('pipeline-load', null);
+    return state.clips.slice();
   }
 
   function syncStageCues(opts) {
@@ -4152,6 +4376,9 @@
     addCustomAudioFile,
     configureStageSync,
     syncStageCues,
+    setPipelineMode,
+    setWordRulerData,
+    loadPipelineClips,
     isPointInTimeline,
     previewTileHover,
     clearTileHover,
