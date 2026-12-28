@@ -5952,19 +5952,18 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-plan-clear{height:22px;padding:0 8px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:800 9.5px/1 var(--mono);cursor:pointer;flex:none;}
 .ed-agent-src-banner{
   display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap;
-  margin:0 0 6px;padding:6px 9px;border-radius:11px;
+  margin:6px 8px 4px;padding:6px 8px;border-radius:10px;
   border:1.5px solid rgba(168,85,247,.55);background:rgba(168,85,247,.12);color:var(--ink);
   font:700 10px/1.3 var(--mono);
 }
 .ed-agent-src-banner.is-matched{border-color:var(--green);background:var(--green-soft);}
 [data-theme="dark"] .ed-agent-src-banner{background:rgba(168,85,247,.18);color:#f3e8ff;}
 [data-theme="dark"] .ed-agent-src-banner.is-matched{background:rgba(88,204,2,.14);color:#e4f7d8;}
-.ed-agent-src-meta{min-width:0;overflow-wrap:anywhere;flex:1 1 200px;}
-.ed-agent-src-acts{display:flex;align-items:center;gap:6px;flex:none;}
-.ed-agent-src-badge{padding:3px 7px;border-radius:999px;background:var(--green-deep);color:#fff;font:800 9.5px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;}
-.ed-agent-src-btn{height:23px;padding:0 9px;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:800 9.5px/1 var(--mono);cursor:pointer;}
+.ed-agent-src-meta{min-width:0;overflow-wrap:anywhere;flex:1 1 160px;}
+.ed-agent-src-acts{display:flex;align-items:center;gap:5px;flex:none;}
+.ed-agent-src-badge{padding:3px 7px;border-radius:999px;background:var(--green-deep);color:#fff;font:800 9px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;}
+.ed-agent-src-btn{height:22px;padding:0 8px;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:800 9.5px/1 var(--mono);cursor:pointer;}
 .ed-agent-src-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff;}
-.ed-agent-src-banner:not(.hidden) + .ed-viewport .ed-empty{padding:14px 18px;gap:6px;}
 .ed-vlib-empty{padding:14px 10px;text-align:center;font:600 11px/1.4 var(--mono);color:var(--muted);}
 .ed-insp-tabs{grid-template-columns:repeat(3,1fr);}
 .ed-insp-tab{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
@@ -6168,8 +6167,42 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen #swToggleBtn{display:none !important;}
 #editorScreen .sw-dock{top:58px;bottom:auto;right:14px;z-index:120;}
 #editorScreen #sfxTimeline .tl-play-pill,
-#editorScreen #sfxTimeline .tl-time-readout,
-#editorScreen #sfxTimeline .tl-header-center{display:none !important;}
+#editorScreen #sfxTimeline .tl-time-readout{display:none !important;}
+#editorScreen #sfxTimeline .tl-header-row{height:auto;min-height:38px;padding:3px clamp(8px,1.2vw,12px);}
+#editorScreen #sfxTimeline .tl-header-center{
+  display:flex !important;flex:1 1 auto;justify-content:center;align-items:center;min-width:0;
+}
+#editorScreen .ed-transport.is-docked-tl{
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  gap:8px !important;height:auto !important;min-height:0 !important;padding:0 !important;
+  margin:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important;
+  grid-template-columns:none !important;grid-template-rows:none !important;flex-wrap:nowrap !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-tr-left,
+#editorScreen .ed-transport.is-docked-tl .ed-tr-center,
+#editorScreen .ed-transport.is-docked-tl .ed-tr-right{
+  display:flex !important;align-items:center !important;gap:4px !important;flex:0 0 auto !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-btn{
+  height:24px !important;min-width:26px !important;padding:0 7px !important;
+  font-size:10px !important;border-radius:7px !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-play-btn{
+  width:28px !important;height:28px !important;font-size:11px !important;flex:none !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-tc{
+  font-size:10.5px !important;white-space:nowrap !important;padding:0 4px !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-vol-slider{
+  width:62px !important;min-width:44px !important;
+}
+@media (max-width:1040px){
+  #editorScreen #sfxTimeline .tl-header-row{flex-wrap:wrap;row-gap:4px;padding:4px 8px;}
+  #editorScreen #sfxTimeline .tl-header-center{order:-1;flex:1 0 100%;justify-content:center;}
+  #editorScreen .ed-transport.is-docked-tl{gap:5px !important;flex-wrap:wrap !important;}
+  #editorScreen .ed-transport.is-docked-tl .ed-vol-slider{width:46px !important;}
+}
+#editorScreen .ed-stage-col .ed-viewport{flex:1 1 auto !important;min-height:0 !important;padding:6px 8px 8px !important;}
 .ed-stage-inner{
   position:relative;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:var(--ed-ar,0.5625);
   display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#090d0b;
@@ -16858,6 +16891,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edPipelineRawWords = null;
   let edBoundSource = null;
   let edPendingSyncPlan = null;
+  let edLastSwarmInfo = { activeCount: 0, mode: 'idle' };
   let edLintTimer = 0;
   let edLastLintResult = { errors: 0, warnings: 0, items: [] };
 
@@ -18439,11 +18473,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       }))
       .sort((a, b) => a.t - b.t);
   }
+  function edMountTransportInTimeline() {
+    const tlRoot = document.getElementById('sfxTimeline');
+    const trEl = document.querySelector('#editorScreen .ed-transport');
+    if (!tlRoot || !trEl) return;
+    const center = tlRoot.querySelector('.tl-header-center');
+    if (!center) return;
+    if (trEl.parentNode !== center) center.appendChild(trEl);
+    trEl.classList.add('is-docked-tl');
+  }
+  function edMountAgentSourceBanner() {
+    if (!edAgentSourceBanner) return;
+    const swPanel = document.querySelector('#editorScreen .sw-panel');
+    if (!swPanel) return;
+    if (edAgentSourceBanner.parentNode === swPanel) return;
+    const head = swPanel.querySelector('.sw-panel-head, .sw-head');
+    if (head && head.nextSibling) swPanel.insertBefore(edAgentSourceBanner, head.nextSibling);
+    else swPanel.insertBefore(edAgentSourceBanner, swPanel.firstChild);
+  }
   function edRenderAgentSourceBanner() {
     if (!edAgentSourceBanner) return;
+    edMountAgentSourceBanner();
     const srcMeta = edBoundSource || (edPendingSyncPlan && edPendingSyncPlan.source ? { source: edPendingSyncPlan.source } : null);
     if (!srcMeta && !edPendingSyncPlan) {
       edAgentSourceBanner.classList.add('hidden');
+      edSyncSwarmHeaderBadge(edLastSwarmInfo);
       return;
     }
     edAgentSourceBanner.classList.remove('hidden');
@@ -18463,6 +18517,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edAgentSourceBadge) edAgentSourceBadge.classList.toggle('hidden', !matched);
     if (edAgentSelectFileBtn) edAgentSelectFileBtn.classList.toggle('hidden', matched);
     if (edAgentApplyPlanBtn) edAgentApplyPlanBtn.classList.toggle('hidden', !edPendingSyncPlan);
+    edSyncSwarmHeaderBadge(edLastSwarmInfo);
   }
   function edApplySyncPlan(plan, opts) {
     if (!plan || typeof plan !== 'object') return false;
@@ -19331,7 +19386,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         onSyncPlan: (plan, ev, opts) => edApplySyncPlan(plan, opts)
       });
       window.SFX_SWARM.setVisible(true);
+      edMountAgentSourceBanner();
     }
+    edMountTransportInTimeline();
+    edRenderAgentSourceBanner();
     edResumePipelineChrome();
     edPopulateSourceSelect();
     edApplyPrefsToUi();
@@ -21557,19 +21615,28 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   function edSyncSwarmHeaderBadge(info) {
+    if (info) edLastSwarmInfo = info;
     const btn = document.getElementById('edSwarmHeaderBtn');
     const lbl = document.getElementById('edSwarmHeaderLbl');
     if (!btn || !lbl) return;
-    const count = info && Number.isFinite(Number(info.activeCount)) ? Number(info.activeCount) : 0;
-    const mode = info && info.mode ? String(info.mode) : 'idle';
+    const count = edLastSwarmInfo && Number.isFinite(Number(edLastSwarmInfo.activeCount)) ? Number(edLastSwarmInfo.activeCount) : 0;
+    const mode = edLastSwarmInfo && edLastSwarmInfo.mode ? String(edLastSwarmInfo.mode) : 'idle';
     const b = (CC && CC.resolveSwarmBadge) ? CC.resolveSwarmBadge(count, mode) : { label: count > 0 ? ('Swarm · ' + count + ' active') : 'Swarm · Idle', title: 'On-demand AI Swarm', isActive: count > 0 };
-    lbl.textContent = b.label;
-    btn.title = b.title;
-    btn.classList.toggle('is-active', !!b.isActive);
+    let label = b.label;
+    let extraActive = false;
+    if (count === 0 && (edBoundSource || edPendingSyncPlan)) {
+      const matched = edBoundSource ? edIsSourceMatch(edBoundSource) : false;
+      if (edPendingSyncPlan) { label = 'Swarm · Plan ready'; extraActive = true; }
+      else if (matched) { label = 'Swarm · Matched'; extraActive = true; }
+      else if (edBoundSource && edBoundSource.source) { label = 'Swarm · Bind clip'; extraActive = true; }
+    }
+    lbl.textContent = label;
+    btn.title = edBoundSource && edBoundSource.source ? ('Agent clip: ' + edBoundSource.source + ' — click to open sync controls') : b.title;
+    btn.classList.toggle('is-active', !!(b.isActive || extraActive));
     const mBtn = document.getElementById('edMobSwarmBtn');
     const mLbl = document.getElementById('edMobSwarmLbl');
-    if (mBtn) mBtn.classList.toggle('is-active', !!b.isActive);
-    if (mLbl) mLbl.textContent = count > 0 ? ('AI·' + count) : 'AI';
+    if (mBtn) mBtn.classList.toggle('is-active', !!(b.isActive || extraActive));
+    if (mLbl) mLbl.textContent = count > 0 ? ('AI·' + count) : (extraActive ? 'AI*' : 'AI');
   }
 
   function edToggleShortcutsModal() {
