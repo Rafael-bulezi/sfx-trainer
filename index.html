@@ -4513,7 +4513,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   border-right-color: #262B33;
 }
 .tl-headers-corner {
-  height: 24px;
+  height: 26px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   padding: 0 10px;
@@ -6697,27 +6698,34 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen #edTransformCard .ed-insp-range,
 #editorScreen #edRigCard .ed-insp-range{accent-color:#7C3AED;}
 
-/* Tactile rotary dials (backed bi-directionally by real <input type="range">) */
+/* Tactile glowing studio rotary dials (backed bi-directionally by real <input type="range">) */
 .ed-dial-wrap{
-  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;
-  padding:4px 2px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
-  user-select:none;touch-action:none;
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  padding:6px 2px 5px;border-radius:11px;
+  background:var(--ed-well,var(--surface-2));border:1px solid var(--ed-hair-hi,var(--line));
+  user-select:none;touch-action:none;transition:border-color .14s ease,box-shadow .14s ease;
 }
-.ed-dial-wrap:hover{border-color:var(--line-strong);}
+[data-theme="dark"] .ed-dial-wrap{background:#0D1219;border-color:rgba(255,255,255,.08);}
+.ed-dial-wrap:hover{border-color:var(--ed-dial-accent,#58CC02);box-shadow:0 0 0 1px color-mix(in srgb,var(--ed-dial-accent,#58CC02) 30%,transparent);}
 .ed-dial-wrap:focus-visible{outline:2px solid var(--ed-dial-accent,#58CC02);outline-offset:1px;}
-.ed-dial-svg{width:46px;height:46px;display:block;cursor:ns-resize;}
-.ed-dial-wrap.is-sm .ed-dial-svg{width:40px;height:40px;}
-.ed-dial-wrap.is-lg .ed-dial-svg{width:56px;height:56px;}
-.ed-dial-wrap.is-purple{--ed-dial-accent:#7C3AED;}
-.ed-dial-wrap.is-teal{--ed-dial-accent:#0D9488;}
-.ed-dial-wrap.is-amber{--ed-dial-accent:#D97706;}
-.ed-dial-track{fill:none;stroke:var(--line-strong);stroke-width:4;stroke-linecap:round;}
-.ed-dial-arc{fill:none;stroke:var(--ed-dial-accent,#58CC02);stroke-width:4;stroke-linecap:round;}
-.ed-dial-knob{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.4;}
-.ed-dial-needle{stroke:var(--ed-dial-accent,#58CC02);stroke-width:2.3;stroke-linecap:round;}
-.ed-dial-lbl{font:800 8.5px/1 var(--body);color:var(--ink-soft);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;}
+.ed-dial-svg{width:46px;height:46px;display:block;cursor:ns-resize;overflow:visible;}
+.ed-dial-wrap.is-sm .ed-dial-svg{width:42px;height:42px;}
+.ed-dial-wrap.is-lg .ed-dial-svg{width:58px;height:58px;}
+.ed-dial-wrap.is-purple{--ed-dial-accent:#A855F7;}
+.ed-dial-wrap.is-teal{--ed-dial-accent:#14B8A6;}
+.ed-dial-wrap.is-amber{--ed-dial-accent:#F59E0B;}
+.ed-dial-track{fill:none;stroke:rgba(100,116,139,.34);stroke-width:4.4;stroke-linecap:round;}
+[data-theme="dark"] .ed-dial-track{stroke:rgba(148,163,184,.2);}
+.ed-dial-arc{fill:none;stroke-width:4.4;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ed-dial-accent,#58CC02) 60%,transparent));}
+.ed-dial-knob{fill:var(--ed-card-bg,var(--surface));stroke:rgba(148,163,184,.28);stroke-width:1.2;}
+[data-theme="dark"] .ed-dial-knob{fill:#131A24;stroke:rgba(255,255,255,.12);}
+.ed-dial-icon{fill:none;stroke:var(--ink-soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.92;pointer-events:none;}
+[data-theme="dark"] .ed-dial-icon{stroke:#E2E8F0;}
+.ed-dial-needle{stroke:var(--ed-dial-accent,#58CC02);stroke-width:2.4;stroke-linecap:round;}
+.ed-dial-lbl{font:800 8.5px/1 var(--body);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;margin-top:1px;}
 .ed-dial-val{font:800 9.5px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}
-.ed-dial-grid{display:grid;gap:6px;width:100%;}
+.ed-dial-grid{display:grid;gap:5px;width:100%;padding:6px;border-radius:12px;background:color-mix(in srgb,var(--ed-well,var(--surface-2)) 60%,transparent);border:1px solid var(--ed-hair,var(--line));box-sizing:border-box;}
+[data-theme="dark"] .ed-dial-grid{background:rgba(9,13,18,.65);border-color:rgba(255,255,255,.06);}
 .ed-dial-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr));}
 .ed-dial-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
 .ed-dial-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -6980,7 +6988,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen #edLeftDock .ed-insp-card{flex:none !important;overflow:visible !important;}
   #editorScreen #edLeftDock #edRigCard{display:flex !important;flex-direction:column;gap:9px;padding:12px;}
   #editorScreen #edLeftDock #edColorGradeCard{display:flex !important;flex-direction:column;gap:8px;padding:11px;}
-  #editorScreen #edLeftDock #edScopesCard{display:flex !important;flex-direction:column;gap:6px;padding:10px;}
+  #editorScreen #edLeftDock #edScopesCard{display:none !important;}
   #editorScreen #edLeftDock #edQaSheetCard{display:flex !important;flex-direction:column;gap:7px;padding:11px;min-height:190px;flex:none !important;}
   #editorScreen[data-ed-page="qa"] #edInspLintBody{
     display:flex !important;flex-direction:column;gap:8px;padding:2px 2px 14px;height:auto;
@@ -7061,33 +7069,172 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen .ed-stage-col{background:var(--ed-canvas,#EDF0F4) !important;}
 #editorScreen .ed-stage-col .ed-viewport{background:transparent !important;}
 
-/* 3. Studio inline scrubbable pill-faders (replacing bare browser lines + dots!) */
+/* 3. Sleek Studio Slim Sliders (Sheet 3B style — replaces chunky fat boxes!) */
 .ed-fader{
-  position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  height:28px;padding:0 10px;border-radius:8px;overflow:hidden;
-  background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));
+  position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 42px;align-items:center;gap:8px;
+  height:24px;padding:0 6px;border-radius:7px;overflow:visible;
+  background:transparent;border:1px solid transparent;
   cursor:ew-resize;user-select:none;touch-action:none;
-  transition:border-color .12s ease;
+  transition:background .12s ease,border-color .12s ease;
 }
-.ed-fader:hover{border-color:var(--ed-hair-hi,rgba(15,23,42,.2));}
+.ed-fader:hover{background:color-mix(in srgb,var(--ed-well,#F4F6F9) 65%,transparent);border-color:var(--ed-hair,rgba(15,23,42,.08));}
+[data-theme="dark"] .ed-fader:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
 .ed-fader:focus-visible{outline:2px solid var(--ed-fader-accent,#58CC02);outline-offset:1px;}
-.ed-fader-fill{
-  position:absolute;inset:0 auto 0 0;pointer-events:none;
-  background:color-mix(in srgb,var(--ed-fader-accent,#58CC02) 22%,transparent);
-  border-right:2px solid var(--ed-fader-accent,#58CC02);
-  transition:width 30ms linear;
+.ed-fader-track{
+  position:relative;height:5px;border-radius:999px;background:rgba(100,116,139,.28);overflow:visible;pointer-events:none;
 }
-.ed-fader-lbl{position:relative;z-index:1;font:700 10px/1 var(--body);color:var(--ink);white-space:nowrap;pointer-events:none;}
-.ed-fader-val{position:relative;z-index:1;font:800 10px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;}
-.ed-fader.is-purple{--ed-fader-accent:#7C3AED;}
-.ed-fader.is-teal{--ed-fader-accent:#0D9488;}
-.ed-fader.is-amber{--ed-fader-accent:#D97706;}
-.ed-fader-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+[data-theme="dark"] .ed-fader-track{background:rgba(148,163,184,.22);}
+.ed-fader-fill{
+  position:absolute;left:0;top:0;bottom:0;border-radius:999px;pointer-events:none;
+  background:var(--ed-fader-accent,#58CC02);
+  box-shadow:0 0 8px color-mix(in srgb,var(--ed-fader-accent,#58CC02) 48%,transparent);
+  transition:width 24ms linear;
+}
+.ed-fader-thumb{
+  position:absolute;top:50%;width:11px;height:11px;border-radius:999px;
+  background:#fff;border:2px solid var(--ed-fader-accent,#58CC02);
+  transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.45);pointer-events:none;
+}
+.ed-fader-lbl{font:700 10px/1 var(--body);color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+.ed-fader-val{font:800 9.5px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;pointer-events:none;}
+.ed-fader.is-purple{--ed-fader-accent:#A855F7;}
+.ed-fader.is-teal{--ed-fader-accent:#06B6D4;}
+.ed-fader.is-amber{--ed-fader-accent:#F59E0B;}
+.ed-fader-grid{display:grid;grid-template-columns:1fr;gap:3px;}
 .ed-fader-host-hidden{display:none !important;}
 
-/* 4. Edit Left Dock segmented tabs (Adjust | LUT & Dials | Scopes) */
+/* Studio Deck Popover (Sheet 3B LUT-First & Sheet 4B Advanced Audio) */
+.ed-studio-expand-btn{
+  height:22px;padding:0 8px;border-radius:7px;cursor:pointer;flex:none;
+  border:1px solid var(--ed-hair-hi,var(--line-strong));
+  background:var(--ed-well,var(--surface-2));color:var(--ink-soft);
+  font:800 9.5px/1 var(--body);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
+}
+[data-theme="dark"] .ed-studio-expand-btn{background:#121822;border-color:rgba(255,255,255,.14);color:#cbd5e1;}
+.ed-studio-expand-btn:hover{border-color:#58CC02;color:var(--ink);}
+#edStudioDeckBackdrop{
+  position:fixed;inset:0;z-index:268;background:rgba(4,7,11,.72);backdrop-filter:blur(5px);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+}
+#edStudioDeckBackdrop.hidden{display:none !important;}
+
+/* === Sheet 3 — Layout B: LUT-First Studio Deck === */
+#edColorGradeCard.is-studio-deck{
+  width:min(940px,95vw);max-height:92dvh;overflow:auto;box-sizing:border-box;
+  display:grid !important;
+  grid-template-columns:162px minmax(0,1fr);
+  grid-template-areas:
+    "hdr hdr"
+    "lutbar lutbar"
+    "strip strip"
+    "dials basics"
+    "dials fine"
+    "dials wheels"
+    "dials curves";
+  gap:7px 14px;padding:12px 16px !important;border-radius:16px !important;
+  background:var(--ed-card-bg,#FFFFFF) !important;
+  border:1.5px solid var(--ed-hair-hi,rgba(15,23,42,.18)) !important;
+  box-shadow:0 28px 70px rgba(0,0,0,.62) !important;
+}
+[data-theme="dark"] #edColorGradeCard.is-studio-deck{
+  background:linear-gradient(180deg,#111722 0%,#0B0F17 100%) !important;
+  border-color:rgba(255,255,255,.14) !important;
+}
+#edColorGradeCard.is-studio-deck > .ed-insp-row{grid-area:hdr;padding-bottom:6px;border-bottom:1px solid var(--ed-hair,var(--line));}
+#editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edProGradeWrap{display:contents !important;}
+#editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edGradePresets{
+  grid-area:strip;display:grid !important;grid-template-columns:repeat(8,minmax(0,1fr)) !important;gap:7px;
+}
+#editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edBasicGradeFaders{
+  grid-area:basics;display:grid !important;grid-template-columns:1fr 1fr !important;gap:2px 14px;align-content:start;
+}
+#editorScreen #edColorGradeCard.is-studio-deck .ed-lut-row{grid-area:lutbar;display:flex !important;align-items:center;gap:10px;padding:5px 9px;}
+#edColorGradeCard.is-studio-deck #edGradePresets .ed-mini-chip{height:46px !important;font-size:9.5px !important;}
+#edColorGradeCard.is-studio-deck #edColorDialGrid{
+  grid-area:dials;display:flex !important;flex-direction:column;gap:5px;padding:6px;justify-content:space-between;
+}
+#edColorGradeCard.is-studio-deck #edColorDialGrid .ed-dial-wrap{
+  display:grid !important;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;
+  align-items:center;justify-items:start;column-gap:7px;row-gap:1px;padding:3px 7px;
+}
+#edColorGradeCard.is-studio-deck #edColorDialGrid .ed-dial-svg{grid-row:1 / 3;width:34px !important;height:34px !important;}
+#edColorGradeCard.is-studio-deck #edColorDialGrid .ed-dial-lbl{align-self:end;font-size:8.5px !important;}
+#edColorGradeCard.is-studio-deck #edColorDialGrid .ed-dial-val{align-self:start;font-size:10.5px !important;}
+#edColorGradeCard.is-studio-deck #edBasicGradeFaders{
+  grid-area:basics;display:grid !important;grid-template-columns:1fr 1fr !important;gap:2px 14px;align-content:start;
+}
+#edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-grade-grid{
+  grid-area:fine;display:grid !important;grid-template-columns:1fr 1fr !important;gap:2px 14px;align-content:start;
+}
+#edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-wheel-grid{
+  grid-area:wheels;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px;
+}
+#edColorGradeCard.is-studio-deck #edCurvePresets{
+  grid-area:curves;display:grid !important;grid-template-columns:repeat(4,1fr) !important;gap:3px;margin-top:0;
+}
+#edColorGradeCard.is-studio-deck .ed-wheel-col{padding:5px 7px;}
+#edColorGradeCard.is-studio-deck .ed-wheel-col::before{width:22px;height:22px;}
+
+/* === Sheet 4 — Layout B: Advanced Audio Studio Deck === */
+#editorScreen[data-ed-page="audio"] #edDspCard.is-studio-deck,
+#editorScreen #edDspCard.is-studio-deck{
+  width:min(880px,95vw) !important;max-width:95vw !important;max-height:88dvh;overflow:auto;box-sizing:border-box;
+  display:grid !important;
+  grid-template-columns:182px minmax(0,1fr) 68px;
+  grid-template-areas:
+    "hdr hdr hdr"
+    "vol eq meter"
+    "vol dials meter"
+    "vol faders meter"
+    "vol switches meter";
+  gap:10px 14px;padding:16px 18px !important;border-radius:16px !important;
+  background:var(--ed-card-bg,#FFFFFF) !important;
+  border:1.5px solid var(--ed-hair-hi,rgba(15,23,42,.18)) !important;
+  box-shadow:0 28px 70px rgba(0,0,0,.62) !important;
+}
+[data-theme="dark"] #editorScreen #edDspCard.is-studio-deck{
+  background:linear-gradient(180deg,#111722 0%,#0B0F17 100%) !important;
+  border-color:rgba(255,255,255,.14) !important;
+}
+#editorScreen #edDspCard.is-studio-deck > .ed-insp-row{grid-area:hdr;padding-bottom:8px;border-bottom:1px solid var(--ed-hair,var(--line));}
+#editorScreen #edDspCard.is-studio-deck .ed-dsp-left-col{display:flex !important;flex-direction:column;gap:8px;grid-area:vol;}
+.ed-dsp-left-col,.ed-dsp-deck-meters{display:none;}
+#editorScreen #edDspCard.is-studio-deck .ed-dsp-meters,
+#editorScreen #edDspCard.is-studio-deck .ed-dsp-delta-track,
+#editorScreen #edDspCard.is-studio-deck .ed-dsp-delta-row,
+#editorScreen #edDspCard.is-studio-deck .ed-meter-bar{display:none !important;}
+#editorScreen[data-ed-page="audio"] #edDspCard.is-studio-deck .ed-eq-svg,
+#editorScreen #edDspCard.is-studio-deck .ed-eq-svg{grid-area:eq;width:100% !important;height:112px !important;}
+#edDspCard.is-studio-deck #edDspDialGrid{grid-area:dials;display:grid !important;grid-template-columns:repeat(4,1fr) !important;gap:8px;}
+#edDspCard.is-studio-deck .ed-grade-grid{grid-area:faders;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 12px !important;}
+#edDspCard.is-studio-deck .ed-dsp-switches-row{grid-area:switches;display:contents;}
+#edDspCard.is-studio-deck .ed-preset-row{grid-area:switches;}
+#edDspCard.is-studio-deck .ed-dsp-row{grid-column:2 / 3;justify-content:flex-start;gap:10px;}
+#edDspCard.is-studio-deck .ed-dsp-deck-meters{
+  grid-area:meter;display:flex !important;flex-direction:column;align-items:center;gap:6px;
+  padding:8px 6px;border-radius:11px;background:var(--ed-well,var(--surface-2));border:1px solid var(--ed-hair-hi,var(--line));
+}
+[data-theme="dark"] #edDspCard.is-studio-deck .ed-dsp-deck-meters{background:#090D14;border-color:rgba(255,255,255,.08);}
+.ed-vmeter-pair{flex:1 1 auto;display:flex;gap:8px;width:100%;min-height:180px;justify-content:center;align-items:stretch;}
+.ed-vmeter-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;max-width:18px;}
+.ed-vmeter-track{position:relative;flex:1 1 auto;width:100%;border-radius:999px;background:rgba(148,163,184,.16);overflow:hidden;}
+.ed-vmeter-fill{
+  position:absolute;left:0;right:0;bottom:0;height:0%;border-radius:999px;
+  background:linear-gradient(0deg,#22C55E 0%,#84CC16 58%,#FACC15 82%,#EF4444 97%);
+  transition:height 45ms linear;
+}
+.ed-vmeter-lbl{font:800 9px/1 var(--mono);color:var(--muted);}
+@media (max-width:780px){
+  #edColorGradeCard.is-studio-deck{grid-template-columns:1fr;grid-template-areas:"hdr" "lutbar" "strip" "dials" "basics" "fine" "wheels";}
+  #edColorGradeCard.is-studio-deck #edGradePresets{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
+  #edColorGradeCard.is-studio-deck #edColorDialGrid{flex-direction:row !important;flex-wrap:wrap;}
+  #edDspCard.is-studio-deck{grid-template-columns:1fr;grid-template-areas:"hdr" "vol" "eq" "dials" "faders" "switches" "meter";}
+  .ed-vmeter-pair{min-height:60px;}
+}
+
+/* 4. Edit Left Dock segmented tabs (Adjust | LUT & Dials — idle Scopes removed) */
 .ed-left-seg{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:10px;
+  display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:3px;border-radius:10px;
   background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));flex:none;
 }
 .ed-left-seg-btn{
@@ -7099,30 +7246,101 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   background:var(--ed-card-bg,#FFFFFF);color:var(--ink);
   box-shadow:0 1px 3px rgba(0,0,0,.1);
 }
+#editorScreen #edDspCard .ed-grade-grid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:5px !important;}
 #editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edProGradeWrap,
-#editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edLeftDock #edScopesCard,
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edGradePresets,
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edBasicGradeFaders,
-#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edLeftDock #edScopesCard,
-#editorScreen[data-ed-page="edit"][data-left-tab="scopes"] #edLeftDock #edColorGradeCard{
+#editorScreen #edLeftDock #edScopesCard,
+#editorScreen #edScopesCard{
   display:none !important;
 }
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edProGradeWrap{display:flex !important;flex-direction:column;gap:8px;}
-#editorScreen[data-ed-page="qa"] #edScopesCard{display:none !important;}
 
-/* 5. Color-swatch gradient preset tiles (no hollow white button walls!) */
-#editorScreen #edGradePresets{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+/* 4b. Studio Hardware Upgrades (LUT strip, color-wheel badges, curve rail, DSP toggle cards, XY well) */
+#editorScreen .ed-lut-row{
+  padding:5px 7px;border-radius:10px;border:1px solid var(--ed-hair-hi,var(--line));
+  background:var(--ed-well,var(--surface-2));gap:6px;flex-wrap:nowrap;
+}
+[data-theme="dark"] #editorScreen .ed-lut-row{background:#0D1219;border-color:rgba(255,255,255,.08);}
+#editorScreen #edLutUploadBtn{
+  background:linear-gradient(135deg,#6366F1,#A855F7);color:#fff;border:0;
+  padding:4px 9px;border-radius:7px;font:800 9.5px/1 var(--body);box-shadow:0 2px 8px rgba(139,92,246,.35);
+}
+#editorScreen .ed-wheel-grid{gap:6px;}
+#editorScreen .ed-wheel-col{
+  padding:7px 6px 6px;border-radius:10px;gap:4px;align-items:stretch;
+  background:var(--ed-well,var(--surface-2));border:1px solid var(--ed-hair-hi,var(--line));
+}
+[data-theme="dark"] #editorScreen .ed-wheel-col{background:#0D1219;border-color:rgba(255,255,255,.08);}
+#editorScreen .ed-wheel-col::before{
+  content:"";display:block;width:30px;height:30px;margin:0 auto 2px;border-radius:999px;
+  background:radial-gradient(circle,#10151C 38%,transparent 40%),conic-gradient(#EF4444,#F59E0B,#58CC02,#06B6D4,#3B82F6,#A855F7,#EF4444);
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 0 10px rgba(88,204,2,.14);
+}
+[data-theme="light"] #editorScreen .ed-wheel-col::before{
+  background:radial-gradient(circle,#F4F6F9 38%,transparent 40%),conic-gradient(#EF4444,#F59E0B,#58CC02,#06B6D4,#3B82F6,#A855F7,#EF4444);
+}
+#editorScreen .ed-wheel-col input[data-ch="0"]{accent-color:#FF595E;}
+#editorScreen .ed-wheel-col input[data-ch="1"]{accent-color:#58CC02;}
+#editorScreen .ed-wheel-col input[data-ch="2"]{accent-color:#38BDF8;}
+#editorScreen #edCurvePresets{
+  display:grid !important;grid-template-columns:repeat(4,1fr);gap:2px;padding:3px;
+  border-radius:9px;background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));
+}
+[data-theme="dark"] #editorScreen #edCurvePresets{background:#0D1219;border-color:rgba(255,255,255,.08);}
+#editorScreen #edCurvePresets .ed-mini-chip{
+  height:24px;border:0 !important;border-radius:6px !important;background:transparent !important;
+  color:var(--muted);font:800 9.5px/1 var(--body);box-shadow:none !important;padding:0 !important;
+}
+#editorScreen #edCurvePresets .ed-mini-chip:hover{color:var(--ink);}
+#editorScreen #edCurvePresets .ed-mini-chip.is-active{
+  background:#58CC02 !important;color:#0A2400 !important;box-shadow:0 1px 6px rgba(88,204,2,.4) !important;
+}
+#editorScreen #edDspCard .ed-preset-row{
+  display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px;
+}
+#editorScreen #edDspCard .ed-switch-chip{
+  height:34px !important;padding:0 8px 0 24px !important;border-radius:10px !important;
+  background:var(--ed-well,var(--surface-2)) !important;border:1px solid var(--ed-hair-hi,var(--line)) !important;
+  font:800 10px/1 var(--body) !important;color:var(--ink-soft) !important;
+}
+[data-theme="dark"] #editorScreen #edDspCard .ed-switch-chip{background:#0D1219 !important;border-color:rgba(255,255,255,.1) !important;}
+#editorScreen #edDspCard .ed-switch-chip[aria-pressed="true"]{
+  border-color:#58CC02 !important;color:var(--ink) !important;
+  background:color-mix(in srgb,#58CC02 16%,transparent) !important;
+  box-shadow:0 0 10px rgba(88,204,2,.2) !important;
+}
+[data-theme="dark"] #editorScreen .ed-xy-pad{
+  background:
+    linear-gradient(rgba(148,163,184,.18) 1px,transparent 1px) 0 50%/100% 100%,
+    linear-gradient(90deg,rgba(148,163,184,.18) 1px,transparent 1px) 50% 0/100% 100%,
+    linear-gradient(rgba(148,163,184,.08) 1px,transparent 1px) 0 25%/100% 50%,
+    linear-gradient(90deg,rgba(148,163,184,.08) 1px,transparent 1px) 25% 0/50% 100%,
+    #0B1017;
+  border-color:rgba(255,255,255,.12);
+}
+[data-theme="dark"] #editorScreen .ed-xy-puck{
+  background:#58CC02;box-shadow:0 0 0 4px rgba(88,204,2,.22),0 2px 10px rgba(88,204,2,.55);
+}
+
+/* 5. Color-swatch gradient preset tiles (studio thumbnail feel, symmetrical 4x2 grid) */
+#editorScreen #edGradePresets{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
 #editorScreen #edGradePresets .ed-mini-chip{
   position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
-  height:36px;padding:0 5px 4px;border-radius:8px !important;overflow:hidden;
+  height:46px;padding:0 5px 5px;border-radius:10px !important;overflow:hidden;
   border:1.5px solid var(--ed-hair-hi,rgba(15,23,42,.12)) !important;
-  font:700 9px/1 var(--body) !important;text-align:center;color:var(--ink);background:var(--ed-well);
+  font:800 9px/1 var(--body) !important;text-align:center;color:var(--ink);background:var(--ed-well);
+  transition:transform .1s ease,border-color .14s ease,box-shadow .14s ease;
 }
+#editorScreen #edGradePresets .ed-mini-chip:hover{transform:translateY(-1px);}
 #editorScreen #edGradePresets .ed-mini-chip::before{
-  content:"";position:absolute;inset:0 0 15px 0;background:var(--swatch,linear-gradient(135deg,#e5e7eb,#f9fafb));
+  content:"";position:absolute;inset:0 0 18px 0;background:var(--swatch,linear-gradient(135deg,#e5e7eb,#f9fafb));
+}
+#editorScreen #edGradePresets .ed-mini-chip::after{
+  content:"";position:absolute;inset:0 0 18px 0;background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,transparent 55%,rgba(0,0,0,.22) 100%);pointer-events:none;
 }
 #editorScreen #edGradePresets .ed-mini-chip.is-active{
-  border-color:#58CC02 !important;box-shadow:0 0 0 1.5px rgba(88,204,2,.35) !important;background:var(--green-soft);
+  border-color:#58CC02 !important;box-shadow:0 0 0 1.5px rgba(88,204,2,.45),0 0 12px rgba(88,204,2,.24) !important;background:var(--green-soft);
 }
 [data-ed-lut="clean"]{--swatch:linear-gradient(135deg,#f3f4f6 0%,#d1fae5 100%);}
 [data-ed-lut="punch"]{--swatch:linear-gradient(135deg,#1f2937 0%,#58CC02 100%);}
@@ -8491,7 +8709,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <div id="edColorGradeCard" class="ed-insp-card">
             <div class="ed-insp-row">
               <span class="ed-insp-lbl">Color Grade</span>
-              <button id="edGrResetBtn" class="ed-mini-chip" type="button">Reset</button>
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button id="edGradeDeckBtn" class="ed-studio-expand-btn" type="button" aria-expanded="false" title="Open LUT-First Studio Deck (Sheet 3B)">⤢ Studio</button>
+                <button id="edGrResetBtn" class="ed-mini-chip" type="button">Reset</button>
+              </div>
             </div>
             <div id="edGradePresets" class="ed-preset-row" style="flex-wrap:wrap;">
               <button type="button" class="ed-mini-chip is-active" data-ed-lut="clean">Clean</button>
@@ -8711,7 +8932,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <div class="ed-insp-card" id="edDspCard">
             <div class="ed-insp-row">
               <span class="ed-insp-lbl">Pro Voice DSP</span>
-              <button id="edDspEnableBtn" class="ed-mini-chip" type="button" aria-pressed="false" data-agent-id="ed-dsp-toggle">Off</button>
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button id="edDspDeckBtn" class="ed-studio-expand-btn" type="button" aria-expanded="false" title="Open Advanced Audio Studio Deck (Sheet 4B)">⤢ Studio</button>
+                <button id="edDspEnableBtn" class="ed-mini-chip" type="button" aria-pressed="false" data-agent-id="ed-dsp-toggle">Off</button>
+              </div>
+            </div>
+            <div class="ed-dsp-left-col" id="edDspDeckLeftCol">
+              <div id="edDspVolDialHost"></div>
+              <div class="ed-dsp-mbox"><span class="ed-dsp-mlbl">LUFS Target</span><span id="edDspLufsDeck" class="ed-dsp-mval">-16.0</span></div>
+              <div class="ed-dsp-mbox"><span class="ed-dsp-mlbl">Peak Limit</span><span id="edDspTpDeck" class="ed-dsp-mval is-tp">-1.5 dBTP</span></div>
+            </div>
+            <div class="ed-dsp-deck-meters" aria-label="Stereo output level meter">
+              <span class="ed-vmeter-lbl">LEVELS</span>
+              <div class="ed-vmeter-pair">
+                <div class="ed-vmeter-col"><div class="ed-vmeter-track"><i id="edDeckMeterL" class="ed-vmeter-fill"></i></div><span class="ed-vmeter-lbl">L</span></div>
+                <div class="ed-vmeter-col"><div class="ed-vmeter-track"><i id="edDeckMeterR" class="ed-vmeter-fill"></i></div><span class="ed-vmeter-lbl">R</span></div>
+              </div>
+              <span id="edDeckDbVal" class="ed-vmeter-lbl">−∞</span>
             </div>
             <div class="ed-dsp-meters">
               <div class="ed-dsp-mbox">
@@ -8853,6 +9090,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       <span>FX</span>
     </button>
   </nav>
+  <div id="edStudioDeckBackdrop" class="hidden" role="dialog" aria-modal="true" aria-label="Expanded Studio Control Deck"></div>
 </main>
 <div id="edShortcutsModal" class="ed-shortcuts-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="edShortcutsTitle">
   <div class="ed-shortcuts-shell">
@@ -17610,12 +17848,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const mags = VDSP.computeEqMagnitudeCurve(edDspChainState, freqs);
     const pts = mags.map((db, i) => {
       const x = (i / 40) * 240;
-      const y = Math.max(3, Math.min(51, 27 - db * 1.8));
+      const y = Math.max(4, Math.min(41, 22 - db * 1.45));
       return x.toFixed(1) + ',' + y.toFixed(1);
     }).join(' ');
     svg.innerHTML =
-      '<line x1="0" y1="27" x2="240" y2="27" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3"/>' +
-      '<polyline fill="none" stroke="#58CC02" stroke-width="2" points="' + pts + '"/>';
+      '<line x1="0" y1="22" x2="240" y2="22" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3"/>' +
+      '<line x1="60" y1="0" x2="60" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<line x1="120" y1="0" x2="120" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<line x1="180" y1="0" x2="180" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<polyline fill="none" stroke="#58CC02" stroke-width="2" points="' + pts + '"/>' +
+      '<text x="4" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">20Hz</text>' +
+      '<text x="58" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">100Hz</text>' +
+      '<text x="122" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">1kHz</text>' +
+      '<text x="184" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">10kHz</text>';
   }
 
   function edSyncDspUi() {
@@ -19030,17 +19275,26 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edApplyAudioProps();
   }
 
-  let edDbFillLEl = null, edDbFillREl = null, edDbValEl = null, edLastDbText = '−∞';
+  let edDbFillLEl = null, edDbFillREl = null, edDbValEl = null, edDeckMeterLEl = null, edDeckMeterREl = null, edDeckDbValEl = null, edLastDbText = '−∞';
   function edEnsureDbMeterEls() {
     if (!edDbFillLEl) edDbFillLEl = document.getElementById('edDbFillL');
     if (!edDbFillREl) edDbFillREl = document.getElementById('edDbFillR');
     if (!edDbValEl) edDbValEl = document.getElementById('edDbVal');
+    if (!edDeckMeterLEl) edDeckMeterLEl = document.getElementById('edDeckMeterL');
+    if (!edDeckMeterREl) edDeckMeterREl = document.getElementById('edDeckMeterR');
+    if (!edDeckDbValEl) edDeckDbValEl = document.getElementById('edDeckDbVal');
   }
   function edResetDbMeter() {
     edEnsureDbMeterEls();
     if (edDbFillLEl) edDbFillLEl.style.width = '0%';
     if (edDbFillREl) edDbFillREl.style.width = '0%';
-    if (edDbValEl && edLastDbText !== '−∞') { edLastDbText = '−∞'; edDbValEl.textContent = '−∞'; }
+    if (edDeckMeterLEl) edDeckMeterLEl.style.height = '0%';
+    if (edDeckMeterREl) edDeckMeterREl.style.height = '0%';
+    if (edLastDbText !== '−∞') {
+      edLastDbText = '−∞';
+      if (edDbValEl) edDbValEl.textContent = '−∞';
+      if (edDeckDbValEl) edDeckDbValEl.textContent = '−∞';
+    }
   }
 
   function edUpdateDbMeter() {
@@ -19065,10 +19319,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const peakDb = Math.max(dbL, dbR);
     const clip = l.pk >= 0.99 || r.pk >= 0.99;
     const pct = (db) => Math.max(0, Math.min(100, ((db + 48) / 48) * 100));
-    edDbFillLEl.style.width = pct(dbL).toFixed(1) + '%';
-    edDbFillREl.style.width = pct(dbR).toFixed(1) + '%';
+    const pL = pct(dbL).toFixed(1) + '%', pR = pct(dbR).toFixed(1) + '%';
+    edDbFillLEl.style.width = pL;
+    edDbFillREl.style.width = pR;
+    if (edDeckMeterLEl) edDeckMeterLEl.style.height = pL;
+    if (edDeckMeterREl) edDeckMeterREl.style.height = pR;
     const nextLbl = clip ? 'CLIP' : (peakDb <= -47 ? '−∞' : (peakDb >= 0 ? '0dB' : Math.round(peakDb) + ''));
-    if (nextLbl !== edLastDbText) { edLastDbText = nextLbl; edDbValEl.textContent = nextLbl; }
+    if (nextLbl !== edLastDbText) {
+      edLastDbText = nextLbl;
+      edDbValEl.textContent = nextLbl;
+      if (edDeckDbValEl) edDeckDbValEl.textContent = nextLbl;
+    }
   }
 
   function edUpdateSwarmPlayhead(curStr) {
@@ -19678,6 +19939,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const tl = document.getElementById('sfxTimeline');
     if (tl && edTimelineSlot && tl.parentNode !== edTimelineSlot) edTimelineSlot.appendChild(tl);
     edMountUnifiedTracks();
+    edRenderVideoTrack();
     if (window.SFX_SWARM && window.SFX_SWARM.init) {
       window.SFX_SWARM.init({
         host: editorScreen,
@@ -20497,6 +20759,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   window.addEventListener('keydown', (e) => {
     if (!editorScreen || editorScreen.classList.contains('hidden')) return;
     if (e.key === 'Escape') {
+      if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck) { e.preventDefault(); e._sfxHandled = true; edCloseStudioDeck(); return; }
       const spyMod = document.getElementById('edStyleSpyModal');
       if (spyMod && !spyMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; spyMod.classList.add('hidden'); const sb = document.getElementById('edStyleSpyBtn'); if (sb) sb.focus(); return; }
       const scMod = document.getElementById('edShortcutsModal');
@@ -21341,13 +21604,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     fader.setAttribute('aria-valuemin', String(min));
     fader.setAttribute('aria-valuemax', String(max));
     fader.title = label + ' — drag left/right, scroll, or double-click to reset';
-    fader.innerHTML = '<span class="ed-fader-fill"></span><span class="ed-fader-lbl">' + esc(label) + '</span><span class="ed-fader-val"></span>';
+    fader.innerHTML = '<span class="ed-fader-lbl">' + esc(label) + '</span><span class="ed-fader-track"><span class="ed-fader-fill"></span><span class="ed-fader-thumb"></span></span><span class="ed-fader-val"></span>';
+    const track = fader.querySelector('.ed-fader-track');
     const fill = fader.querySelector('.ed-fader-fill');
+    const thumb = fader.querySelector('.ed-fader-thumb');
     const valEl = fader.querySelector('.ed-fader-val');
     const sync = () => {
       const v = Number(inp.value);
       const pct = max > min ? Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)) : 0;
-      fill.style.width = pct.toFixed(1) + '%';
+      const pctStr = pct.toFixed(1) + '%';
+      fill.style.width = pctStr;
+      if (thumb) thumb.style.left = pctStr;
       const txt = fmt ? fmt(v) : String(v);
       valEl.textContent = txt;
       fader.setAttribute('aria-valuenow', String(v));
@@ -21364,7 +21631,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       sync();
     };
     const fromPtr = (e) => {
-      const r = fader.getBoundingClientRect();
+      const r = (track || fader).getBoundingClientRect();
       const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
       commit(min + frac * (max - min));
     };
@@ -21399,23 +21666,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     bar.setAttribute('role', 'tablist');
     bar.innerHTML =
       '<button type="button" class="ed-left-seg-btn is-active" role="tab" data-left-tab-btn="adjust">Adjust</button>' +
-      '<button type="button" class="ed-left-seg-btn" role="tab" data-left-tab-btn="lut">LUT &amp; Dials</button>' +
-      '<button type="button" class="ed-left-seg-btn" role="tab" data-left-tab-btn="scopes">Scopes</button>';
+      '<button type="button" class="ed-left-seg-btn" role="tab" data-left-tab-btn="lut">LUT &amp; Dials</button>';
     edLeftDockEl.insertBefore(bar, edLeftDockEl.firstChild);
-    if (!editorScreen.dataset.leftTab) editorScreen.dataset.leftTab = 'adjust';
+    if (!editorScreen.dataset.leftTab || editorScreen.dataset.leftTab === 'scopes') editorScreen.dataset.leftTab = 'adjust';
     bar.addEventListener('click', (e) => {
       const b = e.target.closest('[data-left-tab-btn]');
       if (!b) return;
       const tab = b.dataset.leftTabBtn;
       editorScreen.dataset.leftTab = tab;
       bar.querySelectorAll('[data-left-tab-btn]').forEach(x => x.classList.toggle('is-active', x === b));
-      if (tab === 'scopes' && edScopesBody && edScopesToggleBtn && !edScopesOpen) {
-        edScopesOpen = true;
-        edScopesBody.classList.remove('hidden');
-        edScopesToggleBtn.setAttribute('aria-expanded', 'true');
-        edScopesToggleBtn.textContent = 'Hide';
-        edRenderGradeFrame(true);
-      }
       if (typeof edSyncAllDials === 'function') edSyncAllDials();
     });
   }
@@ -21471,6 +21730,22 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     paint(barsR, Math.max(0, lit - (norm > 0.15 && norm < 0.95 ? 1 : 0)));
     if (pkLbl) pkLbl.textContent = (gainDb > 0 ? '+' : '') + Number(gainDb || 0).toFixed(1) + ' dB';
   }
+  const ED_DIAL_ICONS = {
+    Exp: '<circle cx="24" cy="24" r="3.4"/><path d="M24 16.8v1.8M24 29.4v1.8M16.8 24h1.8M29.4 24h1.8M18.9 18.9l1.3 1.3M27.8 27.8l1.3 1.3M29.1 18.9l-1.3 1.3M20.2 27.8l-1.3 1.3"/>',
+    Con: '<circle cx="24" cy="24" r="5.6"/><path d="M24 18.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor" stroke="none"/>',
+    Temp: '<path d="M24 17.5a1.8 1.8 0 0 1 1.8 1.8v6.1a3.2 3.2 0 1 1-3.6 0v-6.1a1.8 1.8 0 0 1 1.8-1.8Z"/>',
+    Vib: '<path d="M24 17.2c3 3.7 4.8 6.1 4.8 8.3a4.8 4.8 0 0 1-9.6 0c0-2.2 1.8-4.6 4.8-8.3Z"/>',
+    LUT: '<polygon points="24,17.5 30,24 24,30.5 18,24"/><circle cx="24" cy="24" r="1.6" fill="currentColor" stroke="none"/>',
+    Gain: '<polygon points="20,21.5 23.2,21.5 27,18.4 27,29.6 23.2,26.5 20,26.5"/>',
+    HPF: '<path d="M18 28.5c2.2 0 3.2-1.4 4.2-4.2 1-2.8 2-4.3 4.2-4.3h3.6"/>',
+    Denoise: '<path d="M18 24h2M21.5 20.5v7M24 18v12M26.5 21v6M29 24h1.5"/>',
+    Pres: '<path d="M18 27.5l3.5-5 3 2.5 5.5-7.5"/>',
+    Room: '<path d="M18.5 22.5h11v7h-11Z"/><path d="M18.5 22.5l5.5-4 5.5 4"/>',
+    Scale: '<path d="M19 29l10-10M24.5 19H29v4.5M23.5 29H19v-4.5"/>',
+    Rotate: '<path d="M29 23.5a5.2 5.2 0 1 1-1.5-3.7"/><path d="M29 18.5v4.5h-4.5"/>',
+    Volume: '<polygon points="19.5,21.5 22.8,21.5 26.8,18.2 26.8,29.8 22.8,26.5 19.5,26.5"/><path d="M29.2 21.8a3.8 3.8 0 0 1 0 4.4"/>'
+  };
+  let edDialGradSeq = 0;
   function edCreateRotaryDial(cfg) {
     const input = document.getElementById(cfg.inputId);
     if (!input) return null;
@@ -21488,20 +21763,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     wrap.setAttribute('aria-valuemin', String(min));
     wrap.setAttribute('aria-valuemax', String(max));
     wrap.title = cfg.label + ' — drag vertically, scroll, or double-click to reset';
-    const r = 18, cx = 24, cy = 24, startAng = 135, sweep = 270;
+    const clsStr = String(cfg.cls || '');
+    const stops = clsStr.includes('is-amber') ? ['#F97316', '#FACC15']
+      : clsStr.includes('is-teal') ? ['#06B6D4', '#22C55E']
+      : clsStr.includes('is-purple') ? ['#6366F1', '#EC4899']
+      : ['#06B6D4', '#58CC02'];
+    const gid = 'edDialGrad' + (++edDialGradSeq);
+    const r = 18.5, cx = 24, cy = 24, startAng = 135, sweep = 270;
     const pt = (deg) => { const rad = deg * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; };
     const p0 = pt(startAng), p1 = pt(startAng + sweep);
+    const iconSvg = ED_DIAL_ICONS[cfg.label] || '';
     wrap.innerHTML =
       '<svg class="ed-dial-svg" viewBox="0 0 48 48" aria-hidden="true">' +
+        '<defs><linearGradient id="' + gid + '" x1="0%" y1="100%" x2="100%" y2="0%">' +
+          '<stop offset="0%" stop-color="' + stops[0] + '"/><stop offset="100%" stop-color="' + stops[1] + '"/>' +
+        '</linearGradient></defs>' +
         '<path class="ed-dial-track" d="M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 1 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2) + '"/>' +
-        '<path class="ed-dial-arc" d=""/>' +
-        '<circle class="ed-dial-knob" cx="' + cx + '" cy="' + cy + '" r="12.5"/>' +
-        '<line class="ed-dial-needle" x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="14"/>' +
+        '<path class="ed-dial-arc" stroke="url(#' + gid + ')" d=""/>' +
+        '<circle class="ed-dial-knob" cx="' + cx + '" cy="' + cy + '" r="12"/>' +
+        (iconSvg ? '<g class="ed-dial-icon">' + iconSvg + '</g>' : '') +
+        '<circle class="ed-dial-dot" cx="' + cx + '" cy="13" r="1.9" fill="' + stops[1] + '"/>' +
       '</svg>' +
       '<span class="ed-dial-lbl">' + esc(cfg.label) + '</span>' +
       '<span class="ed-dial-val"></span>';
     const arcEl = wrap.querySelector('.ed-dial-arc');
-    const needleEl = wrap.querySelector('.ed-dial-needle');
+    const dotEl = wrap.querySelector('.ed-dial-dot');
     const valEl = wrap.querySelector('.ed-dial-val');
     const sync = () => {
       const v = Number(input.value);
@@ -21513,8 +21799,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         arcEl.setAttribute('d', 'M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + pe[0].toFixed(2) + ' ' + pe[1].toFixed(2));
       } else { arcEl.setAttribute('d', ''); }
       const nrad = a * Math.PI / 180;
-      needleEl.setAttribute('x2', (cx + 10 * Math.cos(nrad)).toFixed(2));
-      needleEl.setAttribute('y2', (cy + 10 * Math.sin(nrad)).toFixed(2));
+      if (dotEl) {
+        dotEl.setAttribute('cx', (cx + 12.2 * Math.cos(nrad)).toFixed(2));
+        dotEl.setAttribute('cy', (cy + 12.2 * Math.sin(nrad)).toFixed(2));
+      }
       const txt = cfg.fmt ? cfg.fmt(v) : String(v);
       valEl.textContent = txt;
       wrap.setAttribute('aria-valuenow', String(v));
@@ -21618,6 +21906,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const rmx = document.getElementById('edDspReverbMix');
       if (rmx) rmx.classList.add('ed-dial-host-range');
     }
+    // 3b. Advanced Audio Studio Deck big Volume dial (backed by real #edInspVidVol)
+    edCreateRotaryDial({ inputId: 'edInspVidVol', hostId: 'edDspVolDialHost', label: 'Volume', def: 85, cls: 'is-lg', fmt: v => Math.round(v) + '%' });
+
     // 4. 2.5D Rig purple Scale + 360° Rotate compass dials + 2D XY Pan Pad
     edCreateRotaryDial({ inputId: 'edTrScale', hostId: 'edTrScaleDialHost', label: 'Scale', def: 1, cls: 'is-purple', fmt: v => Math.round(v * 100) + '%' });
     edCreateRotaryDial({ inputId: 'edTrRot', hostId: 'edTrRotDialHost', label: 'Rotate', def: 0, cls: 'is-purple', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + '°' });
@@ -21734,12 +22025,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edSetVideosMenuOpen(false);
       edInspTab = 'basic';
       edSetUiState({ sfxOpen: true, inspOpen: true, inspPro: window.innerWidth > 900 });
-      if (window.innerWidth > 900 && edScopesBody && edScopesToggleBtn && !edScopesOpen) {
-        edScopesOpen = true;
-        edScopesBody.classList.remove('hidden');
-        edScopesToggleBtn.setAttribute('aria-expanded', 'true');
-        edScopesToggleBtn.textContent = 'Hide';
-      }
       if (editorScreen && window.innerWidth <= 900) edSetMobileTab('stage');
       edRenderInspector();
     } else if (edPage === 'rig') {
@@ -22176,6 +22461,49 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     { id: 'aslani-maroon', label: 'Aslani Maroon', desc: 'High contrast · warm cinema', preset: 'cinema', emphasisInk: '#FF4D6D', captionBandY: 0.68, capStyle: 'bold-capcut', swatch: 'linear-gradient(135deg,#3A0CA3 0%,#6B0F1A 55%,#FF4D6D 100%)', tag: 'ASL' },
     { id: 'clean-editorial', label: 'Clean Editorial', desc: 'Crisp studio · lime pop', preset: 'clean', emphasisInk: '#58CC02', captionBandY: 0.74, capStyle: 'minimal-pill', swatch: 'linear-gradient(135deg,#e2e8f0 0%,#94a3b8 58%,#58CC02 100%)', tag: 'CLN' }
   ];
+  // ---- Expandable Studio Deck Popover (Sheet 3B LUT-First & Sheet 4B Advanced Audio) ----
+  let edActiveStudioDeck = null;
+  let edStudioDeckReturn = null;
+  const edStudioDeckBackdrop = document.getElementById('edStudioDeckBackdrop');
+  const edGradeDeckBtn = document.getElementById('edGradeDeckBtn');
+  const edDspDeckBtn = document.getElementById('edDspDeckBtn');
+  function edCloseStudioDeck() {
+    if (!edActiveStudioDeck) return;
+    const { card, btn } = edActiveStudioDeck;
+    card.classList.remove('is-studio-deck');
+    if (edStudioDeckReturn && edStudioDeckReturn.parent) {
+      if (edStudioDeckReturn.next && edStudioDeckReturn.next.parentNode === edStudioDeckReturn.parent) {
+        edStudioDeckReturn.parent.insertBefore(card, edStudioDeckReturn.next);
+      } else {
+        edStudioDeckReturn.parent.appendChild(card);
+      }
+    }
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.textContent = '⤢ Studio'; try { btn.focus(); } catch (_) {} }
+    if (edStudioDeckBackdrop) edStudioDeckBackdrop.classList.add('hidden');
+    edActiveStudioDeck = null;
+    edStudioDeckReturn = null;
+    if (typeof edSyncDesktopSlots === 'function') edSyncDesktopSlots();
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
+  }
+  function edOpenStudioDeck(cardId, btn) {
+    const card = document.getElementById(cardId);
+    if (!card || !edStudioDeckBackdrop) return;
+    if (edActiveStudioDeck && edActiveStudioDeck.card === card) { edCloseStudioDeck(); return; }
+    if (edActiveStudioDeck) edCloseStudioDeck();
+    edStudioDeckReturn = { parent: card.parentNode, next: card.nextSibling };
+    edActiveStudioDeck = { card, btn };
+    card.classList.add('is-studio-deck');
+    edStudioDeckBackdrop.innerHTML = '';
+    edStudioDeckBackdrop.appendChild(card);
+    edStudioDeckBackdrop.classList.remove('hidden');
+    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.textContent = '× Close'; }
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
+    if (typeof edRenderEqCurveSvg === 'function' && cardId === 'edDspCard') edRenderEqCurveSvg();
+  }
+  if (edGradeDeckBtn) edGradeDeckBtn.addEventListener('click', () => edOpenStudioDeck('edColorGradeCard', edGradeDeckBtn));
+  if (edDspDeckBtn) edDspDeckBtn.addEventListener('click', () => edOpenStudioDeck('edDspCard', edDspDeckBtn));
+  if (edStudioDeckBackdrop) edStudioDeckBackdrop.addEventListener('click', (e) => { if (e.target === edStudioDeckBackdrop) edCloseStudioDeck(); });
+
   let edActiveSpyId = '';
   let edPendingStyleBlueprint = null;
   let edSpyLastFocus = null;
