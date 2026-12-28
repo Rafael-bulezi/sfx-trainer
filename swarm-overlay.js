@@ -993,6 +993,7 @@
       rt.visible = !!flag;
       if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !rt.visible);
       if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
+      if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
       if (rt.visible) startAnimLoop();
     }
     function setPanelOpen(open) {
@@ -1009,7 +1010,19 @@
       }
       if (rt.dom.badge) {
         const activeCount = Array.from(rt.cursors.values()).filter((c) => c.active).length;
-        rt.dom.badge.textContent = activeCount > 0 ? (activeCount + ' live') : String(rt.log.length || 10);
+        rt.dom.badge.textContent = activeCount > 0 ? (activeCount + ' live') : 'Idle';
+      }
+      if (typeof rt.opts.onStatusChange === 'function') {
+        const activeCount = Array.from(rt.cursors.values()).filter((c) => c.active).length;
+        try {
+          rt.opts.onStatusChange({
+            activeCount,
+            mode: rt.mode,
+            modeLabel: rt.modeLabel,
+            logCount: rt.log.length,
+            lockCount: rt.locks.size
+          });
+        } catch (_) {}
       }
       if (rt.dom.modeText) rt.dom.modeText.textContent = rt.modeLabel;
       if (rt.dom.playBtn) rt.dom.playBtn.textContent = rt.mode === 'replay' ? 'Pause' : 'Replay';
@@ -1054,7 +1067,11 @@
     function init(opts) {
       if (!isBrowser()) return;
       if (opts && typeof opts === 'object') rt.opts = Object.assign({}, rt.opts, opts);
-      if (rt.mounted) return;
+      if (rt.mounted) {
+        if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
+        renderPanel();
+        return;
+      }
       const host = (opts && opts.host) || document.body;
 
       const layer = document.createElement('div');
@@ -1167,6 +1184,7 @@
       });
 
       rt.mounted = true;
+      if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
       renderPanel();
     }
 

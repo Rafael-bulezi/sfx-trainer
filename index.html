@@ -5074,7 +5074,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen .ed-export-pop{max-width:calc(100vw - 24px);}
 #editorScreen{
   --ed-sfx-w:224px;
-  --ed-insp-w:228px;
+  --ed-insp-w:256px;
 }
 #editorScreen.is-sfx-collapsed{--ed-sfx-w:40px;}
 #editorScreen.is-sfx-expanded{--ed-sfx-w:clamp(320px,34vw,480px);}
@@ -5120,7 +5120,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-wheel-col b{font:800 8.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;}
 .ed-wheel-col label{display:flex;align-items:center;gap:3px;font:700 8.5px/1 var(--mono);color:var(--muted);}
 .ed-wheel-col input[type="range"]{min-width:0;flex:1;height:14px;}
-#editorScreen.is-tl-compact #edTimelineSlot{max-height:184px;}
+#editorScreen.is-tl-compact #edTimelineSlot{max-height:208px;}
 .ed-page-bar{
   flex:none;height:30px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:4px;
   background:var(--ed-chrome);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;
@@ -5512,30 +5512,160 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 @media (max-width:640px){.sw-dock{right:8px;bottom:8px;}.sw-panel{width:calc(100vw - 16px);}}
 
 /* ---------- Real Video-Editor Upgrades (Monitor guides, live captions, V1/T1 tracks, Transform/Grade/Speed) ---------- */
-#editorScreen .ed-viewport{display:flex;align-items:center;justify-content:center;padding:10px;}
+#editorScreen{
+  --ed-stage-bg:#ECEAE3;
+}
+[data-theme="dark"] #editorScreen{
+  --ed-stage-bg:#111613;
+}
+#editorScreen .ed-viewport{display:flex;align-items:center;justify-content:center;padding:10px 14px;background:var(--ed-stage-bg);}
+#editorScreen .ed-badge{display:none;}
+#editorScreen .ed-top{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:0 12px;}
+#editorScreen .ed-top-center{justify-content:center;gap:4px;}
+#editorScreen .ed-top-right{gap:6px;}
+#editorScreen .ed-vlib-btn{max-width:190px;height:32px;font-size:11.5px;border-radius:10px;}
+.ed-top-modes{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:var(--surface-2);border:1.5px solid var(--line-strong);overflow-x:auto;scrollbar-width:none;max-width:100%;
+}
+.ed-top-modes::-webkit-scrollbar{display:none;}
+.ed-swarm-hdr-btn{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  font:800 10.5px/1 var(--mono);cursor:pointer;white-space:nowrap;
+}
+.ed-swarm-hdr-btn:hover{border-color:var(--green);}
+.ed-swarm-hdr-btn.is-active{border-color:#10B981;background:rgba(16,185,129,.14);color:var(--green-deep);}
+[data-theme="dark"] .ed-swarm-hdr-btn.is-active{color:#6EE7B7;}
+.ed-swarm-hdr-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;flex:none;}
+.ed-swarm-hdr-btn.is-active .ed-swarm-hdr-dot{background:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.22);}
+.ed-kbd-btn{
+  width:32px;height:32px;border-radius:10px;border:1.5px solid var(--line-strong);
+  background:var(--surface);color:var(--ink);font:900 13px/1 var(--mono);cursor:pointer;flex:none;
+}
+.ed-kbd-btn:hover{border-color:var(--ink);}
+#editorScreen #swToggleBtn{display:none !important;}
+#editorScreen .sw-dock{top:58px;bottom:auto;right:14px;z-index:120;}
+#editorScreen #sfxTimeline .tl-play-pill,
+#editorScreen #sfxTimeline .tl-time-readout,
+#editorScreen #sfxTimeline .tl-header-center{display:none !important;}
 .ed-stage-inner{
-  position:relative;width:100%;height:100%;max-width:100%;max-height:100%;
+  position:relative;width:auto;height:100%;max-width:100%;max-height:100%;aspect-ratio:var(--ed-ar,0.5625);
   display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;background:#090d0b;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);
   container-type:inline-size;
 }
+#editorScreen .ed-insp-pill{white-space:nowrap;flex:none;font-size:9px;padding:2px 7px;}
+#editorScreen #edInspProBtn{white-space:nowrap;flex:none;font-size:9px;padding:0 6px;}
+#editorScreen .ed-insp-trim-row{display:flex;flex-wrap:wrap;gap:4px;}
+#editorScreen .ed-insp-trim-row .ed-btn{flex:1 1 auto;min-width:38px;padding:0 6px;font-size:10.5px;}
 .ed-stage-inner.ar-9x16{width:auto;height:100%;aspect-ratio:9 / 16;}
 .ed-stage-inner.ar-1x1{width:auto;height:100%;aspect-ratio:1 / 1;}
 .ed-stage-inner.ar-16x9{width:100%;height:auto;aspect-ratio:16 / 9;}
 #editorScreen .ed-stage-inner .ed-video{
   position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;object-fit:contain;
-  transition:transform 220ms cubic-bezier(.2,.9,.25,1);transform-origin:50% 50%;
+  transition:transform 180ms cubic-bezier(.2,.9,.25,1);transform-origin:50% 50%;
+}
+.ed-trans-veil{position:absolute;inset:0;pointer-events:none;z-index:7;opacity:0;}
+.ed-freeze-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:6;pointer-events:none;}
+.ed-freeze-badge{
+  position:absolute;top:10px;right:10px;z-index:14;padding:3px 8px;border-radius:999px;
+  background:rgba(56,189,248,.92);color:#041e2e;font:900 9px/1 var(--mono);letter-spacing:.04em;
 }
 .ed-guides-bar{
-  position:absolute;top:16px;left:16px;z-index:18;display:flex;align-items:center;gap:4px;
-  padding:3px;border-radius:999px;background:rgba(9,14,11,.74);border:1px solid rgba(255,255,255,.16);
-  backdrop-filter:blur(6px);
+  flex:none;display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:4px 10px;border-bottom:1px solid var(--line);background:var(--ed-chrome);overflow-x:auto;scrollbar-width:none;
 }
+.ed-guides-bar::-webkit-scrollbar{display:none;}
 .ed-guide-btn{
-  height:22px;padding:0 8px;border-radius:999px;border:0;background:transparent;color:#d6e7db;
-  font:800 9.5px/1 var(--mono);cursor:pointer;
+  height:22px;padding:0 9px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--muted);
+  font:800 9.5px/1 var(--mono);cursor:pointer;white-space:nowrap;
 }
-.ed-guide-btn:hover{background:rgba(255,255,255,.12);}
-.ed-guide-btn.is-on{background:var(--green);color:#0b2000;}
+.ed-guide-btn:hover{color:var(--ink);background:var(--surface-2);}
+.ed-guide-btn.is-on{background:var(--green-soft);border-color:var(--green);color:var(--green-deep);}
+.ed-insp-details{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);overflow:hidden;}
+.ed-insp-details summary{
+  list-style:none;cursor:pointer;padding:6px 8px;display:flex;align-items:center;justify-content:space-between;
+  font:800 10px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft);user-select:none;
+}
+.ed-insp-details summary::-webkit-details-marker{display:none;}
+.ed-insp-details summary::after{content:'▸';font-size:9px;color:var(--muted);}
+.ed-insp-details[open] summary::after{content:'▾';}
+.ed-insp-details[open] summary{border-bottom:1px solid var(--line);color:var(--ink);}
+.ed-insp-details-body{padding:7px 8px;display:flex;flex-direction:column;gap:7px;}
+.ed-sel{
+  width:100%;height:24px;border-radius:6px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--ink);font:700 10px/1 var(--mono);padding:0 5px;
+}
+.ed-curve-svg{width:100%;height:44px;display:block;border-radius:6px;background:#0a120d;border:1px solid var(--line);}
+.ed-marker-list{display:flex;flex-wrap:wrap;gap:4px;}
+.ed-marker-chip{
+  display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:999px;
+  border:1px solid #F59E0B;background:rgba(245,158,11,.16);color:var(--ink);font:800 8.5px/1 var(--mono);cursor:pointer;
+}
+.ed-v1-marker{
+  position:absolute;top:0;bottom:0;width:2px;background:#F59E0B;z-index:5;cursor:pointer;
+}
+.ed-v1-marker::before{
+  content:'';position:absolute;top:-2px;left:-4px;width:10px;height:8px;background:#F59E0B;
+  clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.ed-shortcuts-dialog{
+  position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;
+  background:rgba(5,10,7,.62);backdrop-filter:blur(4px);
+}
+.ed-shortcuts-shell{
+  width:min(460px,100%);max-height:82dvh;overflow-y:auto;padding:16px;border-radius:16px;
+  background:var(--surface);border:2px solid var(--line-strong);box-shadow:0 20px 48px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;gap:10px;
+}
+.ed-shortcuts-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ed-shortcuts-head h2{margin:0;font:900 15px/1.1 var(--display);color:var(--ink);}
+.ed-shortcuts-grid{display:flex;flex-direction:column;gap:6px;}
+.ed-sc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 12px/1.3 var(--body);color:var(--ink-soft);padding:4px 0;border-bottom:1px solid var(--line);}
+.ed-sc-row kbd{
+  flex:none;padding:2px 7px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface-2);
+  color:var(--ink);font:800 10.5px/1.2 var(--mono);
+}
+.ed-mobile-tabs{display:none;}
+@media (max-width:1180px){
+  #editorScreen .ed-vlib-btn{max-width:140px;}
+  #editorScreen .ed-swarm-hdr-btn{padding:0 8px;font-size:10px;}
+}
+@media (max-width:900px){
+  #editorScreen{padding-bottom:54px;}
+  #editorScreen .ed-top{grid-template-columns:auto minmax(0,1fr) auto;flex-wrap:wrap;gap:6px;padding:6px 8px;}
+  #editorScreen .ed-top-center{order:3;grid-column:1 / -1;justify-content:flex-start;}
+  #editorScreen .ed-top-right{gap:4px;}
+  #editorScreen .ed-vlib-btn{max-width:74px;padding:0 5px;}
+  #editorScreen .ed-vlib-btn-name,#editorScreen .ed-vlib-count{display:none;}
+  #editorScreen #edSwarmHeaderBtn{display:none;}
+  #editorScreen .ed-mobile-tabs{
+    position:fixed;left:0;right:0;bottom:0;z-index:200;height:52px;padding:4px 8px;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+    background:var(--ed-chrome);border-top:1px solid var(--line-strong);
+  }
+  .ed-mob-tab{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);
+    font:800 9.5px/1 var(--mono);cursor:pointer;
+  }
+  .ed-mob-tab.is-active{background:var(--green-soft);border-color:var(--green);color:var(--green-deep);}
+  #editorScreen[data-ed-mobile-tab="stage"] .ed-sfx-col,
+  #editorScreen[data-ed-mobile-tab="stage"] .ed-inspector{display:none !important;}
+  #editorScreen[data-ed-mobile-tab="audio"] .ed-stage-col,
+  #editorScreen[data-ed-mobile-tab="audio"] .ed-inspector,
+  #editorScreen[data-ed-mobile-tab="audio"] #edTimelineSlot{display:none !important;}
+  #editorScreen[data-ed-mobile-tab="audio"] .ed-sfx-col{max-height:none !important;min-height:calc(100dvh - 160px);}
+  #editorScreen[data-ed-mobile-tab="tools"] .ed-stage-col,
+  #editorScreen[data-ed-mobile-tab="tools"] .ed-sfx-col,
+  #editorScreen[data-ed-mobile-tab="tools"] #edTimelineSlot{display:none !important;}
+  #editorScreen[data-ed-mobile-tab="tools"] .ed-inspector{max-height:none !important;min-height:calc(100dvh - 160px);}
+  #editorScreen[data-ed-mobile-tab="fx"] .ed-stage-col,
+  #editorScreen[data-ed-mobile-tab="fx"] .ed-sfx-col,
+  #editorScreen[data-ed-mobile-tab="fx"] #edTimelineSlot{display:none !important;}
+  #editorScreen[data-ed-mobile-tab="fx"] .ed-inspector{max-height:none !important;min-height:calc(100dvh - 160px);}
+}
 .ed-safe-guide{position:absolute;inset:0;pointer-events:none;z-index:9;}
 .ed-safe-top{position:absolute;left:0;right:0;top:0;height:10%;background:rgba(255,75,75,.14);border-bottom:1px dashed rgba(255,122,122,.7);}
 .ed-safe-bot{position:absolute;left:0;right:0;bottom:0;height:20%;background:rgba(255,75,75,.14);border-top:1px dashed rgba(255,122,122,.7);}
@@ -6351,6 +6481,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     </div>
 
     <div class="ed-top-center">
+      <nav id="edPageBar" class="ed-top-modes" role="tablist" aria-label="Editor workspace pages">
+        <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="media" data-agent-id="ed-page-media">Media</button>
+        <button type="button" class="ed-page-pill is-active" role="tab" aria-selected="true" data-ed-page-btn="edit" data-agent-id="ed-page-edit">Edit</button>
+        <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="rig" data-agent-id="ed-page-rig">2.5D Rig</button>
+        <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="audio" data-agent-id="ed-page-audio">Audio</button>
+        <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="qa" data-agent-id="ed-page-qa">QA &amp; Deliver</button>
+      </nav>
+    </div>
+
+    <div class="ed-top-right">
       <div class="ed-vlib-wrap" id="edVideoLibWrap">
         <button id="edVideosBtn" class="ed-vlib-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="edVideosMenu" title="Switch clip or upload any video">
           <span id="edVideosBtnThumb" class="ed-vlib-btn-thumb" aria-hidden="true">
@@ -6385,9 +6525,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <div id="edVideosList" class="ed-vlib-list" role="listbox" aria-label="Available video clips"></div>
         </div>
       </div>
-    </div>
-
-    <div class="ed-top-right">
+      <button id="edSwarmHeaderBtn" class="ed-swarm-hdr-btn" type="button" aria-expanded="false" data-agent-id="ed-swarm-toggle" title="On-demand AI Swarm (0–10 agents — only summoned when needed)">
+        <span class="ed-swarm-hdr-dot" aria-hidden="true"></span>
+        <span class="ed-swarm-hdr-lbl" id="edSwarmHeaderLbl">Swarm · Idle</span>
+      </button>
+      <button id="edShortcutsBtn" class="ed-kbd-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
       <div class="ed-export-wrap">
         <button id="edExportBtn" class="ed-btn primary" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="edExportPop" title="Export video + SFX mix or Agent Summary">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -6456,20 +6598,24 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       </button>
     </div>
   </header>
-  <nav id="edPageBar" class="ed-page-bar" role="tablist" aria-label="Editor workspace pages">
-    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="media" data-agent-id="ed-page-media">Media</button>
-    <button type="button" class="ed-page-pill is-active" role="tab" aria-selected="true" data-ed-page-btn="edit" data-agent-id="ed-page-edit">Edit</button>
-    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="rig" data-agent-id="ed-page-rig">2.5D Rig</button>
-    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="audio" data-agent-id="ed-page-audio">Audio</button>
-    <button type="button" class="ed-page-pill" role="tab" aria-selected="false" data-ed-page-btn="qa" data-agent-id="ed-page-qa">QA &amp; Deliver</button>
-  </nav>
 
   <div class="ed-workspace">
     <div class="ed-stage-col">
+      <div id="edGuidesBar" class="ed-guides-bar" role="toolbar" aria-label="Monitor guides">
+        <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
+        <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
+        <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
+        <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
+        <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
+        <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
+      </div>
       <div id="edViewport" class="ed-viewport">
         <div id="edStageInner" class="ed-stage-inner">
           <video id="edVideo" class="ed-video hidden" playsinline preload="auto"></video>
           <canvas id="edGradeCanvas" class="ed-video hidden" aria-hidden="true" style="pointer-events:none;"></canvas>
+          <canvas id="edFreezeCanvas" class="ed-freeze-canvas hidden" aria-hidden="true"></canvas>
+          <div id="edTransitionVeil" class="ed-trans-veil" aria-hidden="true"></div>
+          <span id="edFreezeBadge" class="ed-freeze-badge hidden">FREEZE</span>
           <div id="edCaptionBandGuide" class="ed-cap-band-guide hidden" aria-hidden="true"><span>Caption band</span></div>
           <div id="edSafeZoneGuide" class="ed-safe-guide hidden" aria-hidden="true">
             <div class="ed-safe-top"></div>
@@ -6487,14 +6633,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <div id="edLiveCaption" class="ed-live-cap"></div>
             <div id="edSwarmStageCard" class="ed-swarm-card hidden"></div>
           </div>
-        </div>
-        <div id="edGuidesBar" class="ed-guides-bar" role="toolbar" aria-label="Monitor guides">
-          <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
-          <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
-          <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
-          <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
-          <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
-          <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
         </div>
         <div id="edEmpty" class="ed-empty">
           <p class="ed-empty-title">Drop any video clip here</p>
@@ -6814,6 +6952,128 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <div id="edScopesStats" class="ed-scopes-stats">p1:— · p99:— · &lt;1%:0% · &gt;99%:0%</div>
             </div>
           </div>
+
+          <details class="ed-insp-details" id="edCompDetails">
+            <summary>Compositing &amp; Mask</summary>
+            <div class="ed-insp-details-body">
+              <div class="ed-grade-grid">
+                <label class="ed-grade-item"><span>Opacity <b id="edCompOpVal">100%</b></span><input id="edCompOp" class="ed-insp-range" type="range" min="0" max="1" step="0.02" value="1"></label>
+                <label class="ed-grade-item"><span>Blur <b id="edCompBlurVal">0px</b></span><input id="edCompBlur" class="ed-insp-range" type="range" min="0" max="20" step="0.5" value="0"></label>
+              </div>
+              <label class="ed-grade-item"><span>Blend Mode</span>
+                <select id="edCompBlend" class="ed-sel">
+                  <option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option>
+                  <option value="overlay">Overlay</option><option value="soft-light">Soft Light</option><option value="hard-light">Hard Light</option>
+                  <option value="darken">Darken</option><option value="lighten">Lighten</option><option value="difference">Difference</option>
+                </select>
+              </label>
+              <div class="ed-preset-row">
+                <button id="edFlipHBtn" class="ed-mini-chip" type="button" aria-pressed="false">Flip H</button>
+                <button id="edFlipVBtn" class="ed-mini-chip" type="button" aria-pressed="false">Flip V</button>
+                <button id="edCompResetBtn" class="ed-mini-chip" type="button">Reset</button>
+              </div>
+              <div class="ed-grade-grid">
+                <label class="ed-grade-item"><span>Mask</span>
+                  <select id="edMaskShape" class="ed-sel">
+                    <option value="none">None</option><option value="circle">Circle</option><option value="rounded">Rounded</option>
+                    <option value="split-left">Split Left</option><option value="split-right">Split Right</option><option value="cinematic-21x9">21:9 Bars</option>
+                  </select>
+                </label>
+                <label class="ed-grade-item"><span>Feather <b id="edMaskFeatherVal">0</b></span><input id="edMaskFeather" class="ed-insp-range" type="range" min="0" max="40" step="1" value="0"></label>
+              </div>
+            </div>
+          </details>
+
+          <details class="ed-insp-details" id="edTransDetails">
+            <summary>Transitions</summary>
+            <div class="ed-insp-details-body">
+              <div class="ed-grade-grid">
+                <label class="ed-grade-item"><span>In</span>
+                  <select id="edTransIn" class="ed-sel">
+                    <option value="none">None</option><option value="fade-black">Fade Black</option><option value="fade-white">Fade White</option>
+                    <option value="cross-dissolve">Dissolve</option><option value="zoom-in">Zoom In</option><option value="zoom-out">Zoom Out</option>
+                    <option value="slide-left">Slide Left</option><option value="slide-right">Slide Right</option><option value="wipe-left">Wipe Left</option><option value="flash">Flash</option>
+                  </select>
+                </label>
+                <label class="ed-grade-item"><span>Out</span>
+                  <select id="edTransOut" class="ed-sel">
+                    <option value="none">None</option><option value="fade-black">Fade Black</option><option value="fade-white">Fade White</option>
+                    <option value="cross-dissolve">Dissolve</option><option value="zoom-in">Zoom In</option><option value="zoom-out">Zoom Out</option>
+                    <option value="slide-left">Slide Left</option><option value="slide-right">Slide Right</option><option value="wipe-left">Wipe Left</option><option value="flash">Flash</option>
+                  </select>
+                </label>
+              </div>
+              <label class="ed-grade-item"><span>Duration <b id="edTransDurVal">0.40s</b></span><input id="edTransDur" class="ed-insp-range" type="range" min="0.15" max="1.5" step="0.05" value="0.4"></label>
+            </div>
+          </details>
+
+          <details class="ed-insp-details" id="edSpeedCurveDetails">
+            <summary>Speed Curve</summary>
+            <div class="ed-insp-details-body">
+              <div id="edSpeedCurveRow" class="ed-preset-row" style="flex-wrap:wrap;">
+                <button type="button" class="ed-mini-chip is-active" data-speed-curve="normal">Normal</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="montage">Montage</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="hero">Hero</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="bullet">Bullet</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="jump-cut">Jump</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="flash-in">Flash In</button>
+                <button type="button" class="ed-mini-chip" data-speed-curve="flash-out">Flash Out</button>
+              </div>
+              <svg id="edSpeedCurveSvg" class="ed-curve-svg" viewBox="0 0 180 44" aria-label="Speed ramp curve preview">
+                <line x1="0" y1="26" x2="180" y2="26" stroke="rgba(255,255,255,.16)" stroke-dasharray="3 3"/>
+                <polyline id="edSpeedCurveLine" fill="none" stroke="#58CC02" stroke-width="2" points="0,26 180,26"/>
+              </svg>
+            </div>
+          </details>
+
+          <details class="ed-insp-details" id="edCapStyleDetails">
+            <summary>Caption Style</summary>
+            <div class="ed-insp-details-body">
+              <div id="edCapStyleRow" class="ed-preset-row" style="flex-wrap:wrap;">
+                <button type="button" class="ed-mini-chip is-active" data-cap-style="bold-capcut">CapCut</button>
+                <button type="button" class="ed-mini-chip" data-cap-style="hormozi-pop">Hormozi</button>
+                <button type="button" class="ed-mini-chip" data-cap-style="editorial-serif">Editorial</button>
+                <button type="button" class="ed-mini-chip" data-cap-style="neon-outline">Neon</button>
+                <button type="button" class="ed-mini-chip" data-cap-style="minimal-pill">Pill</button>
+                <button type="button" class="ed-mini-chip" data-cap-style="box-highlight">Box</button>
+              </div>
+              <label class="ed-grade-item"><span>Vertical Y <b id="edCapYVal">54%</b></span><input id="edCapY" class="ed-insp-range" type="range" min="20" max="85" step="1" value="54"></label>
+            </div>
+          </details>
+
+          <details class="ed-insp-details" id="edAudioPolishDetails">
+            <summary>Audio Polish</summary>
+            <div class="ed-insp-details-body">
+              <div class="ed-insp-row">
+                <span class="ed-insp-lbl">Auto-Duck Music</span>
+                <button id="edDuckBtn" class="ed-mini-chip" type="button" aria-pressed="false">Off</button>
+              </div>
+              <div class="ed-grade-grid">
+                <label class="ed-grade-item"><span>Duck <b id="edDuckDbVal">-8 dB</b></span><input id="edDuckDb" class="ed-insp-range" type="range" min="-18" max="-4" step="1" value="-8"></label>
+                <label class="ed-grade-item"><span>Pitch <b id="edPitchVal">0 st</b></span><input id="edPitch" class="ed-insp-range" type="range" min="-12" max="12" step="1" value="0"></label>
+              </div>
+              <label class="ed-grade-item"><span>Fade Curve</span>
+                <select id="edFadeCurve" class="ed-sel">
+                  <option value="linear">Linear</option><option value="log">Log</option><option value="s-curve">S-Curve</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <details class="ed-insp-details" id="edActionsDetails">
+            <summary>Markers, Freeze &amp; Attrs</summary>
+            <div class="ed-insp-details-body">
+              <div class="ed-preset-row" style="flex-wrap:wrap;">
+                <button id="edMarkAddBtn" class="ed-mini-chip" type="button" title="Drop beat marker (B)">+ Mark (B)</button>
+                <button id="edMarkPrevBtn" class="ed-mini-chip" type="button" title="Previous marker ([)">◀ [</button>
+                <button id="edMarkNextBtn" class="ed-mini-chip" type="button" title="Next marker (])">] ▶</button>
+                <button id="edFreezeBtn" class="ed-mini-chip" type="button" aria-pressed="false" title="Freeze current frame (F)">Freeze</button>
+                <button id="edCopyAttrsBtn" class="ed-mini-chip" type="button">Copy Attrs</button>
+                <button id="edPasteAttrsBtn" class="ed-mini-chip" type="button" disabled>Paste Attrs</button>
+              </div>
+              <div id="edMarkerList" class="ed-marker-list"><span class="ed-insp-sub">No markers yet — press B to mark beats.</span></div>
+            </div>
+          </details>
         </div>
 
         <!-- Sector 2: VOICE FX (CapCut 3x3 Visual Icon Grid applied directly to selected SFX/Music/Video) -->
@@ -6903,7 +7163,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       </div>
     </div>
   </div>
+  <nav id="edMobileTabs" class="ed-mobile-tabs" aria-label="Mobile editor navigation">
+    <button type="button" class="ed-mob-tab is-active" data-mob-tab="stage">Stage</button>
+    <button type="button" class="ed-mob-tab" data-mob-tab="audio">Audio</button>
+    <button type="button" class="ed-mob-tab" data-mob-tab="tools">Tools</button>
+    <button type="button" class="ed-mob-tab" data-mob-tab="fx">FX</button>
+    <button type="button" class="ed-mob-tab" data-mob-tab="swarm">Swarm</button>
+  </nav>
 </main>
+<div id="edShortcutsModal" class="ed-shortcuts-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="edShortcutsTitle">
+  <div class="ed-shortcuts-shell">
+    <div class="ed-shortcuts-head">
+      <h2 id="edShortcutsTitle">Keyboard Shortcuts</h2>
+      <button id="edShortcutsCloseBtn" class="ed-kbd-btn" type="button" aria-label="Close shortcuts">×</button>
+    </div>
+    <div id="edShortcutsList" class="ed-shortcuts-grid"></div>
+  </div>
+</div>
 <input id="edVideoFileInput" class="hidden" type="file" accept="video/*,.json,.jsonl,.ndjson,application/json" multiple>
 <input id="edMusicFileInput" class="hidden" type="file" accept="audio/*" multiple>
 
@@ -7015,9 +7291,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="video-stage.js?v=20261226a"></script>
 <script src="color-grade-gl.js?v=20261227k"></script>
 <script src="video-scopes.js?v=20261227k"></script>
-<script src="video-editor.js?v=20261227k"></script>
+<script src="capcut-features.js?v=20261228a"></script>
+<script src="video-editor.js?v=20261228a"></script>
 <script src="pipeline-bridge.js?v=20261227k"></script>
-<script src="swarm-overlay.js?v=20261227k"></script>
+<script src="swarm-overlay.js?v=20261228a"></script>
 <script src="voice-dsp.js?v=20261227k"></script>
 <script src="timeline.js?v=20261227k"></script>
 <script src="agent-api.js?v=20261227k"></script>
@@ -14708,6 +14985,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   /* ---------- SOUNDFIT Duolingo × CapCut Audio Studio ---------- */
   const VED = window.SFX_VIDEO_EDITOR || null;
+  const CC  = window.SFX_CAPCUT || null;
+  const edAttrClipboard = (CC && CC.createAttributesClipboard) ? CC.createAttributesClipboard() : null;
+  let edShuttleRate = 0;
+  let edFreezeActive = false;
+  let edMobileTab = 'stage';
+  let edLastTransitionKey = '';
   const editorBtn         = $('#editorBtn');
   const editorScreen      = $('#editorScreen');
   const edCloseBtn        = $('#edCloseBtn');
@@ -15160,6 +15443,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       videoVoiceFx: edSession.videoVoiceFx || 'none',
       videoTransform: VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : edSession.videoTransform,
       videoGrade: VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : edSession.videoGrade,
+      compositing: edSession.compositing,
+      transition: edSession.transition,
+      speedCurve: edSession.speedCurve || 'normal',
+      ducking: edSession.ducking,
+      markers: Array.isArray(edSession.markers) ? edSession.markers : [],
+      capStyle: edSession.capStyle || 'bold-capcut',
+      captionBandY: Number.isFinite(edSession.captionBandY) ? edSession.captionBandY : 0.54,
+      pitchSemitones: Number.isFinite(edSession.pitchSemitones) ? edSession.pitchSemitones : 0,
+      fadeCurve: edSession.fadeCurve || 'linear',
       playbackRate: Number(edSession.playbackRate) || 1,
       currentTime: Math.max(0, Number(edCurrentTime) || 0),
       updatedAt: Date.now()
@@ -15179,6 +15471,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     session.videoVoiceFx = saved.videoVoiceFx || 'none';
     if (saved.videoTransform && VED.normalizeTransform) session.videoTransform = VED.normalizeTransform(saved.videoTransform);
     if (saved.videoGrade && VED.normalizeGrade) session.videoGrade = VED.normalizeGrade(saved.videoGrade);
+    if (saved.compositing && CC && CC.normalizeCompositing) session.compositing = CC.normalizeCompositing(saved.compositing);
+    if (saved.transition && CC && CC.normalizeTransition) session.transition = CC.normalizeTransition(saved.transition);
+    if (saved.speedCurve && CC && CC.normalizeSpeedCurveId) session.speedCurve = CC.normalizeSpeedCurveId(saved.speedCurve);
+    if (saved.ducking && CC && CC.normalizeDucking) session.ducking = CC.normalizeDucking(saved.ducking);
+    if (Array.isArray(saved.markers) && CC && CC.normalizeMarkers) session.markers = CC.normalizeMarkers(saved.markers);
+    if (saved.capStyle && CC && CC.normalizeCaptionStyle) session.capStyle = CC.normalizeCaptionStyle(saved.capStyle);
+    if (Number.isFinite(Number(saved.captionBandY))) session.captionBandY = Math.max(0.2, Math.min(0.85, Number(saved.captionBandY)));
+    if (Number.isFinite(Number(saved.pitchSemitones))) session.pitchSemitones = Math.max(-12, Math.min(12, Number(saved.pitchSemitones)));
+    if (saved.fadeCurve && CC && CC.normalizeFadeCurve) session.fadeCurve = CC.normalizeFadeCurve(saved.fadeCurve);
     if (typeof saved.playbackRate === 'number') session.playbackRate = Math.max(0.5, Math.min(2, saved.playbackRate));
     session._restoredSegments = true;
     const editedDur = VED.getEditedDuration(session.segments);
@@ -15660,6 +15961,112 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
   }
 
+  function edGetActiveTransitionEval() {
+    if (!CC || !CC.evalTransitionAt || !edSession || !VED) {
+      return { opacity: 1, scale: 1, txPct: 0, wipePct: 0, overlayColor: '', overlayAlpha: 0 };
+    }
+    const hit = VED.timelineToSource(edSession.segments, edCurrentTime);
+    if (!hit) return { opacity: 1, scale: 1, txPct: 0, wipePct: 0, overlayColor: '', overlayAlpha: 0 };
+    const segDur = Math.max(0.05, hit.segment.srcEnd - hit.segment.srcStart);
+    return CC.evalTransitionAt(hit.localOffset, segDur, edSession.transition);
+  }
+
+  function edApplyCompositingAndTransition() {
+    if (!edSession || !edVideo) return;
+    const comp = (CC && CC.normalizeCompositing) ? CC.normalizeCompositing(edSession.compositing) : { opacity: 1, blendMode: 'normal', flipH: false, flipV: false, blurPx: 0, maskShape: 'none', maskFeather: 0 };
+    edSession.compositing = comp;
+    const trEval = edGetActiveTransitionEval();
+    const tr = VED && VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
+    const sx = tr.scale * trEval.scale * (comp.flipH ? -1 : 1);
+    const sy = tr.scale * trEval.scale * (comp.flipV ? -1 : 1);
+    const px = tr.panX + trEval.txPct;
+    const tfStr = (sx === 1 && sy === 1 && px === 0 && tr.panY === 0 && tr.rotateDeg === 0)
+      ? 'none'
+      : 'translate(' + px + '%, ' + tr.panY + '%) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ') rotate(' + tr.rotateDeg + 'deg)';
+    const glVisible = edGradeCanvas && !edGradeCanvas.classList.contains('hidden');
+    const effOp = Math.max(0, Math.min(1, comp.opacity * trEval.opacity));
+    const clipCss = trEval.wipePct > 0
+      ? ('inset(0 ' + trEval.wipePct.toFixed(1) + '% 0 0)')
+      : ((CC && CC.buildMaskClipPath) ? CC.buildMaskClipPath(comp.maskShape, comp.maskFeather) : 'none');
+    const maskCss = (CC && CC.buildMaskMaskCss) ? CC.buildMaskMaskCss(comp.maskShape, comp.maskFeather) : 'none';
+    const applyTarget = (el, isHiddenByGl) => {
+      if (!el) return;
+      el.style.transform = tfStr;
+      el.style.opacity = isHiddenByGl ? '0' : effOp.toFixed(3);
+      el.style.mixBlendMode = comp.blendMode || 'normal';
+      el.style.clipPath = clipCss;
+      el.style.webkitMaskImage = maskCss;
+      el.style.maskImage = maskCss;
+    };
+    applyTarget(edVideo, glVisible);
+    if (edGradeCanvas) applyTarget(edGradeCanvas, false);
+    if (comp.blurPx > 0) {
+      const curF = edVideo.style.filter && edVideo.style.filter !== 'none' ? edVideo.style.filter : '';
+      if (!curF.includes('blur(')) edVideo.style.filter = (curF ? curF + ' ' : '') + 'blur(' + comp.blurPx + 'px)';
+    }
+    const veil = document.getElementById('edTransitionVeil');
+    if (veil) {
+      const vKey = trEval.overlayColor + ':' + trEval.overlayAlpha.toFixed(2);
+      if (vKey !== edLastTransitionKey) {
+        edLastTransitionKey = vKey;
+        if (trEval.overlayColor && trEval.overlayAlpha > 0.01) {
+          veil.style.background = trEval.overlayColor;
+          veil.style.opacity = trEval.overlayAlpha.toFixed(3);
+        } else {
+          veil.style.opacity = '0';
+        }
+      }
+    }
+  }
+
+  function edRenderMarkersUi() {
+    const ml = document.getElementById('edMarkerList');
+    if (!ml) return;
+    const markers = (edSession && Array.isArray(edSession.markers)) ? edSession.markers : [];
+    if (!markers.length) {
+      ml.innerHTML = '<span class="ed-insp-sub">No markers yet — press B to mark beats.</span>';
+      return;
+    }
+    ml.innerHTML = markers.map((m, idx) =>
+      '<button type="button" class="ed-marker-chip" data-mk-jump="' + m.t.toFixed(3) + '" title="Jump to ' + esc(m.label) + '">' +
+      esc(m.label) + ' ' + m.t.toFixed(1) + 's <span data-mk-del="' + idx + '" aria-label="Remove marker">×</span></button>'
+    ).join('');
+  }
+
+  function edSyncCapcutControlsUi() {
+    if (!edSession) return;
+    const comp = (CC && CC.normalizeCompositing) ? CC.normalizeCompositing(edSession.compositing) : { opacity: 1, blendMode: 'normal', flipH: false, flipV: false, blurPx: 0, maskShape: 'none', maskFeather: 0 };
+    const tr = (CC && CC.normalizeTransition) ? CC.normalizeTransition(edSession.transition) : { in: 'none', out: 'none', durS: 0.4 };
+    const sc = (CC && CC.normalizeSpeedCurveId) ? CC.normalizeSpeedCurveId(edSession.speedCurve) : 'normal';
+    const cs = (CC && CC.normalizeCaptionStyle) ? CC.normalizeCaptionStyle(edSession.capStyle) : 'bold-capcut';
+    const duck = (CC && CC.normalizeDucking) ? CC.normalizeDucking(edSession.ducking) : { enabled: false, amountDb: -8 };
+    const fc = (CC && CC.normalizeFadeCurve) ? CC.normalizeFadeCurve(edSession.fadeCurve) : 'linear';
+    const capY = Math.round(((Number.isFinite(edSession.captionBandY) ? edSession.captionBandY : 0.54)) * 100);
+    const pitch = Number.isFinite(edSession.pitchSemitones) ? edSession.pitchSemitones : 0;
+    const setVal = (id, v, txt) => { const el = document.getElementById(id); if (el) el.value = String(v); const vl = document.getElementById(id + 'Val'); if (vl && txt != null) vl.textContent = txt; };
+    setVal('edCompOp', comp.opacity, Math.round(comp.opacity * 100) + '%');
+    setVal('edCompBlur', comp.blurPx, comp.blurPx + 'px');
+    setVal('edCompBlend', comp.blendMode);
+    setVal('edMaskShape', comp.maskShape);
+    setVal('edMaskFeather', comp.maskFeather, String(comp.maskFeather));
+    const fh = document.getElementById('edFlipHBtn'); if (fh) { fh.setAttribute('aria-pressed', String(comp.flipH)); fh.classList.toggle('is-active', comp.flipH); }
+    const fv = document.getElementById('edFlipVBtn'); if (fv) { fv.setAttribute('aria-pressed', String(comp.flipV)); fv.classList.toggle('is-active', comp.flipV); }
+    setVal('edTransIn', tr.in); setVal('edTransOut', tr.out); setVal('edTransDur', tr.durS, tr.durS.toFixed(2) + 's');
+    const scRow = document.getElementById('edSpeedCurveRow');
+    if (scRow) scRow.querySelectorAll('[data-speed-curve]').forEach(b => b.classList.toggle('is-active', b.dataset.speedCurve === sc));
+    const scLine = document.getElementById('edSpeedCurveLine');
+    if (scLine && CC && CC.buildSpeedCurveSvgPoints) scLine.setAttribute('points', CC.buildSpeedCurveSvgPoints(sc, 180, 44));
+    const csRow = document.getElementById('edCapStyleRow');
+    if (csRow) csRow.querySelectorAll('[data-cap-style]').forEach(b => b.classList.toggle('is-active', b.dataset.capStyle === cs));
+    setVal('edCapY', capY, capY + '%');
+    const db = document.getElementById('edDuckBtn'); if (db) { db.setAttribute('aria-pressed', String(duck.enabled)); db.classList.toggle('is-active', duck.enabled); db.textContent = duck.enabled ? 'On' : 'Off'; }
+    setVal('edDuckDb', duck.amountDb, duck.amountDb + ' dB');
+    setVal('edPitch', pitch, (pitch > 0 ? '+' : '') + pitch + ' st');
+    setVal('edFadeCurve', fc);
+    const pb = document.getElementById('edPasteAttrsBtn'); if (pb && edAttrClipboard) pb.disabled = !edAttrClipboard.hasData();
+    edRenderMarkersUi();
+  }
+
   function edApplyVideoVisuals() {
     if (!edSession || !VED) return;
     const tr = VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
@@ -15669,10 +16076,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const spd = Math.max(0.5, Math.min(2, Number(edSession.playbackRate) || 1));
     edSession.playbackRate = spd;
     if (edVideo) {
-      edVideo.style.transform = VED.buildCssTransform ? VED.buildCssTransform(tr) : 'none';
       try { edVideo.playbackRate = spd; } catch (_) {}
     }
     edRenderGradeFrame(true);
+    edApplyCompositingAndTransition();
+    edSyncCapcutControlsUi();
     if (edTrScale) edTrScale.value = String(tr.scale);
     if (edTrScaleVal) edTrScaleVal.textContent = Math.round(tr.scale * 100) + '%';
     if (edTrRot) edTrRot.value = String(tr.rotateDeg);
@@ -15729,9 +16137,23 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLiveInserts.innerHTML = '';
       return;
     }
-    const bandY = (edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54;
+    const bandY = (edSession && Number.isFinite(edSession.captionBandY) && edSession.captionBandY >= 0.2 && edSession.captionBandY <= 0.85)
+      ? edSession.captionBandY
+      : ((edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54);
     edLiveCaption.style.top = (bandY * 100).toFixed(1) + '%';
     edLiveCaption.style.setProperty('--cap-em', edPipelineProject.emphasisInk || '#F0A85A');
+    const cStyle = (CC && CC.getCaptionStyleDef) ? CC.getCaptionStyleDef(edSession && edSession.capStyle) : null;
+    if (cStyle) {
+      edLiveCaption.style.fontFamily = cStyle.fontFamily;
+      edLiveCaption.style.fontWeight = cStyle.fontWeight;
+      edLiveCaption.style.textTransform = cStyle.textTransform;
+      edLiveCaption.style.color = cStyle.color;
+      edLiveCaption.style.background = cStyle.bg;
+      edLiveCaption.style.border = cStyle.border;
+      edLiveCaption.style.borderRadius = cStyle.radius;
+      edLiveCaption.style.padding = cStyle.padding;
+      edLiveCaption.style.textShadow = cStyle.shadow;
+    }
     const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
     const activeGroup = groups.find(g => t >= (Number(g.start) || 0) - 0.05 && t <= (Number(g.end) || 0) + 0.12);
     if (activeGroup && Array.isArray(activeGroup.words) && activeGroup.words.length) {
@@ -15837,6 +16259,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edSession && VED && Array.isArray(edSession.segments)) {
       const thumbs = edFilmstripCache.get(edSession.source.id) || (edSession.source.poster ? [edSession.source.poster] : []);
       const ranges = VED.getSegmentTimelineRanges(edSession.segments);
+      const markers = Array.isArray(edSession.markers) ? edSession.markers : [];
+      const markerHtml = markers.map((m) =>
+        '<div class="ed-v1-marker" data-mk-pin="' + m.t.toFixed(3) + '" style="left:' + Math.round(m.t * pps) + 'px;" title="' + esc(m.label + ' @ ' + m.t.toFixed(2) + 's') + '"></div>'
+      ).join('');
       edV1Lane.innerHTML = ranges.map((r) => {
         const w = Math.max(24, Math.floor(r.duration * pps - 2));
         const isSel = r.index === edSession.selectedSegmentIndex;
@@ -15851,7 +16277,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         }
         return '<div class="ed-v1-clip' + (isSel ? ' is-selected' : '') + (r.segment.muted ? ' is-muted' : '') + '" data-ed-v1-seg="' + r.index + '" style="left:' + Math.round(r.timelineStart * pps) + 'px;width:' + w + 'px;" title="' + esc(r.segment.label + ' (' + r.duration.toFixed(2) + 's)') + '">' +
           stripHtml + '<span class="ed-v1-label">' + esc(r.segment.label) + (r.segment.muted ? ' · MUTE' : '') + ' · ' + r.duration.toFixed(1) + 's</span></div>';
-      }).join('');
+      }).join('') + markerHtml;
     } else {
       edV1Lane.innerHTML = '';
     }
@@ -16231,8 +16657,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         }
       } else {
         edCurrentTime = r.timelineStart + Math.max(0, Math.min(r.duration, vt - r.segment.srcStart));
+        if (CC && edSession.speedCurve && edSession.speedCurve !== 'normal') {
+          const normT = r.duration > 0.05 ? Math.max(0, Math.min(1, (vt - r.segment.srcStart) / r.duration)) : 0;
+          const ramp = CC.evalSpeedCurve(normT, edSession.speedCurve);
+          try { edVideo.playbackRate = Math.max(0.25, Math.min(4, (edSession.playbackRate || 1) * ramp)); } catch (_) {}
+        }
         edRenderTimecodeOnly();
         edRenderGradeFrame(false);
+        edApplyCompositingAndTransition();
         edRenderLiveOverlays(edCurrentTime);
         edRenderVideoTrack({ scrollOnly: true, playheadTime: edCurrentTime });
       }
@@ -16611,6 +17043,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (window.SFX_SWARM && window.SFX_SWARM.init) {
       window.SFX_SWARM.init({
         host: editorScreen,
+        hideFloatingPill: true,
+        onStatusChange: (info) => edSyncSwarmHeaderBadge(info),
         onCameraOp: (payload) => {
           if (!edSession) return;
           const next = Object.assign({}, edSession.videoTransform || { scale: 1, panX: 0, panY: 0, rotateDeg: 0 });
@@ -17397,6 +17831,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   window.addEventListener('keydown', (e) => {
     if (!editorScreen || editorScreen.classList.contains('hidden')) return;
     if (e.key === 'Escape') {
+      const scMod = document.getElementById('edShortcutsModal');
+      if (scMod && !scMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; scMod.classList.add('hidden'); return; }
       if (edExportOpen) { e.preventDefault(); e._sfxHandled = true; edCloseExportPop(true); return; }
       if (edVideosOpen) { e.preventDefault(); e._sfxHandled = true; edSetVideosMenuOpen(false); return; }
     }
@@ -17412,15 +17848,43 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if ((key === 'z' && e.shiftKey) || key === 'y') edPerformRedo(); else edPerformUndo();
       return;
     }
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e._sfxHandled = true; edToggleShortcutsModal(); return; }
     if (!hasNoMod) return;
-    if (e.code === 'Space') { e.preventDefault(); e._sfxHandled = true; if (!e.repeat && edSession) { if (edPlaying) edPause(); else edPlay(); } return; }
+    if (e.code === 'Space') { e.preventDefault(); e._sfxHandled = true; if (!e.repeat && edSession) { edShuttleRate = 0; if (edPlaying) edPause(); else edPlay(); } return; }
+    if (key === 'j' && edSession) { e.preventDefault(); e._sfxHandled = true; edPause(); edShuttleRate = -1; edSeek(Math.max(0, edCurrentTime - 0.5)); return; }
+    if (key === 'k' && edSession) { e.preventDefault(); e._sfxHandled = true; edShuttleRate = 0; edPause(); return; }
+    if (key === 'l' && edSession) {
+      e.preventDefault(); e._sfxHandled = true;
+      edShuttleRate = edShuttleRate >= 2 ? 1 : (edShuttleRate >= 1.5 ? 2 : (edShuttleRate >= 1 ? 1.5 : 1));
+      edSession.playbackRate = edShuttleRate;
+      edApplyVideoVisuals();
+      if (!edPlaying) edPlay();
+      toast('Shuttle ' + edShuttleRate + '×', 900);
+      return;
+    }
+    if (key === 'b' && edSession && CC && CC.addMarker) {
+      e.preventDefault(); e._sfxHandled = true;
+      if (!e.repeat) edDropMarkerAtPlayhead();
+      return;
+    }
+    if ((e.key === '[' || e.key === ']') && edSession && CC && CC.findAdjacentMarker) {
+      e.preventDefault(); e._sfxHandled = true;
+      const target = CC.findAdjacentMarker(edSession.markers, edCurrentTime, e.key === ']' ? 1 : -1);
+      if (target) { edSeek(target.t); toast(target.label + ' @ ' + target.t.toFixed(2) + 's', 1000); }
+      return;
+    }
+    if (key === 'f' && edSession) {
+      e.preventDefault(); e._sfxHandled = true;
+      if (!e.repeat) edToggleFreezeFrame();
+      return;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       if ((e.target && e.target.tagName === 'INPUT' && e.target.type === 'range') || (document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'range')) return;
       e.preventDefault(); e._sfxHandled = true;
       if (edSession) { edPause(); edSeek(edCurrentTime + (e.key === 'ArrowRight' ? 1 : -1) / (edSession.source.fps || 30)); }
       return;
     }
-    if (key === 's' || key === 'b') {
+    if (key === 's') {
       e.preventDefault(); e._sfxHandled = true;
       if (!e.repeat) {
         if (edHasSelectedSfxClip() && window.SFX_TIMELINE.splitSelected) { window.SFX_TIMELINE.splitSelected(); edRenderInspector(); }
@@ -17851,6 +18315,39 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           edApplyVideoVisuals();
           return { applied: true, action: 'set_speed' };
         }
+        if (ev.op === 'set_compositing' && edSession && CC && CC.normalizeCompositing) {
+          edSession.compositing = CC.normalizeCompositing(Object.assign({}, edSession.compositing || {}, p));
+          edApplyVideoVisuals();
+          return { applied: true, action: 'set_compositing' };
+        }
+        if (ev.op === 'set_transition' && edSession && CC && CC.normalizeTransition) {
+          edSession.transition = CC.normalizeTransition(Object.assign({}, edSession.transition || {}, p));
+          edApplyVideoVisuals();
+          return { applied: true, action: 'set_transition' };
+        }
+        if (ev.op === 'set_speed_curve' && edSession && CC && CC.normalizeSpeedCurveId) {
+          edSession.speedCurve = CC.normalizeSpeedCurveId(p.curve || p.id || p.speedCurve);
+          edSyncCapcutControlsUi();
+          return { applied: true, action: 'set_speed_curve' };
+        }
+        if (ev.op === 'set_caption_style' && edSession && CC && CC.normalizeCaptionStyle) {
+          if (p.style || p.id || p.capStyle) edSession.capStyle = CC.normalizeCaptionStyle(p.style || p.id || p.capStyle);
+          if (Number.isFinite(Number(p.bandY != null ? p.bandY : p.captionBandY))) {
+            edSession.captionBandY = Math.max(0.2, Math.min(0.85, Number(p.bandY != null ? p.bandY : p.captionBandY)));
+          }
+          edSyncCapcutControlsUi(); edRenderLiveOverlays(edCurrentTime);
+          return { applied: true, action: 'set_caption_style' };
+        }
+        if (ev.op === 'set_ducking' && edSession && CC && CC.normalizeDucking) {
+          edSession.ducking = CC.normalizeDucking(Object.assign({}, edSession.ducking || {}, p));
+          edSyncCapcutControlsUi();
+          return { applied: true, action: 'set_ducking' };
+        }
+        if (ev.op === 'add_marker' && edSession && CC && CC.addMarker) {
+          edSession.markers = CC.addMarker(edSession.markers, p.t != null ? p.t : edCurrentTime, p.label, p.color);
+          edRenderMarkersUi(); edRenderVideoTrack();
+          return { applied: true, action: 'add_marker' };
+        }
         if (ev.op === 'set_video_audio' && edSession) {
           if (p.muted != null) edSession.videoMuted = !!p.muted;
           if (p.volume != null && Number.isFinite(Number(p.volume))) edSession.videoVolume = Math.max(0, Math.min(1, Number(p.volume)));
@@ -18068,6 +18565,254 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (meta) meta.textContent = count + ' frames @ ' + (count / dur).toFixed(1) + ' fps · ' + canvas.width + '×' + canvas.height + ' (0 B disk)';
     });
   }
+
+  function edSyncSwarmHeaderBadge(info) {
+    const btn = document.getElementById('edSwarmHeaderBtn');
+    const lbl = document.getElementById('edSwarmHeaderLbl');
+    if (!btn || !lbl) return;
+    const count = info && Number.isFinite(Number(info.activeCount)) ? Number(info.activeCount) : 0;
+    const mode = info && info.mode ? String(info.mode) : 'idle';
+    const b = (CC && CC.resolveSwarmBadge) ? CC.resolveSwarmBadge(count, mode) : { label: count > 0 ? ('Swarm · ' + count + ' active') : 'Swarm · Idle', title: 'On-demand AI Swarm', isActive: count > 0 };
+    lbl.textContent = b.label;
+    btn.title = b.title;
+    btn.classList.toggle('is-active', !!b.isActive);
+  }
+
+  function edToggleShortcutsModal() {
+    const mod = document.getElementById('edShortcutsModal');
+    const list = document.getElementById('edShortcutsList');
+    if (!mod) return;
+    const opening = mod.classList.contains('hidden');
+    if (opening && list && CC && Array.isArray(CC.SHORTCUTS)) {
+      list.innerHTML = CC.SHORTCUTS.map((s) => '<div class="ed-sc-row"><span>' + esc(s.label) + '</span><kbd>' + esc(s.keys) + '</kbd></div>').join('');
+    }
+    mod.classList.toggle('hidden', !opening);
+  }
+
+  function edDropMarkerAtPlayhead() {
+    if (!edSession || !CC || !CC.addMarker) return;
+    edSession.markers = CC.addMarker(edSession.markers, edCurrentTime, 'M' + ((edSession.markers ? edSession.markers.length : 0) + 1));
+    edRenderMarkersUi();
+    edRenderVideoTrack();
+    edSaveCurrentProject();
+    toast('Marker dropped @ ' + edCurrentTime.toFixed(2) + 's', 1100);
+  }
+
+  function edToggleFreezeFrame() {
+    const fc = document.getElementById('edFreezeCanvas');
+    const fb = document.getElementById('edFreezeBadge');
+    const btn = document.getElementById('edFreezeBtn');
+    if (!fc || !edVideo || !edSession) return;
+    edFreezeActive = !edFreezeActive;
+    if (edFreezeActive && edVideo.videoWidth > 0) {
+      edPause();
+      fc.width = edVideo.videoWidth;
+      fc.height = edVideo.videoHeight;
+      const ctx = fc.getContext('2d');
+      if (ctx) {
+        const src = (edGradeCanvas && !edGradeCanvas.classList.contains('hidden')) ? edGradeCanvas : edVideo;
+        try { ctx.drawImage(src, 0, 0, fc.width, fc.height); } catch (_) {}
+      }
+      fc.classList.remove('hidden');
+      if (fb) fb.classList.remove('hidden');
+      toast('Freeze frame captured @ ' + edCurrentTime.toFixed(2) + 's', 1400);
+    } else {
+      edFreezeActive = false;
+      fc.classList.add('hidden');
+      if (fb) fb.classList.add('hidden');
+    }
+    if (btn) { btn.setAttribute('aria-pressed', String(edFreezeActive)); btn.classList.toggle('is-active', edFreezeActive); }
+  }
+
+  function edSetMobileTab(tab) {
+    edMobileTab = tab || 'stage';
+    if (editorScreen) editorScreen.dataset.edMobileTab = edMobileTab;
+    document.querySelectorAll('[data-mob-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.mobTab === edMobileTab));
+    if (edMobileTab === 'audio') {
+      edSetUiState({ sfxOpen: true });
+    } else if (edMobileTab === 'tools') {
+      edInspTab = 'basic';
+      edSetUiState({ inspOpen: true });
+      edRenderInspector();
+    } else if (edMobileTab === 'fx') {
+      edInspTab = 'voicefx';
+      edSetUiState({ inspOpen: true, inspPro: true });
+      edSyncDspUi();
+      edRenderInspector();
+    } else if (edMobileTab === 'swarm') {
+      if (window.SFX_SWARM && window.SFX_SWARM.setPanelOpen) window.SFX_SWARM.setPanelOpen(true);
+      edMobileTab = 'stage';
+      if (editorScreen) editorScreen.dataset.edMobileTab = 'stage';
+      document.querySelectorAll('[data-mob-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.mobTab === 'stage'));
+    }
+  }
+  if (editorScreen) editorScreen.dataset.edMobileTab = edMobileTab;
+
+  const edSwarmHeaderBtn = document.getElementById('edSwarmHeaderBtn');
+  if (edSwarmHeaderBtn) {
+    edSwarmHeaderBtn.addEventListener('click', () => {
+      if (window.SFX_SWARM && window.SFX_SWARM.setPanelOpen && window.SFX_SWARM.getState) {
+        const nextOpen = !window.SFX_SWARM.getState().panelOpen;
+        window.SFX_SWARM.setPanelOpen(nextOpen);
+        edSwarmHeaderBtn.setAttribute('aria-expanded', String(nextOpen));
+      }
+    });
+  }
+  const edShortcutsBtn = document.getElementById('edShortcutsBtn');
+  const edShortcutsCloseBtn = document.getElementById('edShortcutsCloseBtn');
+  const edShortcutsModal = document.getElementById('edShortcutsModal');
+  if (edShortcutsBtn) edShortcutsBtn.addEventListener('click', edToggleShortcutsModal);
+  if (edShortcutsCloseBtn) edShortcutsCloseBtn.addEventListener('click', () => { if (edShortcutsModal) edShortcutsModal.classList.add('hidden'); });
+  if (edShortcutsModal) edShortcutsModal.addEventListener('click', (e) => { if (e.target === edShortcutsModal) edShortcutsModal.classList.add('hidden'); });
+  document.querySelectorAll('[data-mob-tab]').forEach(b => b.addEventListener('click', () => edSetMobileTab(b.dataset.mobTab)));
+
+  const bindCompInput = (id, key, isNum) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (!edSession) return;
+      const cur = (CC && CC.normalizeCompositing) ? CC.normalizeCompositing(edSession.compositing) : {};
+      cur[key] = isNum ? Number(el.value) : el.value;
+      edSession.compositing = (CC && CC.normalizeCompositing) ? CC.normalizeCompositing(cur) : cur;
+      edApplyVideoVisuals();
+      edSaveCurrentProject();
+    });
+  };
+  bindCompInput('edCompOp', 'opacity', true);
+  bindCompInput('edCompBlur', 'blurPx', true);
+  bindCompInput('edCompBlend', 'blendMode', false);
+  bindCompInput('edMaskShape', 'maskShape', false);
+  bindCompInput('edMaskFeather', 'maskFeather', true);
+  const edFlipHBtn = document.getElementById('edFlipHBtn');
+  if (edFlipHBtn) edFlipHBtn.addEventListener('click', () => {
+    if (!edSession) return;
+    edSession.compositing = Object.assign({}, edSession.compositing || {}, { flipH: !(edSession.compositing && edSession.compositing.flipH) });
+    edApplyVideoVisuals(); edSaveCurrentProject();
+  });
+  const edFlipVBtn = document.getElementById('edFlipVBtn');
+  if (edFlipVBtn) edFlipVBtn.addEventListener('click', () => {
+    if (!edSession) return;
+    edSession.compositing = Object.assign({}, edSession.compositing || {}, { flipV: !(edSession.compositing && edSession.compositing.flipV) });
+    edApplyVideoVisuals(); edSaveCurrentProject();
+  });
+  const edCompResetBtn = document.getElementById('edCompResetBtn');
+  if (edCompResetBtn) edCompResetBtn.addEventListener('click', () => {
+    if (!edSession || !CC) return;
+    edSession.compositing = CC.normalizeCompositing(null);
+    edApplyVideoVisuals(); edSaveCurrentProject();
+  });
+
+  const bindTransInput = (id, key, isNum) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (!edSession) return;
+      const cur = (CC && CC.normalizeTransition) ? CC.normalizeTransition(edSession.transition) : {};
+      cur[key] = isNum ? Number(el.value) : el.value;
+      edSession.transition = (CC && CC.normalizeTransition) ? CC.normalizeTransition(cur) : cur;
+      edApplyVideoVisuals(); edSaveCurrentProject();
+    });
+  };
+  bindTransInput('edTransIn', 'in', false);
+  bindTransInput('edTransOut', 'out', false);
+  bindTransInput('edTransDur', 'durS', true);
+
+  const edSpeedCurveRow = document.getElementById('edSpeedCurveRow');
+  if (edSpeedCurveRow) edSpeedCurveRow.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-speed-curve]');
+    if (!b || !edSession) return;
+    edSession.speedCurve = b.dataset.speedCurve;
+    edSyncCapcutControlsUi(); edSaveCurrentProject();
+  });
+  const edCapStyleRow = document.getElementById('edCapStyleRow');
+  if (edCapStyleRow) edCapStyleRow.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cap-style]');
+    if (!b || !edSession) return;
+    edSession.capStyle = b.dataset.capStyle;
+    edSyncCapcutControlsUi(); edRenderLiveOverlays(edCurrentTime); edSaveCurrentProject();
+  });
+  const edCapY = document.getElementById('edCapY');
+  if (edCapY) edCapY.addEventListener('input', () => {
+    if (!edSession) return;
+    edSession.captionBandY = Math.max(0.2, Math.min(0.85, Number(edCapY.value) / 100));
+    edSyncCapcutControlsUi(); edRenderLiveOverlays(edCurrentTime); edSaveCurrentProject();
+  });
+  const edDuckBtn = document.getElementById('edDuckBtn');
+  if (edDuckBtn) edDuckBtn.addEventListener('click', () => {
+    if (!edSession || !CC) return;
+    const d = CC.normalizeDucking(edSession.ducking);
+    d.enabled = !d.enabled;
+    edSession.ducking = d;
+    edSyncCapcutControlsUi(); edSaveCurrentProject();
+  });
+  const edDuckDb = document.getElementById('edDuckDb');
+  if (edDuckDb) edDuckDb.addEventListener('input', () => {
+    if (!edSession || !CC) return;
+    const d = CC.normalizeDucking(edSession.ducking);
+    d.amountDb = Number(edDuckDb.value);
+    edSession.ducking = d;
+    edSyncCapcutControlsUi(); edSaveCurrentProject();
+  });
+  const edPitch = document.getElementById('edPitch');
+  if (edPitch) edPitch.addEventListener('input', () => {
+    if (!edSession) return;
+    edSession.pitchSemitones = Math.max(-12, Math.min(12, Number(edPitch.value)));
+    edSyncCapcutControlsUi(); edSaveCurrentProject();
+  });
+  const edFadeCurve = document.getElementById('edFadeCurve');
+  if (edFadeCurve) edFadeCurve.addEventListener('change', () => {
+    if (!edSession) return;
+    edSession.fadeCurve = edFadeCurve.value;
+    edSaveCurrentProject();
+  });
+
+  const edMarkAddBtn = document.getElementById('edMarkAddBtn');
+  if (edMarkAddBtn) edMarkAddBtn.addEventListener('click', edDropMarkerAtPlayhead);
+  const edMarkPrevBtn = document.getElementById('edMarkPrevBtn');
+  if (edMarkPrevBtn) edMarkPrevBtn.addEventListener('click', () => {
+    if (!edSession || !CC) return;
+    const m = CC.findAdjacentMarker(edSession.markers, edCurrentTime, -1);
+    if (m) edSeek(m.t);
+  });
+  const edMarkNextBtn = document.getElementById('edMarkNextBtn');
+  if (edMarkNextBtn) edMarkNextBtn.addEventListener('click', () => {
+    if (!edSession || !CC) return;
+    const m = CC.findAdjacentMarker(edSession.markers, edCurrentTime, 1);
+    if (m) edSeek(m.t);
+  });
+  const edFreezeBtn = document.getElementById('edFreezeBtn');
+  if (edFreezeBtn) edFreezeBtn.addEventListener('click', edToggleFreezeFrame);
+  const edCopyAttrsBtn = document.getElementById('edCopyAttrsBtn');
+  if (edCopyAttrsBtn) edCopyAttrsBtn.addEventListener('click', () => {
+    if (!edSession || !edAttrClipboard) return;
+    edAttrClipboard.copy(edSession);
+    edSyncCapcutControlsUi();
+    toast('Copied clip attributes', 1200);
+  });
+  const edPasteAttrsBtn = document.getElementById('edPasteAttrsBtn');
+  if (edPasteAttrsBtn) edPasteAttrsBtn.addEventListener('click', () => {
+    if (!edSession || !edAttrClipboard) return;
+    if (edAttrClipboard.paste(edSession)) {
+      edApplyVideoVisuals(); edRenderLiveOverlays(edCurrentTime); edSaveCurrentProject();
+      toast('Pasted clip attributes', 1200);
+    }
+  });
+  const edMarkerList = document.getElementById('edMarkerList');
+  if (edMarkerList) edMarkerList.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-mk-del]');
+    if (del && edSession && CC) {
+      e.stopPropagation();
+      edSession.markers = CC.removeMarkerAt(edSession.markers, Number(del.dataset.mkDel));
+      edRenderMarkersUi(); edRenderVideoTrack(); edSaveCurrentProject();
+      return;
+    }
+    const chip = e.target.closest('[data-mk-jump]');
+    if (chip) edSeek(Number(chip.dataset.mkJump));
+  });
+  if (edV1Lane) edV1Lane.addEventListener('click', (e) => {
+    const pin = e.target.closest('[data-mk-pin]');
+    if (pin) { e.stopPropagation(); edSeek(Number(pin.dataset.mkPin)); }
+  });
 
   edRegisterAgentApiHost();
 

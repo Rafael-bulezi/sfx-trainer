@@ -5,12 +5,54 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory();
+    let cc = null;
+    try { cc = require('./capcut-features.js'); } catch (_) { cc = null; }
+    module.exports = factory(cc);
   } else {
-    root.SFX_VIDEO_EDITOR = factory();
+    root.SFX_VIDEO_EDITOR = factory(root.SFX_CAPCUT || null);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (capcutMod) {
   'use strict';
+
+  function getCC() {
+    if (capcutMod) return capcutMod;
+    return (typeof globalThis !== 'undefined' && globalThis.SFX_CAPCUT) ? globalThis.SFX_CAPCUT : null;
+  }
+
+  function normCompositing(c) {
+    const cc = getCC();
+    if (cc && cc.normalizeCompositing) return cc.normalizeCompositing(c);
+    const s = (c && typeof c === 'object') ? c : {};
+    return {
+      opacity: round3(clamp(s.opacity != null ? Number(s.opacity) : 1, 0, 1)),
+      blendMode: String(s.blendMode || 'normal'),
+      flipH: !!s.flipH,
+      flipV: !!s.flipV,
+      blurPx: round3(clamp(s.blurPx != null ? Number(s.blurPx) : 0, 0, 20)),
+      maskShape: String(s.maskShape || 'none'),
+      maskFeather: round3(clamp(s.maskFeather != null ? Number(s.maskFeather) : 0, 0, 40))
+    };
+  }
+
+  function normTransition(tr) {
+    const cc = getCC();
+    if (cc && cc.normalizeTransition) return cc.normalizeTransition(tr);
+    const s = (tr && typeof tr === 'object') ? tr : {};
+    return { in: String(s.in || 'none'), out: String(s.out || 'none'), durS: round3(clamp(s.durS != null ? Number(s.durS) : 0.4, 0.15, 1.5)) };
+  }
+
+  function normDucking(d) {
+    const cc = getCC();
+    if (cc && cc.normalizeDucking) return cc.normalizeDucking(d);
+    const s = (d && typeof d === 'object') ? d : {};
+    return { enabled: !!s.enabled, amountDb: round3(clamp(s.amountDb != null ? Number(s.amountDb) : -8, -18, -2)), attackS: round3(clamp(s.attackS != null ? Number(s.attackS) : 0.15, 0.02, 1)), releaseS: round3(clamp(s.releaseS != null ? Number(s.releaseS) : 0.35, 0.05, 2)) };
+  }
+
+  function normMarkers(list) {
+    const cc = getCC();
+    if (cc && cc.normalizeMarkers) return cc.normalizeMarkers(list);
+    return Array.isArray(list) ? list.slice() : [];
+  }
 
   const MIN_SEGMENT_SEC = 0.08;
   const EDL_SCHEMA = 'soundfit-video-edl/v1';
@@ -204,10 +246,15 @@
     return 'brightness(' + br + ') contrast(' + ng.contrast + ') saturate(' + sa + ') sepia(' + ng.sepia + ')';
   }
 
-  function drawFrameWithProps(ctx2d, videoEl, outW, outH, session) {
+  function drawFrameWithProps(ctx2d, videoEl, outW, outH, session, segLocalT, segDurSec) {
     const tr = normalizeTransform(session && session.videoTransform);
     const gr = normalizeGrade(session && session.videoGrade);
-    const hasTr = tr.scale !== 1 || tr.panX !== 0 || tr.panY !== 0 || tr.rotateDeg !== 0;
+    const comp = normCompositing(session && session.compositing);
+    const cc = getCC();
+    const trEval = (cc && cc.evalTransitionAt && Number.isFinite(segLocalT) && Number.isFinite(segDurSec))
+      ? cc.evalTransitionAt(segLocalT, segDurSec, session && session.transition)
+      : { opacity: 1, scale: 1, txPct: 0, wipePct: 0, overlayColor: '', overlayAlpha: 0 };
+    const hasTr = tr.scale !== 1 || tr.panX !== 0 || tr.panY !== 0 || tr.rotateDeg !== 0 || comp.flipH || comp.flipV || trEval.scale !== 1 || trEval.txPct !== 0;
     const glEng = (typeof globalThis !== 'undefined' && globalThis.SFX_COLOR_GL) ? globalThis.SFX_COLOR_GL : null;
     let drawSource = videoEl;
     let filterStr = buildCssFilter(gr);
@@ -218,18 +265,57 @@
         filterStr = 'none';
       }
     }
+    if (comp.blurPx > 0) {
+      filterStr = (filterStr === 'none' ? '' : filterStr + ' ') + 'blur(' + comp.blurPx + 'px)';
+    }
     ctx2d.save();
+    if (comp.opacity < 1 || trEval.opacity < 1) {
+      ctx2d.globalAlpha = clamp(comp.opacity * trEval.opacity, 0, 1);
+    }
+    if (comp.blendMode && comp.blendMode !== 'normal' && 'globalCompositeOperation' in ctx2d) {
+      ctx2d.globalCompositeOperation = comp.blendMode;
+    }
+    if (trEval.wipePct > 0) {
+      const visibleW = outW * (1 - clamp(trEval.wipePct, 0, 100) / 100);
+      ctx2d.beginPath();
+      ctx2d.rect(0, 0, visibleW, outH);
+      ctx2d.clip();
+    }
+    if (comp.maskShape && comp.maskShape !== 'none') {
+      ctx2d.beginPath();
+      if (comp.maskShape === 'circle') {
+        ctx2d.arc(outW * 0.5, outH * 0.5, Math.min(outW, outH) * 0.48, 0, Math.PI * 2);
+      } else if (comp.maskShape === 'split-left') {
+        ctx2d.rect(0, 0, outW * 0.5, outH);
+      } else if (comp.maskShape === 'split-right') {
+        ctx2d.rect(outW * 0.5, 0, outW * 0.5, outH);
+      } else if (comp.maskShape === 'cinematic-21x9') {
+        ctx2d.rect(0, outH * 0.12, outW, outH * 0.76);
+      } else {
+        ctx2d.rect(outW * 0.04, outH * 0.04, outW * 0.92, outH * 0.92);
+      }
+      ctx2d.clip();
+    }
     if (hasTr) {
       ctx2d.fillStyle = '#090d0b';
       ctx2d.fillRect(0, 0, outW, outH);
-      ctx2d.translate(outW * (0.5 + tr.panX / 100), outH * (0.5 + tr.panY / 100));
+      ctx2d.translate(outW * (0.5 + (tr.panX + trEval.txPct) / 100), outH * (0.5 + tr.panY / 100));
       if (tr.rotateDeg !== 0) ctx2d.rotate((tr.rotateDeg * Math.PI) / 180);
-      if (tr.scale !== 1) ctx2d.scale(tr.scale, tr.scale);
+      const sx = tr.scale * trEval.scale * (comp.flipH ? -1 : 1);
+      const sy = tr.scale * trEval.scale * (comp.flipV ? -1 : 1);
+      ctx2d.scale(sx, sy);
       ctx2d.translate(-outW * 0.5, -outH * 0.5);
     }
     if ('filter' in ctx2d) ctx2d.filter = filterStr;
     ctx2d.drawImage(drawSource, 0, 0, outW, outH);
     ctx2d.restore();
+    if (trEval.overlayColor && trEval.overlayAlpha > 0.01) {
+      ctx2d.save();
+      ctx2d.globalAlpha = clamp(trEval.overlayAlpha, 0, 1);
+      ctx2d.fillStyle = trEval.overlayColor;
+      ctx2d.fillRect(0, 0, outW, outH);
+      ctx2d.restore();
+    }
   }
 
   function createSession(source) {
@@ -254,6 +340,15 @@
       videoVoiceFx: 'none',
       videoTransform: normalizeTransform(null),
       videoGrade: normalizeGrade(null),
+      compositing: normCompositing(null),
+      transition: normTransition(null),
+      speedCurve: 'normal',
+      ducking: normDucking(null),
+      markers: [],
+      capStyle: 'bold-capcut',
+      captionBandY: 0.54,
+      pitchSemitones: 0,
+      fadeCurve: 'linear',
       playbackRate: 1,
       videoKeyframes: [],
       history: [],
@@ -396,6 +491,16 @@
     return { segments: next, splitIndex: hit.segmentIndex + 1, didSplit: true };
   }
 
+  function splitSegmentAt(session, timelineTime) {
+    if (!session || !Array.isArray(session.segments)) return false;
+    const res = splitAtTime(session.segments, timelineTime);
+    if (!res.didSplit) return false;
+    pushHistory(session);
+    session.segments = res.segments;
+    session.selectedSegmentIndex = res.splitIndex;
+    return true;
+  }
+
   function deleteSegment(segments, index) {
     const next = cloneSegments(segments);
     if (next.length <= 1 || !Number.isInteger(index) || index < 0 || index >= next.length) {
@@ -527,6 +632,15 @@
       },
       videoTransform: normalizeTransform(sess.videoTransform),
       videoGrade: normalizeGrade(sess.videoGrade),
+      compositing: normCompositing(sess.compositing),
+      transition: normTransition(sess.transition),
+      speedCurve: String(sess.speedCurve || 'normal'),
+      ducking: normDucking(sess.ducking),
+      markers: normMarkers(sess.markers),
+      capStyle: String(sess.capStyle || 'bold-capcut'),
+      captionBandY: round3(clamp(sess.captionBandY != null ? Number(sess.captionBandY) : 0.54, 0.2, 0.85)),
+      pitchSemitones: round3(clamp(sess.pitchSemitones != null ? Number(sess.pitchSemitones) : 0, -12, 12)),
+      fadeCurve: String(sess.fadeCurve || 'linear'),
       playbackRate: round3(clamp(sess.playbackRate || 1, 0.5, 2)),
       editedDurationSec: editedDurationSec,
       segments: ranges.map((r) => ({
@@ -835,7 +949,7 @@
       });
 
       await seekElement(expVideo, ranges[0].segment.srcStart);
-      drawFrameWithProps(ctx2d, expVideo, outW, outH, session);
+      drawFrameWithProps(ctx2d, expVideo, outW, outH, session, 0, ranges[0].duration);
       requestCanvasFrame();
 
       recorder.start(150);
@@ -936,7 +1050,8 @@
           const endTol = Math.min(0.008, 0.5 / fps);
           const drawCurrent = () => {
             if (expVideo.currentTime !== lastDrawnTime) {
-              drawFrameWithProps(ctx2d, expVideo, outW, outH, session);
+              const segLocalT = clamp(expVideo.currentTime - r.segment.srcStart, 0, r.duration);
+              drawFrameWithProps(ctx2d, expVideo, outW, outH, session, segLocalT, r.duration);
               requestCanvasFrame();
               lastDrawnTime = expVideo.currentTime;
             }
@@ -1033,6 +1148,7 @@
     trimInAtPlayhead,
     trimOutAtPlayhead,
     splitAtTime,
+    splitSegmentAt,
     deleteSegment,
     toggleSegmentMute,
     pushHistory,
