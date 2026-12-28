@@ -6881,6 +6881,206 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-uni-hdr-acts{display:none !important;}
   #editorScreen .ed-uni-hdr{justify-content:center;padding:0 2px;}
 }
+/* ===== Studio Hardware Polish (v3) — Kill Generic Boxes & Bare Sliders ===== */
+/* 1. Fix Swarm popover z-index & crisp cursor pill contrast */
+#editorScreen .sw-dock{z-index:260 !important;}
+.sw-cursor-layer{z-index:220 !important;}
+.sw-pill{
+  border:1.5px solid #fff !important;
+  padding:2.5px 7px !important;
+  box-shadow:0 3px 10px rgba(0,0,0,.42) !important;
+  letter-spacing:.01em;
+}
+.sw-status{font-weight:700 !important;background:rgba(12,15,20,.94) !important;}
+
+/* 2. Calm studio surface hierarchy — eliminate double/triple nested heavy borders */
+[data-theme="light"] #editorScreen{--ed-canvas:#EDF0F4;--ed-card-bg:#FFFFFF;--ed-well:#F4F6F9;--ed-hair:rgba(15,23,42,.08);--ed-hair-hi:rgba(15,23,42,.15);}
+[data-theme="dark"] #editorScreen{--ed-canvas:#0C0F14;--ed-card-bg:#141820;--ed-well:#1B2029;--ed-hair:rgba(255,255,255,.07);--ed-hair-hi:rgba(255,255,255,.14);}
+
+#editorScreen .ed-left-dock,
+#editorScreen #edInspector,
+#editorScreen #edSfxCol{
+  background:var(--ed-canvas,#EDF0F4) !important;
+  padding:8px !important;
+  gap:8px !important;
+}
+#editorScreen .ed-insp-scroll{padding:0 !important;gap:8px !important;}
+#editorScreen .ed-insp-card{
+  background:var(--ed-card-bg,#FFFFFF) !important;
+  border:1px solid var(--ed-hair-hi,rgba(15,23,42,.12)) !important;
+  border-radius:12px !important;
+  box-shadow:0 1px 3px rgba(0,0,0,.06) !important;
+  padding:10px !important;
+}
+[data-theme="dark"] #editorScreen .ed-insp-card{box-shadow:0 2px 8px rgba(0,0,0,.28) !important;}
+#editorScreen .ed-insp-lbl{font:700 11px/1.1 var(--body) !important;letter-spacing:.01em;color:var(--ink) !important;}
+#editorScreen .ed-insp-sub{font:500 10px/1.25 var(--body) !important;color:var(--muted) !important;}
+#editorScreen .ed-insp-head{padding:2px 2px 4px !important;border-bottom:0 !important;background:transparent !important;}
+#editorScreen .ed-insp-kicker{font:800 9.5px/1 var(--body) !important;letter-spacing:.08em !important;text-transform:uppercase !important;}
+#editorScreen .ed-insp-divider{display:none !important;}
+#editorScreen .ed-stage-col{background:var(--ed-canvas,#EDF0F4) !important;}
+#editorScreen .ed-stage-col .ed-viewport{background:transparent !important;}
+
+/* 3. Studio inline scrubbable pill-faders (replacing bare browser lines + dots!) */
+.ed-fader{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  height:28px;padding:0 10px;border-radius:8px;overflow:hidden;
+  background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));
+  cursor:ew-resize;user-select:none;touch-action:none;
+  transition:border-color .12s ease;
+}
+.ed-fader:hover{border-color:var(--ed-hair-hi,rgba(15,23,42,.2));}
+.ed-fader:focus-visible{outline:2px solid var(--ed-fader-accent,#58CC02);outline-offset:1px;}
+.ed-fader-fill{
+  position:absolute;inset:0 auto 0 0;pointer-events:none;
+  background:color-mix(in srgb,var(--ed-fader-accent,#58CC02) 22%,transparent);
+  border-right:2px solid var(--ed-fader-accent,#58CC02);
+  transition:width 30ms linear;
+}
+.ed-fader-lbl{position:relative;z-index:1;font:700 10px/1 var(--body);color:var(--ink);white-space:nowrap;pointer-events:none;}
+.ed-fader-val{position:relative;z-index:1;font:800 10px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;}
+.ed-fader.is-purple{--ed-fader-accent:#7C3AED;}
+.ed-fader.is-teal{--ed-fader-accent:#0D9488;}
+.ed-fader.is-amber{--ed-fader-accent:#D97706;}
+.ed-fader-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.ed-fader-host-hidden{display:none !important;}
+
+/* 4. Edit Left Dock segmented tabs (Adjust | LUT & Dials | Scopes) */
+.ed-left-seg{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:10px;
+  background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));flex:none;
+}
+.ed-left-seg-btn{
+  height:25px;border:0;border-radius:7px;background:transparent;color:var(--muted);
+  font:700 10px/1 var(--body);cursor:pointer;transition:background .12s ease,color .12s ease,box-shadow .12s ease;
+}
+.ed-left-seg-btn:hover{color:var(--ink);}
+.ed-left-seg-btn.is-active{
+  background:var(--ed-card-bg,#FFFFFF);color:var(--ink);
+  box-shadow:0 1px 3px rgba(0,0,0,.1);
+}
+#editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edProGradeWrap,
+#editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edLeftDock #edScopesCard,
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edGradePresets,
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edBasicGradeFaders,
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edLeftDock #edScopesCard,
+#editorScreen[data-ed-page="edit"][data-left-tab="scopes"] #edLeftDock #edColorGradeCard{
+  display:none !important;
+}
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edProGradeWrap{display:flex !important;flex-direction:column;gap:8px;}
+#editorScreen[data-ed-page="qa"] #edScopesCard{display:none !important;}
+
+/* 5. Color-swatch gradient preset tiles (no hollow white button walls!) */
+#editorScreen #edGradePresets{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+#editorScreen #edGradePresets .ed-mini-chip{
+  position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
+  height:36px;padding:0 5px 4px;border-radius:8px !important;overflow:hidden;
+  border:1.5px solid var(--ed-hair-hi,rgba(15,23,42,.12)) !important;
+  font:700 9px/1 var(--body) !important;text-align:center;color:var(--ink);background:var(--ed-well);
+}
+#editorScreen #edGradePresets .ed-mini-chip::before{
+  content:"";position:absolute;inset:0 0 15px 0;background:var(--swatch,linear-gradient(135deg,#e5e7eb,#f9fafb));
+}
+#editorScreen #edGradePresets .ed-mini-chip.is-active{
+  border-color:#58CC02 !important;box-shadow:0 0 0 1.5px rgba(88,204,2,.35) !important;background:var(--green-soft);
+}
+[data-ed-lut="clean"]{--swatch:linear-gradient(135deg,#f3f4f6 0%,#d1fae5 100%);}
+[data-ed-lut="punch"]{--swatch:linear-gradient(135deg,#1f2937 0%,#58CC02 100%);}
+[data-ed-lut="cinema"]{--swatch:linear-gradient(135deg,#0f4c5c 0%,#e36414 100%);}
+[data-ed-lut="teal-film"]{--swatch:linear-gradient(135deg,#0e7490 0%,#f59e0b 100%);}
+[data-ed-lut="neutral"]{--swatch:linear-gradient(135deg,#cbd5e1 0%,#94a3b8 100%);}
+[data-ed-lut="vusi-studio"]{--swatch:linear-gradient(135deg,#451a03 0%,#d97706 100%);}
+[data-ed-lut="doc-print"]{--swatch:linear-gradient(135deg,#334155 0%,#e2e8f0 100%);}
+
+/* 6. Unified segmented Speed pill rail + studio icon Trim toolbar */
+#editorScreen #edSpeedRow{
+  display:grid !important;grid-template-columns:repeat(6,1fr);gap:2px;padding:3px;
+  border-radius:9px;background:var(--ed-well,#F4F6F9);border:1px solid var(--ed-hair,rgba(15,23,42,.08));
+}
+#editorScreen #edSpeedRow .ed-mini-chip{
+  height:24px;border:0 !important;border-radius:6px !important;background:transparent !important;
+  color:var(--muted);font:800 9.5px/1 var(--mono);box-shadow:none !important;padding:0 !important;
+}
+#editorScreen #edSpeedRow .ed-mini-chip.is-active{
+  background:var(--ed-card-bg,#FFFFFF) !important;color:#2B7A00 !important;
+  box-shadow:0 1px 3px rgba(0,0,0,.12) !important;
+}
+[data-theme="dark"] #editorScreen #edSpeedRow .ed-mini-chip.is-active{color:#86efac !important;}
+
+#editorScreen .ed-insp-trim-row{
+  display:grid !important;grid-template-columns:repeat(5,1fr);gap:4px;
+}
+#editorScreen .ed-insp-trim-row .ed-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  height:40px !important;padding:3px 2px !important;border-radius:9px !important;
+  background:var(--ed-well,#F4F6F9) !important;border:1px solid var(--ed-hair,rgba(15,23,42,.08)) !important;
+  box-shadow:none !important;font:700 9px/1 var(--body) !important;color:var(--ink) !important;
+}
+#editorScreen .ed-insp-trim-row .ed-btn:hover:not(:disabled){border-color:#58CC02 !important;background:var(--green-soft) !important;}
+#editorScreen .ed-insp-trim-row .ed-btn.danger:hover:not(:disabled){border-color:#EF4444 !important;background:rgba(239,68,68,.12) !important;color:#B91C1C !important;}
+#editorScreen .ed-insp-trim-row .ed-btn svg{width:13px;height:13px;opacity:.88;}
+#editorScreen .ed-insp-trim-row .ed-btn:disabled{opacity:.38;}
+
+/* 7. Audio mode: ENTIRE Voice FX + Pro Voice DSP + EQ + 4 knobs + switches + Room IR ABOVE THE FOLD! */
+@media (min-width:901px){
+  #editorScreen[data-ed-page="audio"] #edInspVoiceFxBody{gap:6px !important;padding:0 !important;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-head{min-height:0;padding:0 2px !important;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-grid{gap:4px !important;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-tile{
+    min-height:30px !important;padding:3px 6px !important;gap:5px !important;
+    border-radius:8px !important;border:1px solid var(--ed-hair-hi,rgba(15,23,42,.1)) !important;
+    box-shadow:none !important;background:var(--ed-card-bg,#FFFFFF) !important;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-vfx-ico{width:20px !important;height:20px !important;border-radius:5px !important;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-ico svg{width:12px;height:12px;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-lbl{font-size:10px !important;font-weight:700 !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard{padding:8px 10px !important;gap:5px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-meters{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-mbox{
+    flex-direction:row;align-items:baseline;justify-content:space-between;padding:4px 8px !important;border-radius:7px;
+  }
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-mval{font-size:12.5px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-delta-track{height:4px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-delta-row{display:none !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-meter-bar{padding:2px 7px !important;font-size:9px !important;border-radius:6px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-eq-svg{height:36px !important;border-radius:7px;}
+  #editorScreen[data-ed-page="audio"] #edDspDialGrid .ed-dial-wrap{padding:3px 2px !important;gap:1px !important;border-radius:8px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspDialGrid .ed-dial-svg{width:34px !important;height:34px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-preset-row{gap:4px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-switch-chip{height:23px !important;font-size:9.5px !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-row{justify-content:space-between;font-size:10px;}
+
+  /* 8. QA & Deliver: ALL telemetry + gauges + format icon cards + Lock + Export ABOVE THE FOLD! */
+  #editorScreen[data-ed-page="qa"] .ed-qa-deliver-pane{
+    padding:9px 10px !important;gap:6px !important;
+    border:1px solid var(--ed-hair-hi,rgba(15,23,42,.12)) !important;
+    background:var(--ed-card-bg,#FFFFFF) !important;
+    box-shadow:0 1px 3px rgba(0,0,0,.06) !important;
+  }
+  #editorScreen[data-ed-page="qa"] .ed-qa-ring-head{padding:5px 8px !important;gap:8px;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-ring{width:42px !important;height:42px !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-metrics{gap:4px !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-mtile{padding:5px 7px !important;border-radius:7px !important;border:1px solid var(--ed-hair) !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-mval{font-size:11.5px !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-gate-box{padding:6px 8px !important;gap:4px !important;border:1px solid var(--ed-hair) !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-file-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    height:26px !important;border:1px solid var(--ed-hair-hi) !important;border-radius:7px !important;
+    background:var(--ed-card-bg) !important;font:700 9.5px/1 var(--mono) !important;
+  }
+  #editorScreen[data-ed-page="qa"] .ed-qa-lock-row{padding:5px 8px !important;border:1px solid var(--ed-hair) !important;}
+  #editorScreen[data-ed-page="qa"] .ed-qa-export-cta{height:30px !important;border-radius:8px !important;}
+  #editorScreen[data-ed-page="qa"] .ed-lint-list{max-height:54px !important;overflow-y:auto;}
+
+  /* 9. 2.5D Rig: fit Angle A-F + Motion Curve + ALL T1-T7 labels cleanly above fold! */
+  #editorScreen[data-ed-page="rig"] #edRigCard{padding:9px 10px !important;gap:6px !important;}
+  #editorScreen[data-ed-page="rig"] .ed-rig-angle-btn{
+    height:42px !important;border:1px solid var(--ed-hair-hi) !important;box-shadow:none !important;
+  }
+  #editorScreen[data-ed-page="rig"] .ed-rig-curve-graph{height:68px !important;}
+  #editorScreen[data-ed-page="rig"] .ed-rig-curve-btn{padding:4px 2px !important;border:1px solid var(--ed-hair-hi) !important;}
+  #editorScreen[data-ed-page="rig"] #edTransformCard{padding:10px !important;gap:8px !important;}
+}
 </style>
 </head>
 <body>
@@ -7583,7 +7783,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   </footer>
 </main>
 
-<main id="editorScreen" class="screen editor hidden" tabindex="-1">
+<main id="editorScreen" class="screen editor hidden" tabindex="-1" data-ed-page="edit" data-left-tab="adjust">
   <header class="ed-top">
     <div class="ed-top-left">
       <button id="edCloseBtn" class="ed-back" type="button" aria-label="Back to home" title="Back to home"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -7977,11 +8177,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <span id="edInspSegRange" class="ed-insp-sub">00:00.00 → 00:00.00</span>
             <div id="edSegChips" class="ed-seg-strip hidden"></div>
             <div class="ed-insp-trim-row">
-              <button id="edSetInBtn" class="ed-btn" type="button" title="Set In at playhead (I)">In</button>
-              <button id="edSetOutBtn" class="ed-btn" type="button" title="Set Out at playhead (O)">Out</button>
-              <button id="edSplitBtn" class="ed-btn" type="button" title="Split video at playhead (S)">Split</button>
-              <button id="edDelSegBtn" class="ed-btn danger" type="button" title="Remove selected cut segment" disabled>Del</button>
-              <button id="edResetBtn" class="ed-btn" type="button" title="Reset trim &amp; cuts">Reset</button>
+              <button id="edSetInBtn" class="ed-btn" type="button" title="Set In at playhead (I)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3H3v10h3M8 8h5M10.5 5.5 13 8l-2.5 2.5"/></svg><span>In</span></button>
+              <button id="edSetOutBtn" class="ed-btn" type="button" title="Set Out at playhead (O)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h3v10h-3M8 8H3M5.5 5.5 3 8l2.5 2.5"/></svg><span>Out</span></button>
+              <button id="edSplitBtn" class="ed-btn" type="button" title="Split video at playhead (S)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="4" cy="4.5" r="1.8"/><circle cx="4" cy="11.5" r="1.8"/><path d="M5.5 5.5 13 12M5.5 10.5 13 4"/></svg><span>Split</span></button>
+              <button id="edDelSegBtn" class="ed-btn danger" type="button" title="Remove selected cut segment" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5"/></svg><span>Del</span></button>
+              <button id="edResetBtn" class="ed-btn" type="button" title="Reset trim &amp; cuts"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3L3 6.5M3 3v3.5h3.5"/></svg><span>Reset</span></button>
             </div>
           </div>
           <div id="edRigCard" class="ed-insp-card hidden">
@@ -18906,6 +19106,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     reportScreen.classList.add('hidden'); mapScreen.classList.add('hidden');
     overlayScreen.classList.add('hidden'); selectionScreen.classList.add('hidden');
     editorScreen.classList.remove('hidden');
+    if (typeof edSetPage === 'function') edSetPage(edPage || 'edit');
     const tl = document.getElementById('sfxTimeline');
     if (tl && edTimelineSlot && tl.parentNode !== edTimelineSlot) edTimelineSlot.appendChild(tl);
     edMountUnifiedTracks();
@@ -20521,11 +20722,112 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const el = edRememberAnchor(id);
     if (el && edLeftDockEl && el.parentNode !== edLeftDockEl) edLeftDockEl.appendChild(el);
   }
+  const edPillFaderSyncs = [];
+  function edMakePillFader(inputId, label, fmt, cls) {
+    const inp = document.getElementById(inputId);
+    if (!inp || inp.dataset.pillFader) return null;
+    const lblWrap = inp.closest('label');
+    if (!lblWrap) return null;
+    inp.dataset.pillFader = '1';
+    const min = Number(inp.min !== '' ? inp.min : 0);
+    const max = Number(inp.max !== '' ? inp.max : 100);
+    const step = Number(inp.step || 1);
+    const defVal = Number(inp.defaultValue !== '' ? inp.defaultValue : min);
+    const fader = document.createElement('div');
+    fader.className = 'ed-fader' + (cls ? ' ' + cls : '');
+    fader.tabIndex = 0;
+    fader.setAttribute('role', 'slider');
+    fader.setAttribute('aria-label', label);
+    fader.setAttribute('aria-valuemin', String(min));
+    fader.setAttribute('aria-valuemax', String(max));
+    fader.title = label + ' — drag left/right, scroll, or double-click to reset';
+    fader.innerHTML = '<span class="ed-fader-fill"></span><span class="ed-fader-lbl">' + esc(label) + '</span><span class="ed-fader-val"></span>';
+    const fill = fader.querySelector('.ed-fader-fill');
+    const valEl = fader.querySelector('.ed-fader-val');
+    const sync = () => {
+      const v = Number(inp.value);
+      const pct = max > min ? Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)) : 0;
+      fill.style.width = pct.toFixed(1) + '%';
+      const txt = fmt ? fmt(v) : String(v);
+      valEl.textContent = txt;
+      fader.setAttribute('aria-valuenow', String(v));
+      fader.setAttribute('aria-valuetext', txt);
+    };
+    const commit = (val) => {
+      const clamped = Math.max(min, Math.min(max, Math.round(val / step) * step));
+      const fixed = step < 1 ? Number(clamped.toFixed(3)) : clamped;
+      if (Number(inp.value) !== fixed) {
+        inp.value = String(fixed);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      sync();
+    };
+    const fromPtr = (e) => {
+      const r = fader.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+      commit(min + frac * (max - min));
+    };
+    fader.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); fader.focus(); fromPtr(e);
+      const onMv = (mv) => fromPtr(mv);
+      const onUp = () => { window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); };
+      window.addEventListener('pointermove', onMv);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+    fader.addEventListener('wheel', (e) => { e.preventDefault(); commit(Number(inp.value) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+    fader.addEventListener('dblclick', () => commit(defVal));
+    fader.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); commit(Number(inp.value) + step); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); commit(Number(inp.value) - step); }
+    });
+    inp.addEventListener('input', sync);
+    inp.addEventListener('change', sync);
+    lblWrap.classList.add('ed-fader-host-hidden');
+    lblWrap.parentNode.insertBefore(fader, lblWrap);
+    sync();
+    edPillFaderSyncs.push(sync);
+    return fader;
+  }
+
+  function edInitLeftDockTabs() {
+    if (!edLeftDockEl || document.getElementById('edLeftSegBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'edLeftSegBar';
+    bar.className = 'ed-left-seg';
+    bar.setAttribute('role', 'tablist');
+    bar.innerHTML =
+      '<button type="button" class="ed-left-seg-btn is-active" role="tab" data-left-tab-btn="adjust">Adjust</button>' +
+      '<button type="button" class="ed-left-seg-btn" role="tab" data-left-tab-btn="lut">LUT &amp; Dials</button>' +
+      '<button type="button" class="ed-left-seg-btn" role="tab" data-left-tab-btn="scopes">Scopes</button>';
+    edLeftDockEl.insertBefore(bar, edLeftDockEl.firstChild);
+    if (!editorScreen.dataset.leftTab) editorScreen.dataset.leftTab = 'adjust';
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-left-tab-btn]');
+      if (!b) return;
+      const tab = b.dataset.leftTabBtn;
+      editorScreen.dataset.leftTab = tab;
+      bar.querySelectorAll('[data-left-tab-btn]').forEach(x => x.classList.toggle('is-active', x === b));
+      if (tab === 'scopes' && edScopesBody && edScopesToggleBtn && !edScopesOpen) {
+        edScopesOpen = true;
+        edScopesBody.classList.remove('hidden');
+        edScopesToggleBtn.setAttribute('aria-expanded', 'true');
+        edScopesToggleBtn.textContent = 'Hide';
+        edRenderGradeFrame(true);
+      }
+      if (typeof edSyncAllDials === 'function') edSyncAllDials();
+    });
+  }
+
   function edSyncDesktopSlots() {
     if (!edLeftDockEl) return;
+    edInitLeftDockTabs();
+    const segBar = document.getElementById('edLeftSegBar');
     ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRememberAnchor);
     const isDesktop = window.innerWidth > 900;
     if (!isDesktop || edPage === 'audio') {
+      if (segBar) segBar.classList.add('hidden');
       ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRestoreCard);
       edLeftDockEl.classList.add('hidden');
       return;
@@ -20534,6 +20836,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRestoreCard('edScopesCard');
     edRestoreCard('edRigCard');
     edRestoreCard('edQaSheetCard');
+    if (segBar) segBar.classList.toggle('hidden', !(edPage === 'edit' || edPage === 'media'));
     if (edPage === 'edit' || edPage === 'media') {
       edMoveToLeftDock('edColorGradeCard');
       edMoveToLeftDock('edScopesCard');
@@ -20543,7 +20846,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLeftDockEl.classList.remove('hidden');
     } else if (edPage === 'qa') {
       edMoveToLeftDock('edQaSheetCard');
-      edMoveToLeftDock('edScopesCard');
       edLeftDockEl.classList.remove('hidden');
     }
   }
@@ -20657,6 +20959,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
   function edSyncAllDials() {
     edDialRegistry.forEach(fn => { try { fn(); } catch (_) {} });
+    edPillFaderSyncs.forEach(fn => { try { fn(); } catch (_) {} });
     const puck = document.getElementById('edXyPuck');
     const tx = document.getElementById('edTrX');
     const ty = document.getElementById('edTrY');
@@ -20775,6 +21078,32 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if (row) edSeek(Number(row.dataset.rigKfSeek) || 0);
       });
     }
+    // 5. Upgrade all remaining generic line sliders into scrubbable studio pill-faders
+    const basicGrid = document.querySelector('#edColorGradeCard > .ed-grade-grid');
+    if (basicGrid) basicGrid.id = 'edBasicGradeFaders';
+    [
+      ['edGrBr', 'Bright', v => v.toFixed(2), ''],
+      ['edGrCt', 'Contrast', v => v.toFixed(2), ''],
+      ['edGrSa', 'Saturate', v => v.toFixed(2), 'is-teal'],
+      ['edGrWa', 'Warm', v => v.toFixed(2), 'is-amber'],
+      ['edGrTint', 'Tint', v => (v > 0 ? '+' : '') + Math.round(v), 'is-purple'],
+      ['edGrShad', 'Shadows', v => (v > 0 ? '+' : '') + v.toFixed(2), ''],
+      ['edGrHigh', 'Highl', v => (v > 0 ? '+' : '') + v.toFixed(2), 'is-amber'],
+      ['edGrVig', 'Vignette', v => v.toFixed(2), ''],
+      ['edGrGrain', 'Grain', v => v.toFixed(2), ''],
+      ['edDspEq0', 'Low', v => (v > 0 ? '+' : '') + v.toFixed(1) + 'dB', 'is-teal'],
+      ['edDspEq1', 'Mud', v => (v > 0 ? '+' : '') + v.toFixed(1) + 'dB', 'is-amber'],
+      ['edDspEq3', 'Air', v => (v > 0 ? '+' : '') + v.toFixed(1) + 'dB', 'is-purple'],
+      ['edCompOp', 'Opacity', v => Math.round(v * 100) + '%', 'is-purple'],
+      ['edCompBlur', 'Blur', v => v.toFixed(1) + 'px', 'is-teal'],
+      ['edMaskFeather', 'Feather', v => Math.round(v) + 'px', 'is-purple'],
+      ['edTransDur', 'Duration', v => v.toFixed(2) + 's', ''],
+      ['edCapY', 'Caption Y', v => Math.round(v) + '%', 'is-amber'],
+      ['edDuckDb', 'Duck', v => Math.round(v) + ' dB', 'is-teal'],
+      ['edPitch', 'Pitch', v => (v > 0 ? '+' : '') + Math.round(v) + ' st', 'is-purple']
+    ].forEach(([id, lbl, fmt, cls]) => edMakePillFader(id, lbl, fmt, cls));
+    const basicG = document.getElementById('edBasicGradeFaders');
+    if (basicG) basicG.classList.add('ed-fader-grid');
   }
 
   let edGridForcedByRig = false;
@@ -20856,6 +21185,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edScheduleLint(true);
       edRenderInspector();
     }
+    const scReset = editorScreen ? editorScreen.querySelector('.ed-insp-scroll') : null;
+    if (scReset) scReset.scrollTop = 0;
+    const ldReset = document.getElementById('edLeftDock');
+    if (ldReset) ldReset.scrollTop = 0;
     edSyncDesktopSlots();
     edSyncRigOverlay();
     if (edPage === 'qa' || edPage === 'edit') {
@@ -21182,6 +21515,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     });
     const kickerMob = editorScreen ? editorScreen.querySelector('.ed-insp-kicker') : null;
     if (kickerMob) kickerMob.textContent = edPage === 'rig' ? '2.5D Rig' : (edPage === 'audio' ? 'Pro Voice DSP' : (edPage === 'qa' ? 'QA & Deliver' : 'Inspector'));
+    const scReset = editorScreen ? editorScreen.querySelector('.ed-insp-scroll') : null;
+    if (scReset) scReset.scrollTop = 0;
+    const ldReset = document.getElementById('edLeftDock');
+    if (ldReset) ldReset.scrollTop = 0;
     edSyncDesktopSlots();
     edSyncRigOverlay();
     if (typeof edPaintAllRanges === 'function') edPaintAllRanges();
