@@ -1392,6 +1392,9 @@
       if (rt.dom.panel) rt.dom.panel.classList.toggle('hidden', !rt.panelOpen);
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.setAttribute('aria-expanded', String(rt.panelOpen));
       renderPanel();
+      if (isBrowser() && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        try { window.dispatchEvent(new CustomEvent('sfx-swarm-panel', { detail: { open: rt.panelOpen } })); } catch (_) {}
+      }
     }
 
     function renderPanel() {
@@ -1500,6 +1503,10 @@
           '<div class="sw-panel-head">' +
             '<span class="sw-panel-title"><span id="swDot" class="sw-dot is-idle"></span>AI Swarm <small id="swModeText">Idle</small></span>' +
             '<button type="button" id="swCloseBtn" class="sw-icon-btn" aria-label="Collapse swarm panel">×</button>' +
+          '</div>' +
+          '<div id="swTelemetryBar" class="sw-telemetry-bar">' +
+            '<span id="swAgentSees" class="sw-telem-chip">Agent sees: 00:00.00</span>' +
+            '<span id="swBridgeChip" class="sw-bridge-chip is-off" title="Local PC Companion Bridge (127.0.0.1:8793)">PC Bridge · Off</span>' +
           '</div>' +
           '<div class="sw-pair-box">' +
             '<div class="sw-pair-row">' +
