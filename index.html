@@ -21816,7 +21816,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (window.SFX_SWARM) {
         window.SFX_SWARM.setPanelOpen(true);
         if (target.relay) {
-          window.SFX_SWARM.connect({ url: target.relay, projectId: target.room });
+          let readKey = '';
+          try {
+            const pair = JSON.parse(localStorage.getItem('soundfit-swarm-pair-v1') || 'null');
+            if (pair && pair.projectId === target.room && pair.readKey) readKey = pair.readKey;
+          } catch (_) {}
+          window.SFX_SWARM.connect({ url: target.relay, projectId: target.room, key: readKey });
         }
       }
     });

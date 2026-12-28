@@ -24,7 +24,7 @@ export const VALID_AGENTS = new Set(['S01', 'S02', 'S03', 'S04', 'S05', 'S06', '
 export const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
 export const MAX_EVENTS = 2000;
 export const MAX_EVENT_BODY_BYTES = 16384;
-export const PRESENCE_TTL_MS = 20000;
+export const PRESENCE_TTL_MS = 60000;
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const CREATE_RATE_LIMIT_PER_HOUR = 20;
 
