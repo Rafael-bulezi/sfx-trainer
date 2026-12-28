@@ -84,6 +84,29 @@ test('agent-api applies atomic undoable batches and enforces human locks', () =>
   assert.equal(bundle.masterTarget.truePeakDbtp, -1.5);
 });
 
+test('isProjectLocked blocks unlock_clip and lock_clip while allowing seek', () => {
+  const locked = true;
+  const locks = new Set(['c1']);
+  const api = API.createAgentApi();
+  api.registerHost({
+    isProjectLocked: () => locked,
+    isClipLocked: (id) => locks.has(id),
+    executeOp: (op) => {
+      if (op.op === 'unlock_clip') { locks.delete(op.clipId); return { applied: true }; }
+      if (op.op === 'seek') return { applied: true };
+      return { applied: true };
+    }
+  });
+  const res = api.applyOps([
+    { op: 'unlock_clip', clipId: 'c1' },
+    { op: 'lock_clip', clipId: 'c2' },
+    { op: 'seek', time: 2.0 }
+  ], { agent: 'GEMINI' });
+  assert.equal(res.blocked, 2);
+  assert.equal(res.applied, 1);
+  assert.equal(locks.has('c1'), true);
+});
+
 test('P0 parity: distorted uses asoftclip and exportPlanJson preserves fades, voice_fx, keyframes, video_audio, mastering', () => {
   assert.ok(!TL.VOICE_FX_PRESETS.distorted.ffmpegHint.includes('overdrive'));
   assert.ok(TL.VOICE_FX_PRESETS.distorted.ffmpegHint.includes('asoftclip'));

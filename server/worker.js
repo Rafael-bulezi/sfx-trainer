@@ -1,3 +1,13 @@
+import {
+  ProjectRoom,
+  PresenceRegistry,
+  PROJECT_ID_RE,
+  isAllowedOrigin,
+  roomCorsHeaders
+} from './project-room.js';
+
+export { ProjectRoom, PresenceRegistry };
+
 const MAX_RATING_BATCH = 200;
 const MAX_RATING_BYTES = 160000;
 const MAX_REPORT_BYTES = 1048576;
@@ -292,6 +302,33 @@ async function listManifests(request, env) {
 
 async function handle(request, env) {
   const url = new URL(request.url);
+  if (url.pathname === '/api/presence') {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
+    if (!env.PRESENCE_REGISTRY) return json({ ok: false, error: 'PRESENCE_REGISTRY binding missing' }, 503);
+    const id = env.PRESENCE_REGISTRY.idFromName('__presence__');
+    return env.PRESENCE_REGISTRY.get(id).fetch(request);
+  }
+  const roomMatch = /^\/api\/room\/([^/]+)\/(ws|replay|event|events)$/.exec(url.pathname);
+  if (roomMatch) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
+    const origin = request.headers.get('Origin') || '';
+    if (origin && !isAllowedOrigin(origin)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Origin not allowed' }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+    const projectId = decodeURIComponent(roomMatch[1]);
+    if (!PROJECT_ID_RE.test(projectId)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Invalid projectId' }), {
+        status: 400,
+        headers: { ...roomCorsHeaders(request), 'Content-Type': 'application/json; charset=utf-8' }
+      });
+    }
+    if (!env.PROJECT_ROOM) return json({ ok: false, error: 'PROJECT_ROOM binding missing' }, 503);
+    const id = env.PROJECT_ROOM.idFromName(projectId);
+    return env.PROJECT_ROOM.get(id).fetch(request);
+  }
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (request.method === 'GET' && url.pathname === '/api/health') {
     return json({ ok: true, service: 'sfx-trainer-sync', time: new Date().toISOString() });

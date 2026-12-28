@@ -922,7 +922,9 @@
       renderPanel();
 
       const qp = key ? ('?key=' + encodeURIComponent(key)) : '';
-      const isWs = /^wss?:\/\//i.test(base) || (opts && opts.transport === 'ws');
+      const isCloudflare = /^wss?:\/\//i.test(base) || /\.workers\.dev\b/i.test(base);
+      const isWs = isCloudflare || (opts && opts.transport === 'ws');
+      const httpBase = base.replace(/^ws/i, 'http');
       if (isWs) {
         const wsBase = base.replace(/^http/i, 'ws');
         const ws = new WebSocket(wsBase + '/api/room/' + encodeURIComponent(projectId) + '/ws' + qp);
@@ -951,8 +953,9 @@
         es.onerror = () => { rt.mode = 'error'; rt.modeLabel = 'Relay offline'; renderPanel(); };
       }
       // Pull existing history so late viewers immediately see recent agent activity
-      if (!isWs && typeof fetch === 'function') {
-        fetch(base + '/api/room/' + encodeURIComponent(projectId) + '/replay' + qp)
+      if (typeof fetch === 'function') {
+        const hdrs = key ? { Authorization: 'Bearer ' + key } : {};
+        fetch(httpBase + '/api/room/' + encodeURIComponent(projectId) + '/replay', { headers: hdrs })
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (data && Array.isArray(data.events) && data.events.length && rt.log.length === 0) {

@@ -6723,11 +6723,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-studio-col,
   #editorScreen .ed-studio-top{display:contents !important;}
 
-  /* Center column: ALWAYS the tall 9:16 video stage + single master transport bar */
+  /* Center column: ALWAYS the tall 9:16 video stage + single master transport bar (mathematically symmetric!) */
   #editorScreen[data-ed-page] .ed-workspace,
   #editorScreen.is-portrait-stage[data-ed-page] .ed-workspace{
     display:grid !important;
-    grid-template-columns:minmax(290px,31%) minmax(340px,30%) minmax(320px,39%) !important;
+    grid-template-columns:minmax(310px,1fr) clamp(320px,28vw,430px) minmax(310px,1fr) !important;
     grid-template-rows:minmax(180px,1fr) var(--ed-tl-h,228px) !important;
   }
   #editorScreen.is-insp-collapsed[data-ed-page] .ed-workspace{
@@ -21758,11 +21758,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') {
         return 'http://127.0.0.1:8792';
       }
+      if (typeof SYNC_URL === 'string' && SYNC_URL) {
+        return SYNC_URL.replace(/\/+$/, '');
+      }
     } catch (_) {}
     return '';
   }
 
   async function pollAgentPresence() {
+    if (document.hidden) return;
     if (!startScreen || startScreen.classList.contains('hidden')) return;
     if (Date.now() - apLastLocalTs < 12000) return;
     const relayBase = resolvePresenceRelayBase();
@@ -21770,8 +21774,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     try {
       const sp = new URLSearchParams(window.location.search || '');
       const key = sp.get('key') || '';
-      const qp = key ? ('?key=' + encodeURIComponent(key)) : '';
-      const res = await fetch(relayBase + '/api/presence' + qp, { signal: AbortSignal.timeout ? AbortSignal.timeout(1500) : undefined });
+      const hdrs = key ? { Authorization: 'Bearer ' + key } : {};
+      const res = await fetch(relayBase + '/api/presence', {
+        headers: hdrs,
+        signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined
+      });
       if (!res.ok) return;
       const data = await res.json();
       const top = data && Array.isArray(data.activeRooms) && data.activeRooms[0];
