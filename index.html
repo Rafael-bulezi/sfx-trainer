@@ -6505,6 +6505,382 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 @media (max-width:1100px){.ed-vtrack-wrap{grid-template-columns:95px minmax(0,1fr);}}
 @media (max-width:480px){.ed-vtrack-wrap{grid-template-columns:34px minmax(0,1fr);}.ed-vtrack-name{display:none;}}
 
+/* ===== Centered-Video 3-Column Studio & Tactile Controls (v2) ===== */
+#editorScreen .ed-left-dock{
+  display:none;
+  min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding:10px;background:var(--ed-chrome);
+  flex-direction:column;gap:10px;scrollbar-width:thin;
+}
+#editorScreen .ed-qa-stage-pill{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:13;
+  padding:3px 9px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  background:rgba(15,23,18,.86);border:1px solid rgba(88,204,2,.65);color:#d7f9be;
+  font:800 9px/1 var(--mono);font-variant-numeric:tabular-nums;
+  box-shadow:0 2px 10px rgba(0,0,0,.35);
+}
+#editorScreen .ed-qa-stage-pill.is-warn{border-color:#f59e0b;color:#fde68a;}
+#editorScreen .ed-qa-stage-pill.is-err{border-color:#ef4444;color:#fecaca;}
+#editorScreen .ed-qa-stage-pill.is-idle{border-color:rgba(255,255,255,.22);color:#cbd5e1;}
+
+/* Guide bar clean separator between overlay guides and layout toggles */
+#editorScreen #edAspectBtn{margin-right:4px;position:relative;}
+#editorScreen #edAspectBtn::after{
+  content:"";position:absolute;right:-5px;top:4px;bottom:4px;width:1px;background:var(--line-strong);
+}
+
+/* Remove duplicate black bars on portrait video inside snug stage container */
+#editorScreen .ed-stage-inner{background:#090d0b;}
+#editorScreen .ed-stage-inner .ed-video{object-fit:cover;}
+#editorScreen .ed-stage-inner.ar-16x9 .ed-video,
+#editorScreen .ed-stage-inner.ar-1x1 .ed-video{object-fit:contain;}
+
+/* Tactile filled capsule sliders */
+#editorScreen .ed-insp-range{
+  -webkit-appearance:none;appearance:none;width:100%;height:7px;border-radius:999px;
+  background:linear-gradient(90deg,var(--ed-slider-accent,#58CC02) 0%,var(--ed-slider-accent,#58CC02) var(--pct,50%),var(--line-strong) var(--pct,50%),var(--line-strong) 100%);
+  outline:none;cursor:pointer;border:1px solid rgba(0,0,0,.06);
+}
+[data-theme="dark"] #editorScreen .ed-insp-range{border-color:rgba(255,255,255,.06);}
+#editorScreen .ed-insp-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:999px;
+  background:#fff;border:2px solid var(--ed-slider-accent,#58CC02);
+  box-shadow:0 1px 4px rgba(0,0,0,.28);cursor:grab;
+}
+#editorScreen .ed-insp-range::-moz-range-thumb{
+  width:15px;height:15px;border-radius:999px;
+  background:#fff;border:2px solid var(--ed-slider-accent,#58CC02);
+  box-shadow:0 1px 4px rgba(0,0,0,.28);cursor:grab;
+}
+#editorScreen #edTransformCard,
+#editorScreen #edRigCard{--ed-slider-accent:#7C3AED;}
+#editorScreen #edTransformCard .ed-insp-range,
+#editorScreen #edRigCard .ed-insp-range{accent-color:#7C3AED;}
+
+/* Tactile rotary dials (backed bi-directionally by real <input type="range">) */
+.ed-dial-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;
+  padding:4px 2px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
+  user-select:none;touch-action:none;
+}
+.ed-dial-wrap:hover{border-color:var(--line-strong);}
+.ed-dial-wrap:focus-visible{outline:2px solid var(--ed-dial-accent,#58CC02);outline-offset:1px;}
+.ed-dial-svg{width:46px;height:46px;display:block;cursor:ns-resize;}
+.ed-dial-wrap.is-sm .ed-dial-svg{width:40px;height:40px;}
+.ed-dial-wrap.is-lg .ed-dial-svg{width:56px;height:56px;}
+.ed-dial-wrap.is-purple{--ed-dial-accent:#7C3AED;}
+.ed-dial-wrap.is-teal{--ed-dial-accent:#0D9488;}
+.ed-dial-wrap.is-amber{--ed-dial-accent:#D97706;}
+.ed-dial-track{fill:none;stroke:var(--line-strong);stroke-width:4;stroke-linecap:round;}
+.ed-dial-arc{fill:none;stroke:var(--ed-dial-accent,#58CC02);stroke-width:4;stroke-linecap:round;}
+.ed-dial-knob{fill:var(--surface);stroke:var(--line-strong);stroke-width:1.4;}
+.ed-dial-needle{stroke:var(--ed-dial-accent,#58CC02);stroke-width:2.3;stroke-linecap:round;}
+.ed-dial-lbl{font:800 8.5px/1 var(--body);color:var(--ink-soft);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;}
+.ed-dial-val{font:800 9.5px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ed-dial-grid{display:grid;gap:6px;width:100%;}
+.ed-dial-grid.cols-5{grid-template-columns:repeat(5,minmax(0,1fr));}
+.ed-dial-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
+.ed-dial-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.ed-dial-host-range{position:absolute !important;width:1px !important;height:1px !important;opacity:0 !important;pointer-events:none !important;overflow:hidden !important;}
+.ed-gain-dial-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);}
+.ed-gain-dial-row .ed-dial-wrap{border:0;background:transparent;padding:0;flex:none;}
+.ed-gain-meter{flex:1 1 auto;display:flex;flex-direction:column;gap:5px;min-width:0;}
+.ed-gain-meter-bar{display:flex;gap:2px;height:8px;align-items:center;}
+.ed-gain-meter-bar i{flex:1;height:100%;border-radius:2px;background:var(--line-strong);transition:background .08s ease;}
+.ed-gain-meter-bar i.is-on{background:#58CC02;}
+.ed-gain-meter-bar i.is-warn.is-on{background:#F59E0B;}
+.ed-gain-meter-bar i.is-peak.is-on{background:#EF4444;}
+
+/* 2.5D Rig: illustrated angle tiles, big motion curve graph, 2D XY Pan Pad & keyframes */
+#editorScreen .ed-rig-angles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+#editorScreen .ed-rig-angle-btn{
+  height:52px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  border:1.5px solid var(--line-strong);border-radius:10px;font:800 9.5px/1 var(--mono);
+  box-shadow:0 2px 0 var(--ed-lip);
+}
+#editorScreen .ed-rig-angle-btn svg{width:24px;height:24px;opacity:.85;}
+#editorScreen .ed-rig-angle-btn.is-active{
+  background:#7C3AED;border-color:#6D28D9;color:#fff;box-shadow:0 2px 0 #5B21B6;
+}
+#editorScreen .ed-rig-angle-btn.is-active svg{opacity:1;}
+.ed-rig-curve-graph{
+  width:100%;height:94px;display:block;border-radius:10px;
+  border:1.5px solid var(--line);background:var(--surface-2);
+}
+[data-theme="dark"] .ed-rig-curve-graph{background:#0f1219;border-color:#2c2540;}
+.ed-rig-top-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:center;}
+.ed-xy-pad-wrap{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.ed-xy-pad{
+  position:relative;width:100%;aspect-ratio:1 / 1;max-height:132px;border-radius:11px;
+  background:
+    linear-gradient(var(--line) 1px,transparent 1px) 0 50%/100% 100%,
+    linear-gradient(90deg,var(--line) 1px,transparent 1px) 50% 0/100% 100%,
+    var(--surface-2);
+  border:1.5px solid var(--line-strong);cursor:crosshair;touch-action:none;overflow:hidden;
+}
+.ed-xy-pad::before{
+  content:"XY PAN";position:absolute;top:5px;left:7px;font:800 8px/1 var(--mono);color:var(--muted);letter-spacing:.05em;pointer-events:none;
+}
+.ed-xy-puck{
+  position:absolute;width:16px;height:16px;border-radius:999px;
+  background:#7C3AED;border:2.5px solid #fff;transform:translate(-50%,-50%);
+  box-shadow:0 2px 8px rgba(124,58,237,.55);pointer-events:none;
+}
+.ed-xy-readout{display:flex;justify-content:space-between;font:800 9px/1 var(--mono);color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+.ed-rig-dials{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.ed-rig-kf-list{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow-y:auto;}
+.ed-rig-kf-row{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:5px 8px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);
+  font:700 10px/1 var(--mono);color:var(--ink);cursor:pointer;
+}
+.ed-rig-kf-row:hover{border-color:#7C3AED;}
+.ed-rig-kf-tag{padding:2px 6px;border-radius:5px;background:rgba(124,58,237,.14);color:#6D28D9;font:800 9px/1 var(--mono);}
+[data-theme="dark"] .ed-rig-kf-tag{background:rgba(124,58,237,.32);color:#e9d5ff;}
+.ed-rig-kf-del{border:0;background:transparent;color:var(--muted);font:800 12px/1 var(--mono);cursor:pointer;padding:0 3px;}
+.ed-rig-kf-del:hover{color:#EF4444;}
+
+/* Audio Library: honest duration bar + scroll fade + remove duplicate Rensei 45 pill */
+#editorScreen #edSfxPills{
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0%,#000 88%,transparent 100%);
+  padding-right:18px;
+}
+#editorScreen #edSfxPills .ed-sfx-pill[data-kind="ref:rensei-most-used"]{display:none !important;}
+.ed-sfx-durbar{
+  flex:0 0 38px;height:6px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;
+}
+.ed-sfx-durbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#58CC02,#22C55E);}
+
+/* Illuminated toggle switches for DSP & Approval Lock */
+#editorScreen .ed-switch-chip{
+  position:relative;padding-left:24px !important;transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+#editorScreen .ed-switch-chip::before{
+  content:"";position:absolute;left:7px;top:50%;transform:translateY(-50%);
+  width:11px;height:11px;border-radius:999px;background:var(--line-strong);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22);transition:background .12s ease,box-shadow .12s ease;
+}
+#editorScreen .ed-switch-chip.is-active::before,
+#editorScreen .ed-switch-chip.is-on::before{
+  background:#58CC02;box-shadow:0 0 0 2px rgba(88,204,2,.25);
+}
+
+/* QA & Deliver: radial telemetry ring + 2x3 metric tiles + dual bar gauges + light contrast */
+[data-theme="light"] .ed-qa-gate-big,
+[data-theme="light"] .ed-dsp-mval.is-tp{color:#2B7A00 !important;}
+.ed-qa-telemetry{display:flex;flex-direction:column;gap:8px;}
+.ed-qa-ring-head{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.ed-qa-ring{width:54px;height:54px;flex:none;}
+.ed-qa-ring-track{fill:none;stroke:var(--line-strong);stroke-width:6;}
+.ed-qa-ring-arc{fill:none;stroke:#58CC02;stroke-width:6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;}
+.ed-qa-ring-arc.is-warn{stroke:#F59E0B;}
+.ed-qa-ring-arc.is-err{stroke:#EF4444;}
+.ed-qa-ring-arc.is-idle{stroke:var(--muted);}
+.ed-qa-ring-txt{font:900 12px/1 var(--mono);fill:var(--ink);text-anchor:middle;dominant-baseline:central;}
+.ed-qa-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.ed-qa-mtile{
+  display:flex;flex-direction:column;gap:3px;padding:7px 8px;border-radius:9px;
+  background:var(--surface-2);border:1px solid var(--line);min-width:0;
+}
+.ed-qa-mlbl{font:700 8.5px/1 var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ed-qa-mval{font:900 12.5px/1.1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ed-qa-mval.is-pass{color:#2B7A00;}
+[data-theme="dark"] .ed-qa-mval.is-pass{color:#86efac;}
+.ed-qa-mval.is-warn{color:#B45309;}
+[data-theme="dark"] .ed-qa-mval.is-warn{color:#fcd34d;}
+.ed-qa-mval.is-err{color:#B91C1C;}
+[data-theme="dark"] .ed-qa-mval.is-err{color:#fca5a5;}
+.ed-qa-bar-gauges{display:flex;flex-direction:column;gap:5px;}
+.ed-qa-gauge{display:grid;grid-template-columns:46px 1fr 56px;align-items:center;gap:6px;font:700 9px/1 var(--mono);color:var(--ink-soft);}
+.ed-qa-gauge-track{height:6px;border-radius:999px;background:var(--line-strong);overflow:hidden;position:relative;}
+.ed-qa-gauge-track i{display:block;height:100%;border-radius:999px;background:#58CC02;}
+.ed-qa-gauge-track i.is-idle{background:var(--muted);opacity:.45;}
+#editorScreen .ed-qa-export-cta{
+  height:32px;background:var(--surface);color:var(--ink);
+  border:1.5px solid var(--line-strong);box-shadow:0 2px 0 var(--ed-lip);
+  font:800 11px/1 var(--body);
+}
+#editorScreen .ed-qa-export-cta:hover{border-color:#58CC02;background:var(--green-soft);filter:none;}
+#editorScreen .ed-qa-lock-btn.is-locked{background:#58CC02;border-color:#46a302;color:#0f2600;}
+
+/* Tighter unified timeline rows so T1 + V1 + 2 Audio/SFX lanes sit cleanly above the fold at 1366x768 */
+#editorScreen{--ed-tl-h:214px;}
+#editorScreen .ed-uni-hdr.is-cap,
+#editorScreen .ed-uni-cap-lane{height:22px;}
+#editorScreen .ed-uni-hdr.is-v1,
+#editorScreen .ed-uni-v1-lane{height:34px;}
+
+/* ===== Desktop (>=901px) Centered-Video 3-Column Studio Grid ===== */
+@media (min-width:901px){
+  #editorScreen .ed-workspace{
+    display:grid !important;
+    grid-template-columns:minmax(290px,31%) minmax(260px,29%) minmax(320px,40%) !important;
+    grid-template-rows:minmax(180px,1fr) var(--ed-tl-h,214px) !important;
+    overflow:hidden;
+    gap:0;
+  }
+  #editorScreen.is-insp-collapsed .ed-workspace{
+    grid-template-columns:minmax(290px,34%) minmax(0,1fr) 0px !important;
+  }
+  #editorScreen .ed-studio-col,
+  #editorScreen .ed-studio-top{display:contents !important;}
+
+  /* Center column: ALWAYS the tall 9:16 video stage + single master transport bar */
+  #editorScreen[data-ed-page] .ed-workspace,
+  #editorScreen.is-portrait-stage[data-ed-page] .ed-workspace{
+    display:grid !important;
+    grid-template-columns:minmax(290px,31%) minmax(340px,30%) minmax(320px,39%) !important;
+    grid-template-rows:minmax(180px,1fr) var(--ed-tl-h,228px) !important;
+  }
+  #editorScreen.is-insp-collapsed[data-ed-page] .ed-workspace{
+    grid-template-columns:minmax(290px,34%) minmax(0,1fr) 0px !important;
+  }
+  #editorScreen[data-ed-page] .ed-stage-col,
+  #editorScreen.is-portrait-stage[data-ed-page] .ed-stage-col{
+    grid-column:2 !important;
+    grid-row:1 !important;
+    min-width:0;min-height:0;
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
+  }
+  #editorScreen .ed-stage-col .ed-viewport{flex:1 1 auto;min-height:0;padding:6px 8px;}
+  #editorScreen .ed-stage-col .ed-transport{
+    display:flex !important;flex-wrap:nowrap !important;align-items:center;justify-content:space-between;
+    gap:4px;padding:0 6px;height:40px;min-height:40px;overflow:hidden;
+  }
+  #editorScreen .ed-stage-col .ed-tr-left,
+  #editorScreen .ed-stage-col .ed-tr-center,
+  #editorScreen .ed-stage-col .ed-tr-right{gap:3px;min-width:0;flex:0 0 auto;}
+  #editorScreen .ed-stage-col .ed-transport .ed-btn{height:24px;padding:0 5px;font-size:9.5px;border-radius:7px;}
+  #editorScreen .ed-stage-col .ed-play-btn{width:28px;height:28px;font-size:11px;flex:none;}
+  #editorScreen .ed-stage-col .ed-tc{font-size:9.5px;white-space:nowrap;}
+  #editorScreen .ed-stage-col .ed-vol-slider{width:46px;min-width:34px;}
+  #editorScreen .ed-grade-grid{row-gap:10px;column-gap:10px;}
+  #editorScreen .ed-grade-item{gap:5px;padding-bottom:2px;}
+  /* Unified bottom timeline ALWAYS spans ALL 3 columns */
+  #editorScreen[data-ed-page] #edTimelineSlot,
+  #editorScreen.is-portrait-stage[data-ed-page] #edTimelineSlot{
+    grid-column:1 / -1 !important;
+    grid-row:2 !important;
+  }
+
+  /* Left column: #edSfxCol in audio mode, #edLeftDock in edit/media/rig/qa modes */
+  #editorScreen .ed-left-dock:not(.hidden){
+    display:flex !important;
+    grid-column:1 !important;
+    grid-row:1 !important;
+    border-right:0;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-left-dock{display:none !important;}
+  #editorScreen[data-ed-page="audio"] #edSfxCol{
+    display:flex !important;
+    grid-column:1 !important;
+    grid-row:1 !important;
+    width:auto !important;max-width:none !important;min-width:0 !important;
+    opacity:1 !important;pointer-events:auto !important;border-right:0;
+  }
+  #editorScreen:not([data-ed-page="audio"]) #edSfxCol{display:none !important;}
+
+  /* Right column: #edInspector */
+  #editorScreen #edInspector{
+    grid-column:3 !important;
+    grid-row:1 !important;
+    width:auto !important;max-width:none !important;min-width:0 !important;
+    border-left:0;
+  }
+  #editorScreen.is-insp-collapsed #edInspector{
+    opacity:0 !important;pointer-events:none !important;overflow:hidden !important;
+  }
+
+  /* Unified bottom timeline spanning ALL 3 columns */
+  #editorScreen #edTimelineSlot{
+    grid-column:1 / -1 !important;
+    grid-row:2 !important;
+  }
+
+  /* Eliminate verified desktop duplicates (keep DOM IDs intact for tests & APIs) */
+  #editorScreen #edInspTabs,
+  #editorScreen #edInspProBtn,
+  #editorScreen #edSfxToggleBtn,
+  #editorScreen #edSfxRailOpenBtn,
+  #editorScreen[data-ed-page="audio"] .ed-insp-head-top,
+  #editorScreen[data-ed-page="edit"] #edInspVidVol,
+  #editorScreen[data-ed-page="edit"] #edInspSegMuteBtn,
+  #editorScreen[data-ed-page="edit"] #edInspVidMuteBtn{
+    display:none !important;
+  }
+  #editorScreen[data-ed-page="edit"] #edInspVideoBody > .ed-insp-control:has(#edInspVidVol),
+  #editorScreen[data-ed-page="edit"] #edInspVideoBody > .ed-insp-row:has(#edInspVidMuteBtn){
+    display:none !important;
+  }
+  /* Hide divider right below hidden duplicate Video Audio controls */
+  #editorScreen[data-ed-page="edit"] #edInspVideoBody > .ed-insp-row:has(#edInspVidMuteBtn) + .ed-insp-divider{
+    display:none !important;
+  }
+
+  /* Remove max-width cramp & dead right whitespace in all 3-col modes */
+  #editorScreen[data-ed-page="edit"] #edInspVideoBody,
+  #editorScreen[data-ed-page="edit"] #edInspSfxBody,
+  #editorScreen[data-ed-page="media"] #edInspVideoBody,
+  #editorScreen[data-ed-page="media"] #edInspSfxBody{
+    max-width:none !important;
+    width:100%;
+    gap:8px;
+  }
+  #editorScreen[data-ed-page="rig"] #edInspVideoBody{
+    display:flex !important;flex-direction:column;gap:10px;padding:2px 2px 14px;max-width:none !important;
+  }
+  #editorScreen[data-ed-page="rig"] #edInspVideoBody > :not(#edTransformCard){display:none !important;}
+  #editorScreen[data-ed-page="rig"] #edTransformCard{max-width:none !important;width:100%;padding:12px;}
+  #editorScreen #edLeftDock .ed-insp-card{flex:none !important;overflow:visible !important;}
+  #editorScreen #edLeftDock #edRigCard{display:flex !important;flex-direction:column;gap:9px;padding:12px;}
+  #editorScreen #edLeftDock #edColorGradeCard{display:flex !important;flex-direction:column;gap:8px;padding:11px;}
+  #editorScreen #edLeftDock #edScopesCard{display:flex !important;flex-direction:column;gap:6px;padding:10px;}
+  #editorScreen #edLeftDock #edQaSheetCard{display:flex !important;flex-direction:column;gap:7px;padding:11px;min-height:190px;flex:none !important;}
+  #editorScreen[data-ed-page="qa"] #edInspLintBody{
+    display:flex !important;flex-direction:column;gap:8px;padding:2px 2px 14px;height:auto;
+  }
+  #editorScreen[data-ed-page="qa"] .ed-qa-deliver-pane{
+    max-width:none !important;width:100%;padding:12px;gap:8px;
+    background:var(--surface);border:2px solid var(--line-strong);border-radius:14px;box-shadow:0 3px 0 var(--ed-lip);
+  }
+  /* Audio mode: compact 3x3 Voice FX stacked cleanly ABOVE full visible Pro Voice DSP card */
+  #editorScreen[data-ed-page="audio"] #edInspVoiceFxBody{
+    display:flex !important;flex-direction:column;gap:8px;padding:2px 2px 10px;max-width:none !important;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-vfx-head{
+    max-width:none !important;padding:0 2px;display:flex;align-items:center;justify-content:space-between;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-vfx-grid{
+    display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:none !important;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-vfx-tile{
+    flex-direction:row !important;align-items:center;justify-content:flex-start !important;
+    gap:7px;padding:6px 8px !important;min-height:40px !important;height:auto !important;
+    border-radius:10px;border:1.5px solid var(--line-strong) !important;
+    box-shadow:0 2px 0 var(--ed-lip) !important;
+  }
+  #editorScreen[data-ed-page="audio"] .ed-vfx-ico{width:24px !important;height:24px !important;flex:none;border-radius:7px !important;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-ico svg{width:14px;height:14px;}
+  #editorScreen[data-ed-page="audio"] .ed-vfx-lbl{font-size:10.5px !important;text-align:left;line-height:1.1;}
+  #editorScreen[data-ed-page="audio"] #edDspCard{
+    max-width:none !important;width:100%;padding:10px 11px;gap:7px;
+  }
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-mbox{padding:4px 8px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-mval{font-size:14px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-eq-svg{height:46px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-grade-grid{grid-template-columns:1fr 1fr;gap:4px 8px;}
+  #editorScreen[data-ed-page="audio"] #edDspCard .ed-dsp-row{gap:6px;flex-wrap:wrap;}
+}
+@media (max-width:900px){
+  #editorScreen .ed-uni-hdr-acts{display:none !important;}
+  #editorScreen .ed-uni-hdr{justify-content:center;padding:0 2px;}
+}
 </style>
 </head>
 <body>
@@ -7342,6 +7718,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   </header>
 
   <div class="ed-workspace">
+    <aside id="edLeftDock" class="ed-left-dock hidden" aria-label="Mode tools"></aside>
     <div class="ed-stage-col">
       <div id="edGuidesBar" class="ed-guides-bar" role="toolbar" aria-label="Monitor guides">
         <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
@@ -7359,6 +7736,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <canvas id="edFreezeCanvas" class="ed-freeze-canvas hidden" aria-hidden="true"></canvas>
           <div id="edTransitionVeil" class="ed-trans-veil" aria-hidden="true"></div>
           <span id="edTransBadge" class="ed-trans-badge hidden"></span>
+          <span id="edQaStagePill" class="ed-qa-stage-pill is-idle hidden"></span>
           <span id="edFreezeBadge" class="ed-freeze-badge hidden">FREEZE</span>
           <div id="edCaptionBandGuide" class="ed-cap-band-guide hidden" aria-hidden="true"><span>Caption band</span></div>
           <div id="edSafeZoneGuide" class="ed-safe-guide hidden" aria-hidden="true">
@@ -7517,7 +7895,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <span class="ed-insp-lbl">Volume / Gain</span>
               <button id="edInspGainVal" class="ed-insp-val" type="button" title="Click to reset to 0.0 dB">0.0 dB</button>
             </div>
-            <input id="edInspGain" class="ed-insp-range" type="range" min="-24" max="6" step="0.5" value="0" aria-label="Clip gain in decibels">
+            <div class="ed-gain-dial-row">
+              <div id="edInspGainDialHost"></div>
+              <div class="ed-gain-meter" aria-hidden="true">
+                <div class="ed-insp-sub" style="font-size:8.5px;display:flex;justify-content:space-between;"><span>L</span><span>-24 → +6 dB</span></div>
+                <div id="edGainMeterL" class="ed-gain-meter-bar"></div>
+                <div class="ed-insp-sub" style="font-size:8.5px;display:flex;justify-content:space-between;"><span>R</span><span id="edGainPeakLbl">0.0 dB</span></div>
+                <div id="edGainMeterR" class="ed-gain-meter-bar"></div>
+              </div>
+            </div>
+            <input id="edInspGain" class="ed-insp-range ed-dial-host-range" type="range" min="-24" max="6" step="0.5" value="0" aria-label="Clip gain in decibels">
           </div>
           <div class="ed-insp-control">
             <div class="ed-insp-row">
@@ -7604,14 +7991,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             </div>
             <span class="ed-insp-sub">Camera Angle</span>
             <div class="ed-rig-angles" id="edRigAngles" aria-label="Camera angles">
-              <button type="button" class="ed-rig-angle-btn is-active" data-rig-angle="A">A</button>
-              <button type="button" class="ed-rig-angle-btn" data-rig-angle="B">B</button>
-              <button type="button" class="ed-rig-angle-btn" data-rig-angle="C">C</button>
-              <button type="button" class="ed-rig-angle-btn" data-rig-angle="D">D</button>
-              <button type="button" class="ed-rig-angle-btn" data-rig-angle="E">E</button>
-              <button type="button" class="ed-rig-angle-btn" data-rig-angle="F">F</button>
+              <button type="button" class="ed-rig-angle-btn is-active" data-rig-angle="A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="11" r="2.8"/><path d="M7.5 18c1-2.5 8-2.5 9 0"/></svg><span>Angle A</span></button>
+              <button type="button" class="ed-rig-angle-btn" data-rig-angle="B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="9.5" r="3.2"/><path d="M6.5 19c1.2-3 9.8-3 11 0"/></svg><span>Angle B</span></button>
+              <button type="button" class="ed-rig-angle-btn" data-rig-angle="C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9.5" cy="10.5" r="2.6"/><path d="M5.5 18.5c1-2.5 6.8-2.5 8 0"/><path d="M16 7l3 3-3 3"/></svg><span>Angle C</span></button>
+              <button type="button" class="ed-rig-angle-btn" data-rig-angle="D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="14.5" cy="10.5" r="2.6"/><path d="M10.5 18.5c1.2-2.5 7-2.5 8 0"/><path d="M8 7l-3 3 3 3"/></svg><span>Angle D</span></button>
+              <button type="button" class="ed-rig-angle-btn" data-rig-angle="E"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="3.8"/><path d="M8 19c1-2 7-2 8 0"/></svg><span>Angle E</span></button>
+              <button type="button" class="ed-rig-angle-btn" data-rig-angle="F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="2"/><path d="M8.5 17.5c.8-1.8 6.2-1.8 7 0"/><path d="M5 7h4M15 7h4"/></svg><span>Angle F</span></button>
             </div>
-            <span class="ed-insp-sub">Motion Curve Presets</span>
+            <span class="ed-insp-sub">Motion Curve</span>
+            <svg id="edRigCurveGraph" class="ed-rig-curve-graph" viewBox="0 0 280 94" aria-label="Active motion easing curve"></svg>
+            <span class="ed-insp-sub">Presets</span>
             <div class="ed-rig-curves" id="edRigCurves" aria-label="Motion curve presets">
               <button type="button" class="ed-rig-curve-btn is-active" data-rig-curve="T1" title="T1 Hold"><svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10h24"/><circle cx="4" cy="10" r="1.8" fill="currentColor"/><circle cx="28" cy="10" r="1.8" fill="currentColor"/></svg><span>T1</span></button>
               <button type="button" class="ed-rig-curve-btn" data-rig-curve="T2" title="T2 Push"><svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 15L28 5"/><circle cx="4" cy="15" r="1.8" fill="currentColor"/><circle cx="28" cy="5" r="1.8" fill="currentColor"/></svg><span>T2</span></button>
@@ -7644,13 +8033,28 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
                 <button id="edTrResetBtn" class="ed-mini-chip" type="button">Reset</button>
               </div>
             </div>
-            <div class="ed-grade-grid">
+            <div class="ed-rig-top-row">
+              <div class="ed-xy-pad-wrap">
+                <div id="edXyPad" class="ed-xy-pad" role="application" tabindex="0" aria-label="2D XY Pan Trackpad. Drag or use arrow keys; double-click to center.">
+                  <span id="edXyPuck" class="ed-xy-puck" style="left:50%;top:50%;"></span>
+                </div>
+                <div class="ed-xy-readout"><span>X <b id="edTrXVal">0%</b></span><span>Y <b id="edTrYVal">0%</b></span></div>
+              </div>
+              <div class="ed-rig-dials">
+                <div id="edTrScaleDialHost"></div>
+                <div id="edTrRotDialHost"></div>
+              </div>
+            </div>
+            <div class="ed-grade-grid ed-dial-host-range" aria-hidden="true">
               <label class="ed-grade-item"><span>Scale <b id="edTrScaleVal">100%</b></span><input id="edTrScale" class="ed-insp-range" type="range" min="1" max="2" step="0.02" value="1"></label>
               <label class="ed-grade-item"><span>Rotate <b id="edTrRotVal">0°</b></span><input id="edTrRot" class="ed-insp-range" type="range" min="-15" max="15" step="0.5" value="0"></label>
-              <label class="ed-grade-item"><span>Pan X <b id="edTrXVal">0%</b></span><input id="edTrX" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
-              <label class="ed-grade-item"><span>Pan Y <b id="edTrYVal">0%</b></span><input id="edTrY" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
+              <label class="ed-grade-item"><span>Pan X</span><input id="edTrX" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
+              <label class="ed-grade-item"><span>Pan Y</span><input id="edTrY" class="ed-insp-range" type="range" min="-40" max="40" step="1" value="0"></label>
             </div>
-            <span id="edRigKfMeta" class="ed-insp-sub">0 camera keyframes saved</span>
+            <div class="ed-insp-row">
+              <span class="ed-insp-sub" id="edRigKfMeta">0 camera keyframes saved</span>
+            </div>
+            <div id="edRigKfList" class="ed-rig-kf-list"></div>
           </div>
           <div id="edColorGradeCard" class="ed-insp-card">
             <div class="ed-insp-row">
@@ -7902,9 +8306,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <label class="ed-grade-item"><span>DeNoise <b id="edDspDnMixVal">75%</b></span><input id="edDspDnMix" class="ed-insp-range" type="range" min="0" max="1" step="0.05" value="0.75"></label>
             </div>
             <div class="ed-preset-row" style="flex-wrap:wrap;">
-              <button id="edDspDnBtn" class="ed-mini-chip" type="button" aria-pressed="false">Denoise</button>
-              <button id="edDspDsBtn" class="ed-mini-chip" type="button" aria-pressed="false">De-Esser</button>
-              <button id="edDspMbBtn" class="ed-mini-chip" type="button" aria-pressed="false">LR4 Comp</button>
+              <button id="edDspDnBtn" class="ed-mini-chip ed-switch-chip" type="button" aria-pressed="false">Denoise</button>
+              <button id="edDspDsBtn" class="ed-mini-chip ed-switch-chip" type="button" aria-pressed="false">De-Esser</button>
+              <button id="edDspMbBtn" class="ed-mini-chip ed-switch-chip" type="button" aria-pressed="false">LR4 Comp</button>
             </div>
             <div class="ed-dsp-row">
               <label for="edDspReverbSel">Room IR</label>
@@ -7939,6 +8343,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <span id="edQaSheetMeta" class="ed-insp-sub">Ready · ~2.5 MB RAM when sampled</span>
           </div>
           <div class="ed-qa-deliver-pane">
+            <div id="edQaTelemetry" class="ed-qa-telemetry"></div>
             <div id="edLintSummary" class="ed-lint-summary">
               <span>0 errors · 0 warnings</span>
               <span class="ed-insp-sub">6 rules</span>
@@ -7949,7 +8354,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <div class="ed-qa-gate-box">
               <span class="ed-insp-lbl">Export Gate</span>
               <span class="ed-qa-gate-big">-16.0 LUFS / -1.5 dBTP</span>
-              <span class="ed-insp-sub">Files</span>
+              <div id="edQaBarGauges" class="ed-qa-bar-gauges"></div>
+              <span class="ed-insp-sub">Formats</span>
               <div class="ed-qa-files">
                 <button id="edQaPlanBtn" class="ed-qa-file-btn" type="button">plan.json</button>
                 <button id="edQaEdlBtn" class="ed-qa-file-btn" type="button">EDL</button>
@@ -7961,11 +8367,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
                 <div class="ed-insp-lbl">Approval Lock</div>
                 <div id="edQaLockMeta" class="ed-insp-sub">Unlocked for editing</div>
               </div>
-              <button id="edQaLockBtn" class="ed-qa-lock-btn" type="button" aria-pressed="false">Unlock</button>
+              <button id="edQaLockBtn" class="ed-qa-lock-btn ed-switch-chip" type="button" aria-pressed="false">Lock</button>
             </div>
             <button id="edQaExportBtn" class="ed-qa-export-cta" type="button">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Export</span>
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Export Delivery Master</span>
             </button>
           </div>
         </div>
@@ -17319,7 +17725,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edUniLanesEl = null;
   let edUniV1Lane = null;
   let edUniCapLanesEl = null;
-  let edTlHeightPx = 228;
+  let edTlHeightPx = 214;
   let edTlMorphBound = false;
 
   function edSetTimelineDockHeight(px, presetName) {
@@ -17441,9 +17847,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         const sz = e.target.closest('[data-tl-size]');
         if (!sz) return;
         const k = sz.dataset.tlSize;
-        if (k === 's') edSetTimelineDockHeight(186, 's');
+        if (k === 's') edSetTimelineDockHeight(184, 's');
         else if (k === 'l') edSetTimelineDockHeight(Math.round(window.innerHeight * 0.48), 'l');
-        else edSetTimelineDockHeight(248, 'm');
+        else edSetTimelineDockHeight(214, 'm');
       });
     }
 
@@ -17595,6 +18001,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edExportPlanRow) edExportPlanRow.classList.toggle('hidden', !active);
   }
 
+  function edDurBarPct(durSec) {
+    const d = Number(durSec) || 0;
+    if (d <= 0) return 0;
+    return Math.max(8, Math.min(100, Math.round((Math.log10(1 + d * 4) / Math.log10(1 + 6 * 4)) * 100)));
+  }
+
   function edRenderLintPanel() {
     const res = edLastLintResult || { errors: 0, warnings: 0, items: [] };
     if (edInspLintBadge) {
@@ -17616,6 +18028,71 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edLintSummary) {
       const label = res.errors + ' error' + (res.errors === 1 ? '' : 's') + ' · ' + res.warnings + ' warning' + (res.warnings === 1 ? '' : 's');
       edLintSummary.innerHTML = '<span>' + esc(label) + '</span><span class="ed-insp-sub">6 rules</span>';
+    }
+    // Honest QA telemetry ring + 2x3 metric tiles (strictly live values or —)
+    const telEl = document.getElementById('edQaTelemetry');
+    const gaugesEl = document.getElementById('edQaBarGauges');
+    const qaPill = document.getElementById('edQaStagePill');
+    const tlSt = (window.SFX_TIMELINE && window.SFX_TIMELINE.getState) ? window.SFX_TIMELINE.getState() : null;
+    const clipCount = (tlSt && Array.isArray(tlSt.clips)) ? tlSt.clips.length : 0;
+    const hasPlan = !!edPipelineProject;
+    const hasVideo = !!edSession;
+    const failingRules = new Set((res.items || []).map(it => it.rule || '').filter(Boolean)).size;
+    const passedRules = hasPlan ? Math.max(0, 6 - failingRules) : null;
+    const durVal = hasVideo && VED ? VED.getEditedDuration(edSession.segments).toFixed(1) + 's' : '—';
+    const lufsTxt = (document.getElementById('edLufsReadout') || {}).textContent || '';
+    const lufsMatch = /LUFS:\s*(-?\d+(?:\.\d+)?)/.exec(lufsTxt);
+    const tpMatch = /TP:\s*(-?\d+(?:\.\d+)?)/.exec(lufsTxt);
+    const measLufs = lufsMatch ? Number(lufsMatch[1]) : null;
+    const measTp = tpMatch ? Number(tpMatch[1]) : null;
+    if (telEl) {
+      const r = 21, circ = 2 * Math.PI * r;
+      const frac = hasPlan ? (passedRules / 6) : 0;
+      const dash = (circ * frac).toFixed(1);
+      const ringCls = !hasPlan ? 'is-idle' : (res.errors > 0 ? 'is-err' : (res.warnings > 0 ? 'is-warn' : ''));
+      const ringLbl = !hasPlan ? '—' : (passedRules + '/6');
+      const headTitle = !hasPlan ? 'Awaiting plan.json' : (res.errors > 0 ? (res.errors + ' rule error' + (res.errors === 1 ? '' : 's')) : (res.warnings > 0 ? (res.warnings + ' warning' + (res.warnings === 1 ? '' : 's')) : 'All 6 rules pass'));
+      const headSub = hasPlan ? 'Live pipeline gate check' : 'Drop plan.json or words.json to run all 6 checks';
+      const tile = (lbl, val, cls) => '<div class="ed-qa-mtile"><span class="ed-qa-mlbl">' + lbl + '</span><span class="ed-qa-mval ' + (cls || '') + '">' + esc(val) + '</span></div>';
+      telEl.innerHTML =
+        '<div class="ed-qa-ring-head">' +
+          '<svg class="ed-qa-ring" viewBox="0 0 54 54" aria-hidden="true">' +
+            '<circle class="ed-qa-ring-track" cx="27" cy="27" r="' + r + '"/>' +
+            '<circle class="ed-qa-ring-arc ' + ringCls + '" cx="27" cy="27" r="' + r + '" stroke-dasharray="' + dash + ' ' + circ.toFixed(1) + '"/>' +
+            '<text class="ed-qa-ring-txt" x="27" y="27">' + esc(ringLbl) + '</text>' +
+          '</svg>' +
+          '<div style="min-width:0;display:flex;flex-direction:column;gap:2px;">' +
+            '<span class="ed-insp-lbl">' + esc(headTitle) + '</span>' +
+            '<span class="ed-insp-sub">' + esc(headSub) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ed-qa-metrics">' +
+          tile('Rules', hasPlan ? (passedRules + ' / 6') : '—', hasPlan ? (res.errors ? 'is-err' : (res.warnings ? 'is-warn' : 'is-pass')) : '') +
+          tile('Errors', hasPlan ? String(res.errors) : '—', hasPlan ? (res.errors ? 'is-err' : 'is-pass') : '') +
+          tile('Warnings', hasPlan ? String(res.warnings) : '—', hasPlan ? (res.warnings ? 'is-warn' : 'is-pass') : '') +
+          tile('SFX Clips', String(clipCount), clipCount ? 'is-pass' : '') +
+          tile('Duration', durVal, '') +
+          tile('LUFS', measLufs != null ? measLufs.toFixed(1) : '—', measLufs != null ? (Math.abs(measLufs + 16) <= 1.5 ? 'is-pass' : 'is-warn') : '') +
+        '</div>';
+    }
+    if (gaugesEl) {
+      const lPct = measLufs != null ? Math.max(4, Math.min(100, Math.round(((measLufs + 36) / 36) * 100))) : 0;
+      const tPct = measTp != null ? Math.max(4, Math.min(100, Math.round(((measTp + 18) / 18) * 100))) : 0;
+      gaugesEl.innerHTML =
+        '<div class="ed-qa-gauge"><span>LUFS</span><div class="ed-qa-gauge-track"><i class="' + (measLufs == null ? 'is-idle' : '') + '" style="width:' + (measLufs == null ? 55 : lPct) + '%;"></i></div><span>' + (measLufs == null ? 'Target -16' : measLufs.toFixed(1)) + '</span></div>' +
+        '<div class="ed-qa-gauge"><span>Peak</span><div class="ed-qa-gauge-track"><i class="' + (measTp == null ? 'is-idle' : '') + '" style="width:' + (measTp == null ? 70 : tPct) + '%;"></i></div><span>' + (measTp == null ? 'Max -1.5' : measTp.toFixed(1)) + '</span></div>';
+    }
+    if (qaPill) {
+      qaPill.classList.toggle('hidden', edPage !== 'qa');
+      qaPill.classList.remove('is-warn', 'is-err', 'is-idle');
+      if (hasPlan) {
+        if (res.errors > 0) { qaPill.classList.add('is-err'); qaPill.textContent = 'QA · ' + res.errors + ' err'; }
+        else if (res.warnings > 0) { qaPill.classList.add('is-warn'); qaPill.textContent = 'QA · ' + res.warnings + ' warn'; }
+        else { qaPill.textContent = passedRules + '/6 PASS · -16.0 LUFS / -1.5 dBTP'; }
+      } else {
+        qaPill.classList.add('is-idle');
+        qaPill.textContent = measLufs != null ? (measLufs.toFixed(1) + ' LUFS · ' + (measTp != null ? measTp.toFixed(1) + ' dBTP' : '—')) : 'QA Gate · Target -16.0 LUFS';
+      }
     }
     if (!edInspLintList) return;
     if (!res.items.length) {
@@ -17771,7 +18248,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const clip = (tl && idx >= 0 && tl.clips[idx]) ? tl.clips[idx] : null;
     const trackColors = edPipelineProject ? ['#38BDF8', '#58CC02', '#FF9600', '#CE82FF'] : ['#58CC02', '#1CB0F6', '#CE82FF'];
 
-    if (edInspContext) edInspContext.textContent = edInspTab === 'lint' ? 'QA Lint' : (clip ? (clip.layerType === 'music' ? 'Music Clip' : 'SFX Clip') : (edPipelineProject ? 'Pipeline Plan' : 'Video Audio'));
+    if (edInspContext) {
+      edInspContext.textContent = edPage === 'rig'
+        ? ('Angle ' + edRigAngle + ' · ' + edRigCurve)
+        : (edInspTab === 'lint' ? 'QA Lint' : (clip ? (clip.layerType === 'music' ? 'Music Clip' : 'SFX Clip') : (edPipelineProject ? 'Pipeline Plan' : 'Video Audio')));
+    }
 
     if (edInspTab === 'lint') {
       if (edInspSfxBody) edInspSfxBody.classList.add('hidden');
@@ -17803,6 +18284,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const gDb = typeof clip.gainDb === 'number' ? clip.gainDb : 0;
       if (edInspGain) edInspGain.value = String(gDb);
       if (edInspGainVal) edInspGainVal.textContent = (gDb > 0 ? '+' : '') + gDb.toFixed(1) + ' dB';
+      if (typeof edUpdateGainMeter === 'function') edUpdateGainMeter(gDb);
+      if (typeof edSyncAllDials === 'function') edSyncAllDials();
       const fIn = Number(clip.fadeInMs) || 0, fOut = Number(clip.fadeOutMs) || 0;
       if (edInspFadeIn) edInspFadeIn.value = String(fIn);
       if (edInspFadeInVal) edInspFadeInVal.textContent = fIn + ' ms';
@@ -18276,9 +18759,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         const dur = meta.duration ? Number(meta.duration).toFixed(2) + 's' : '';
         const playing = edPlayingPreviewSound === name;
         const fav = edFavs.has(name);
+        const durBar = meta.duration ? '<span class="ed-sfx-durbar" title="' + esc(dur) + '"><i style="width:' + edDurBarPct(meta.duration) + '%;"></i></span>' : '';
         return '<div class="ed-sfx-row' + (playing ? ' is-playing' : '') + (fav ? ' is-fav' : '') + '" role="option" tabindex="0" data-ed-sfx="' + esc(name) + '">' +
           '<span class="ed-sfx-play" aria-hidden="true">' + (playing ? '❚❚' : '▶') + '</span>' +
           '<div class="ed-sfx-info"><span class="ed-sfx-name">' + esc(meta.label || name) + '</span><span class="ed-sfx-meta">' + esc(meta.category || meta.kind || 'ref') + ' · ref</span></div>' +
+          durBar +
           (dur ? '<span class="ed-sfx-dur">' + esc(dur) + '</span>' : '') +
           '<button type="button" class="ed-sfx-star' + (fav ? ' is-starred' : '') + '" data-ed-fav="' + esc(name) + '" title="Favorite" aria-label="Favorite">★</button>' +
           '<button type="button" class="ed-sfx-add" data-ed-add="' + esc(name) + '" title="Add at playhead">+</button></div>';
@@ -18337,9 +18822,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const dur = meta.duration ? Number(meta.duration).toFixed(2) + 's' : '';
       const playing = edPlayingPreviewSound === name;
       const fav = edFavs.has(name);
+      const durBar = meta.duration ? '<span class="ed-sfx-durbar" title="' + esc(dur) + '"><i style="width:' + edDurBarPct(meta.duration) + '%;"></i></span>' : '';
       return '<div class="ed-sfx-row' + (playing ? ' is-playing' : '') + (fav ? ' is-fav' : '') + '" role="option" tabindex="0" data-ed-sfx="' + esc(name) + '">' +
         '<span class="ed-sfx-play" aria-hidden="true">' + (playing ? '❚❚' : '▶') + '</span>' +
         '<div class="ed-sfx-info"><span class="ed-sfx-name">' + esc(meta.label || name) + '</span><span class="ed-sfx-meta">' + esc(meta.role || meta.kind || 'sfx') + '</span></div>' +
+        durBar +
         (dur ? '<span class="ed-sfx-dur">' + esc(dur) + '</span>' : '') +
         '<button type="button" class="ed-sfx-star' + (fav ? ' is-starred' : '') + '" data-ed-fav="' + esc(name) + '" title="Favorite" aria-label="Favorite">★</button>' +
         '<button type="button" class="ed-sfx-add" data-ed-add="' + esc(name) + '" title="Add at playhead">+</button></div>';
@@ -19918,6 +20405,48 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const n = Array.isArray(edSession.videoKeyframes) ? edSession.videoKeyframes.length : 0;
       kfMeta.textContent = n + ' camera keyframe' + (n === 1 ? '' : 's') + ' saved';
     }
+    const graphSvg = document.getElementById('edRigCurveGraph');
+    const graphPaths = {
+      T1: { d: 'M 20 48 L 260 48', fill: 'M 20 48 L 260 48 L 260 84 L 20 84 Z', s: [20, 48], m: [140, 48], e: [260, 48], lbl: 'Hold · Static frame' },
+      T2: { d: 'M 20 74 L 260 22', fill: 'M 20 74 L 260 22 L 260 84 L 20 84 Z', s: [20, 74], m: [140, 48], e: [260, 22], lbl: 'Linear Push · Constant speed' },
+      T3: { d: 'M 20 76 Q 76 18 260 22', fill: 'M 20 76 Q 76 18 260 22 L 260 84 L 20 84 Z', s: [20, 76], m: [108, 34], e: [260, 22], lbl: 'Tilt Ease-Out' },
+      T4: { d: 'M 20 78 Q 168 74 260 16', fill: 'M 20 78 Q 168 74 260 16 L 260 84 L 20 84 Z', s: [20, 78], m: [176, 56], e: [260, 16], lbl: 'Punch Ease-In' },
+      T5: { d: 'M 20 26 Q 130 78 260 56', fill: 'M 20 26 Q 130 78 260 56 L 260 84 L 20 84 Z', s: [20, 26], m: [130, 62], e: [260, 56], lbl: 'Pan Left Glide' },
+      T6: { d: 'M 20 70 Q 130 18 260 40', fill: 'M 20 70 Q 130 18 260 40 L 260 84 L 20 84 Z', s: [20, 70], m: [130, 34], e: [260, 40], lbl: 'Pan Right Glide' },
+      T7: { d: 'M 20 62 C 92 12 186 84 260 30', fill: 'M 20 62 C 92 12 186 84 260 30 L 260 84 L 20 84 Z', s: [20, 62], m: [140, 48], e: [260, 30], lbl: 'S-Curve Drift' }
+    };
+    if (graphSvg) {
+      const gp = graphPaths[edRigCurve] || graphPaths.T1;
+      graphSvg.innerHTML =
+        '<defs><linearGradient id="edRigGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7C3AED" stop-opacity="0.28"/><stop offset="100%" stop-color="#7C3AED" stop-opacity="0.02"/></linearGradient></defs>' +
+        '<line x1="20" y1="24" x2="260" y2="24" stroke="rgba(124,58,237,0.14)" stroke-dasharray="3 3"/>' +
+        '<line x1="20" y1="48" x2="260" y2="48" stroke="rgba(124,58,237,0.14)" stroke-dasharray="3 3"/>' +
+        '<line x1="20" y1="72" x2="260" y2="72" stroke="rgba(124,58,237,0.14)" stroke-dasharray="3 3"/>' +
+        '<path d="' + gp.fill + '" fill="url(#edRigGrad)"/>' +
+        '<path d="' + gp.d + '" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="' + gp.s[0] + '" cy="' + gp.s[1] + '" r="4.2" fill="#fff" stroke="#7C3AED" stroke-width="2.2"/>' +
+        '<circle cx="' + gp.m[0] + '" cy="' + gp.m[1] + '" r="3" fill="#a855f7"/>' +
+        '<circle cx="' + gp.e[0] + '" cy="' + gp.e[1] + '" r="4.2" fill="#7C3AED" stroke="#fff" stroke-width="1.8"/>' +
+        '<text x="20" y="13" fill="#7C3AED" font-size="9" font-weight="800" font-family="ui-monospace,monospace">' + esc(edRigCurve + ' · ' + gp.lbl) + '</text>';
+    }
+    const kfListEl = document.getElementById('edRigKfList');
+    if (kfListEl) {
+      const kfs = (edSession && Array.isArray(edSession.videoKeyframes)) ? edSession.videoKeyframes : [];
+      kfListEl.innerHTML = kfs.length
+        ? kfs.map((k, ki) =>
+            '<div class="ed-rig-kf-row" data-rig-kf-seek="' + Number(k.t || 0).toFixed(3) + '">' +
+              '<span>' + Number(k.t || 0).toFixed(2) + 's</span>' +
+              '<span class="ed-rig-kf-tag">' + esc((k.angle || 'A') + ' · ' + (k.curve || 'T1')) + '</span>' +
+              '<span>' + Math.round((Number(k.scale) || 1) * 100) + '%</span>' +
+              '<button type="button" class="ed-rig-kf-del" data-rig-kf-del="' + ki + '" title="Delete keyframe">×</button>' +
+            '</div>'
+          ).join('')
+        : '<span class="ed-insp-sub">Move the playhead and click ◇ + KF to save a camera keyframe.</span>';
+    }
+    const qaPillRig = document.getElementById('edQaStagePill');
+    if (qaPillRig) qaPillRig.classList.toggle('hidden', edPage !== 'qa');
+    if (edInspContext && edPage === 'rig') edInspContext.textContent = labelTxt;
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
     const curvePaths = {
       T1: { d: 'M 20 88 Q 50 88 80 88', s: [20, 88], m: [50, 88], e: [80, 88] },
       T2: { d: 'M 22 126 Q 50 86 78 46', s: [22, 126], m: [50, 86], e: [78, 46] },
@@ -19965,9 +20494,287 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (btn) {
       btn.setAttribute('aria-pressed', String(locked));
       btn.classList.toggle('is-locked', locked);
-      btn.textContent = locked ? 'Locked' : 'Unlock';
+      btn.textContent = locked ? 'Unlock' : 'Lock';
     }
     if (meta) meta.textContent = locked ? 'Locked for delivery' : 'Unlocked for editing';
+  }
+
+  // ===== Centered 3-Column Dock Reparenting, Rotary Dials & XY Pan Trackpad =====
+  const edLeftDockEl = document.getElementById('edLeftDock');
+  const edCardAnchors = new Map();
+  function edRememberAnchor(id) {
+    const el = document.getElementById(id);
+    if (el && !edCardAnchors.has(id) && el.parentNode) {
+      edCardAnchors.set(id, { el, parent: el.parentNode, next: el.nextSibling });
+    }
+    return el;
+  }
+  function edRestoreCard(id) {
+    const rec = edCardAnchors.get(id);
+    if (!rec || !rec.parent) return;
+    if (rec.el.parentNode !== rec.parent) {
+      if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(rec.el, rec.next);
+      else rec.parent.appendChild(rec.el);
+    }
+  }
+  function edMoveToLeftDock(id) {
+    const el = edRememberAnchor(id);
+    if (el && edLeftDockEl && el.parentNode !== edLeftDockEl) edLeftDockEl.appendChild(el);
+  }
+  function edSyncDesktopSlots() {
+    if (!edLeftDockEl) return;
+    ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRememberAnchor);
+    const isDesktop = window.innerWidth > 900;
+    if (!isDesktop || edPage === 'audio') {
+      ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRestoreCard);
+      edLeftDockEl.classList.add('hidden');
+      return;
+    }
+    edRestoreCard('edColorGradeCard');
+    edRestoreCard('edScopesCard');
+    edRestoreCard('edRigCard');
+    edRestoreCard('edQaSheetCard');
+    if (edPage === 'edit' || edPage === 'media') {
+      edMoveToLeftDock('edColorGradeCard');
+      edMoveToLeftDock('edScopesCard');
+      edLeftDockEl.classList.remove('hidden');
+    } else if (edPage === 'rig') {
+      edMoveToLeftDock('edRigCard');
+      edLeftDockEl.classList.remove('hidden');
+    } else if (edPage === 'qa') {
+      edMoveToLeftDock('edQaSheetCard');
+      edMoveToLeftDock('edScopesCard');
+      edLeftDockEl.classList.remove('hidden');
+    }
+  }
+  let edSlotResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    if (edSlotResizeTimer) clearTimeout(edSlotResizeTimer);
+    edSlotResizeTimer = setTimeout(() => { edSyncDesktopSlots(); edSyncRigOverlay(); }, 120);
+  });
+
+  const edDialRegistry = [];
+  function edUpdateGainMeter(gainDb) {
+    const barsL = document.getElementById('edGainMeterL');
+    const barsR = document.getElementById('edGainMeterR');
+    const pkLbl = document.getElementById('edGainPeakLbl');
+    const segs = 12;
+    const norm = Math.max(0, Math.min(1, ((Number(gainDb) || 0) + 24) / 30));
+    const lit = Math.round(norm * segs);
+    const paint = (el, n) => {
+      if (!el) return;
+      if (el.children.length !== segs) {
+        el.innerHTML = Array.from({ length: segs }, (_, i) => '<i class="' + (i >= 10 ? 'is-peak' : (i >= 8 ? 'is-warn' : '')) + '"></i>').join('');
+      }
+      Array.from(el.children).forEach((b, i) => b.classList.toggle('is-on', i < n));
+    };
+    paint(barsL, lit);
+    paint(barsR, Math.max(0, lit - (norm > 0.15 && norm < 0.95 ? 1 : 0)));
+    if (pkLbl) pkLbl.textContent = (gainDb > 0 ? '+' : '') + Number(gainDb || 0).toFixed(1) + ' dB';
+  }
+  function edCreateRotaryDial(cfg) {
+    const input = document.getElementById(cfg.inputId);
+    if (!input) return null;
+    const host = cfg.hostId ? document.getElementById(cfg.hostId) : null;
+    if (host && host.children.length > 0) return null;
+    const min = Number(input.min !== '' ? input.min : 0);
+    const max = Number(input.max !== '' ? input.max : 100);
+    const step = Number(input.step || 1);
+    const defVal = Number(cfg.def != null ? cfg.def : input.defaultValue || min);
+    const wrap = document.createElement('div');
+    wrap.className = 'ed-dial-wrap' + (cfg.cls ? ' ' + cfg.cls : '');
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'slider');
+    wrap.setAttribute('aria-label', cfg.label);
+    wrap.setAttribute('aria-valuemin', String(min));
+    wrap.setAttribute('aria-valuemax', String(max));
+    wrap.title = cfg.label + ' — drag vertically, scroll, or double-click to reset';
+    const r = 18, cx = 24, cy = 24, startAng = 135, sweep = 270;
+    const pt = (deg) => { const rad = deg * Math.PI / 180; return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)]; };
+    const p0 = pt(startAng), p1 = pt(startAng + sweep);
+    wrap.innerHTML =
+      '<svg class="ed-dial-svg" viewBox="0 0 48 48" aria-hidden="true">' +
+        '<path class="ed-dial-track" d="M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 1 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2) + '"/>' +
+        '<path class="ed-dial-arc" d=""/>' +
+        '<circle class="ed-dial-knob" cx="' + cx + '" cy="' + cy + '" r="12.5"/>' +
+        '<line class="ed-dial-needle" x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="14"/>' +
+      '</svg>' +
+      '<span class="ed-dial-lbl">' + esc(cfg.label) + '</span>' +
+      '<span class="ed-dial-val"></span>';
+    const arcEl = wrap.querySelector('.ed-dial-arc');
+    const needleEl = wrap.querySelector('.ed-dial-needle');
+    const valEl = wrap.querySelector('.ed-dial-val');
+    const sync = () => {
+      const v = Number(input.value);
+      const frac = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
+      const a = startAng + sweep * frac;
+      const pe = pt(a);
+      const large = sweep * frac > 180 ? 1 : 0;
+      if (frac > 0.005) {
+        arcEl.setAttribute('d', 'M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + pe[0].toFixed(2) + ' ' + pe[1].toFixed(2));
+      } else { arcEl.setAttribute('d', ''); }
+      const nrad = a * Math.PI / 180;
+      needleEl.setAttribute('x2', (cx + 10 * Math.cos(nrad)).toFixed(2));
+      needleEl.setAttribute('y2', (cy + 10 * Math.sin(nrad)).toFixed(2));
+      const txt = cfg.fmt ? cfg.fmt(v) : String(v);
+      valEl.textContent = txt;
+      wrap.setAttribute('aria-valuenow', String(v));
+      wrap.setAttribute('aria-valuetext', txt);
+    };
+    const commit = (val) => {
+      const clamped = Math.max(min, Math.min(max, Math.round(val / step) * step));
+      const fixed = step < 1 ? Number(clamped.toFixed(3)) : clamped;
+      if (Number(input.value) !== fixed) {
+        input.value = String(fixed);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      sync();
+    };
+    wrap.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      wrap.focus();
+      const sy = e.clientY, sv = Number(input.value);
+      const span = max - min;
+      const onMv = (mv) => commit(sv + ((sy - mv.clientY) / 110) * span);
+      const onUp = () => { window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); };
+      window.addEventListener('pointermove', onMv);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+    wrap.addEventListener('wheel', (e) => { e.preventDefault(); commit(Number(input.value) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+    wrap.addEventListener('dblclick', () => commit(defVal));
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); commit(Number(input.value) + step); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); commit(Number(input.value) - step); }
+    });
+    input.addEventListener('input', sync);
+    input.addEventListener('change', sync);
+    if (host) host.appendChild(wrap);
+    sync();
+    edDialRegistry.push(sync);
+    return wrap;
+  }
+  function edSyncAllDials() {
+    edDialRegistry.forEach(fn => { try { fn(); } catch (_) {} });
+    const puck = document.getElementById('edXyPuck');
+    const tx = document.getElementById('edTrX');
+    const ty = document.getElementById('edTrY');
+    if (puck && tx && ty) {
+      const px = 50 + (Number(tx.value) || 0) / 40 * 44;
+      const py = 50 + (Number(ty.value) || 0) / 40 * 44;
+      puck.style.left = Math.max(6, Math.min(94, px)).toFixed(1) + '%';
+      puck.style.top = Math.max(6, Math.min(94, py)).toFixed(1) + '%';
+    }
+  }
+  function edInitTactileControls() {
+    // 1. Edit Color Grade 5-dial row
+    const proGrade = document.getElementById('edProGradeWrap');
+    if (proGrade && !document.getElementById('edColorDialGrid')) {
+      const g = document.createElement('div');
+      g.id = 'edColorDialGrid';
+      g.className = 'ed-dial-grid cols-5';
+      g.innerHTML = '<div id="edDExp"></div><div id="edDCon"></div><div id="edDTemp"></div><div id="edDVib"></div><div id="edDLut"></div>';
+      const firstGrid = proGrade.querySelector('.ed-lut-row');
+      if (firstGrid) firstGrid.insertAdjacentElement('afterend', g);
+      else proGrade.prepend(g);
+      edCreateRotaryDial({ inputId: 'edGrExp', hostId: 'edDExp', label: 'Exp', def: 0, cls: 'is-sm', fmt: v => (v > 0 ? '+' : '') + v.toFixed(2) });
+      edCreateRotaryDial({ inputId: 'edGrCt', hostId: 'edDCon', label: 'Con', def: 1, cls: 'is-sm', fmt: v => v.toFixed(2) });
+      edCreateRotaryDial({ inputId: 'edGrTemp', hostId: 'edDTemp', label: 'Temp', def: 0, cls: 'is-sm is-amber', fmt: v => (v > 0 ? '+' : '') + Math.round(v) });
+      edCreateRotaryDial({ inputId: 'edGrVib', hostId: 'edDVib', label: 'Vib', def: 0, cls: 'is-sm is-teal', fmt: v => (v > 0 ? '+' : '') + v.toFixed(2) });
+      edCreateRotaryDial({ inputId: 'edLutMix', hostId: 'edDLut', label: 'LUT', def: 1, cls: 'is-sm is-purple', fmt: v => Math.round(v * 100) + '%' });
+      ['edGrExp', 'edGrTemp', 'edGrVib', 'edLutMix'].forEach(id => {
+        const inp = document.getElementById(id);
+        const lbl = inp && inp.closest('label');
+        if (lbl) lbl.classList.add('ed-dial-host-range');
+      });
+    }
+    // 2. Edit SFX clip rotary Gain knob
+    if (!document.getElementById('edGainDialCreated')) {
+      const wrap = edCreateRotaryDial({ inputId: 'edInspGain', hostId: 'edInspGainDialHost', label: 'Gain', def: 0, cls: 'is-lg', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) });
+      if (wrap) wrap.id = 'edGainDialCreated';
+      const gi = document.getElementById('edInspGain');
+      if (gi) gi.addEventListener('input', () => edUpdateGainMeter(Number(gi.value)));
+      edUpdateGainMeter(0);
+    }
+    // 3. Audio Pro Voice DSP 4 rotary studio knobs
+    const dspCard = document.getElementById('edDspCard');
+    if (dspCard && !document.getElementById('edDspDialGrid')) {
+      const dg = document.createElement('div');
+      dg.id = 'edDspDialGrid';
+      dg.className = 'ed-dial-grid cols-4';
+      dg.innerHTML = '<div id="edDHpf"></div><div id="edDDn"></div><div id="edDPres"></div><div id="edDRm"></div>';
+      const eqSvg = document.getElementById('edEqCurveSvg');
+      if (eqSvg) eqSvg.insertAdjacentElement('afterend', dg);
+      edCreateRotaryDial({ inputId: 'edDspHpf', hostId: 'edDHpf', label: 'HPF', def: 90, cls: 'is-sm is-teal', fmt: v => Math.round(v) + 'Hz' });
+      edCreateRotaryDial({ inputId: 'edDspDnMix', hostId: 'edDDn', label: 'Denoise', def: 0.75, cls: 'is-sm', fmt: v => Math.round(v * 100) + '%' });
+      edCreateRotaryDial({ inputId: 'edDspEq2', hostId: 'edDPres', label: 'Pres', def: 2, cls: 'is-sm is-amber', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + 'dB' });
+      edCreateRotaryDial({ inputId: 'edDspReverbMix', hostId: 'edDRm', label: 'Room', def: 0.12, cls: 'is-sm is-purple', fmt: v => Math.round(v * 100) + '%' });
+      ['edDspHpf', 'edDspDnMix', 'edDspEq2'].forEach(id => {
+        const inp = document.getElementById(id);
+        const lbl = inp && inp.closest('label');
+        if (lbl) lbl.classList.add('ed-dial-host-range');
+      });
+      const rmx = document.getElementById('edDspReverbMix');
+      if (rmx) rmx.classList.add('ed-dial-host-range');
+    }
+    // 4. 2.5D Rig purple Scale + 360° Rotate compass dials + 2D XY Pan Pad
+    edCreateRotaryDial({ inputId: 'edTrScale', hostId: 'edTrScaleDialHost', label: 'Scale', def: 1, cls: 'is-purple', fmt: v => Math.round(v * 100) + '%' });
+    edCreateRotaryDial({ inputId: 'edTrRot', hostId: 'edTrRotDialHost', label: 'Rotate', def: 0, cls: 'is-purple', fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + '°' });
+    const xyPad = document.getElementById('edXyPad');
+    const tx = document.getElementById('edTrX');
+    const ty = document.getElementById('edTrY');
+    if (xyPad && tx && ty && !xyPad.dataset.bound) {
+      xyPad.dataset.bound = '1';
+      const setXY = (nx, ny) => {
+        const cx = Math.max(-40, Math.min(40, Math.round(nx)));
+        const cy = Math.max(-40, Math.min(40, Math.round(ny)));
+        tx.value = String(cx); ty.value = String(cy);
+        tx.dispatchEvent(new Event('input', { bubbles: true }));
+        ty.dispatchEvent(new Event('input', { bubbles: true }));
+        edSyncAllDials();
+      };
+      const applyPtr = (e) => {
+        const r = xyPad.getBoundingClientRect();
+        const fx = (e.clientX - r.left) / Math.max(1, r.width);
+        const fy = (e.clientY - r.top) / Math.max(1, r.height);
+        setXY((fx - 0.5) / 0.44 * 40, (fy - 0.5) / 0.44 * 40);
+      };
+      xyPad.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); xyPad.focus(); applyPtr(e);
+        const onMv = (mv) => applyPtr(mv);
+        const onUp = () => { window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); };
+        window.addEventListener('pointermove', onMv);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+      xyPad.addEventListener('dblclick', () => setXY(0, 0));
+      xyPad.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setXY(Number(tx.value) - 2, Number(ty.value)); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); setXY(Number(tx.value) + 2, Number(ty.value)); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setXY(Number(tx.value), Number(ty.value) - 2); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); setXY(Number(tx.value), Number(ty.value) + 2); }
+      });
+    }
+    const kfListEl = document.getElementById('edRigKfList');
+    if (kfListEl && !kfListEl.dataset.bound) {
+      kfListEl.dataset.bound = '1';
+      kfListEl.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-rig-kf-del]');
+        if (del && edSession && Array.isArray(edSession.videoKeyframes)) {
+          e.stopPropagation();
+          const idx = Number(del.dataset.rigKfDel);
+          if (VED && VED.pushHistory) VED.pushHistory(edSession);
+          edRecordUndo('video');
+          edSession.videoKeyframes.splice(idx, 1);
+          edSyncRigOverlay();
+          edSaveCurrentProject();
+          return;
+        }
+        const row = e.target.closest('[data-rig-kf-seek]');
+        if (row) edSeek(Number(row.dataset.rigKfSeek) || 0);
+      });
+    }
   }
 
   let edGridForcedByRig = false;
@@ -19993,12 +20800,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edPage !== 'rig') edReleaseRigGridIfAuto();
     if (edPage === 'media') {
       edSetVideosMenuOpen(true);
-      edSetUiState({ sfxOpen: true, inspOpen: true });
+      edInspTab = 'basic';
+      edSetUiState({ sfxOpen: true, inspOpen: true, inspPro: window.innerWidth > 900 });
       if (editorScreen && window.innerWidth <= 900) edSetMobileTab('stage');
+      edRenderInspector();
     } else if (edPage === 'edit') {
       edSetVideosMenuOpen(false);
       edInspTab = 'basic';
-      edSetUiState({ sfxOpen: true, inspOpen: true });
+      edSetUiState({ sfxOpen: true, inspOpen: true, inspPro: window.innerWidth > 900 });
+      if (window.innerWidth > 900 && edScopesBody && edScopesToggleBtn && !edScopesOpen) {
+        edScopesOpen = true;
+        edScopesBody.classList.remove('hidden');
+        edScopesToggleBtn.setAttribute('aria-expanded', 'true');
+        edScopesToggleBtn.textContent = 'Hide';
+      }
       if (editorScreen && window.innerWidth <= 900) edSetMobileTab('stage');
       edRenderInspector();
     } else if (edPage === 'rig') {
@@ -20041,10 +20856,21 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edScheduleLint(true);
       edRenderInspector();
     }
+    edSyncDesktopSlots();
     edSyncRigOverlay();
+    if (edPage === 'qa' || edPage === 'edit') {
+      if (edSession && edSession.source && edSession.source.width > 0 && edSession.source.height > 0 && edStageInner) {
+        edStageInner.style.setProperty('--ed-ar', String((edSession.source.width / edSession.source.height).toFixed(4)));
+      }
+    }
+    if (edPage === 'qa' || (edPage === 'edit' && edScopesOpen)) edRenderGradeFrame(true);
     if (typeof edPaintAllRanges === 'function') edPaintAllRanges();
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
     edStampAgentState(true);
   }
+  edInitTactileControls();
+  edSyncDesktopSlots();
+  if (typeof edRenderLintPanel === 'function') edRenderLintPanel();
 
   document.querySelectorAll('[data-ed-page-btn]').forEach(btn => {
     btn.addEventListener('click', () => edSetPage(btn.dataset.edPageBtn));
@@ -20356,8 +21182,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     });
     const kickerMob = editorScreen ? editorScreen.querySelector('.ed-insp-kicker') : null;
     if (kickerMob) kickerMob.textContent = edPage === 'rig' ? '2.5D Rig' : (edPage === 'audio' ? 'Pro Voice DSP' : (edPage === 'qa' ? 'QA & Deliver' : 'Inspector'));
+    edSyncDesktopSlots();
     edSyncRigOverlay();
     if (typeof edPaintAllRanges === 'function') edPaintAllRanges();
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
     edStampAgentState(true);
   }
   const edSfxRailOpenBtn = document.getElementById('edSfxRailOpenBtn');
