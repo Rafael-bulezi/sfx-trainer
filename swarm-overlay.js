@@ -1086,17 +1086,32 @@
       const root = document.createElement('div');
       root.id = 'swarmDock';
       root.className = 'sw-dock';
+      const defaultRelay = (typeof location !== 'undefined' && (location.hostname === '127.0.0.1' || location.hostname === 'localhost'))
+        ? 'http://127.0.0.1:8792'
+        : 'https://sfx-trainer-sync.bulezi-watch7q.workers.dev';
+      let savedPair = null;
+      try { savedPair = JSON.parse(localStorage.getItem('soundfit-swarm-pair-v1') || 'null'); } catch (_) {}
+      const initRelay = (savedPair && savedPair.relayBase) || defaultRelay;
+      const initProj = (savedPair && savedPair.projectId) || 'job-1';
       root.innerHTML =
         '<div id="swPanel" class="sw-panel hidden" role="dialog" aria-label="AI Swarm Cursors">' +
           '<div class="sw-panel-head">' +
             '<span class="sw-panel-title"><span id="swDot" class="sw-dot is-idle"></span>AI Swarm <small id="swModeText">Idle</small></span>' +
             '<button type="button" id="swCloseBtn" class="sw-icon-btn" aria-label="Collapse swarm panel">×</button>' +
           '</div>' +
+          '<div class="sw-pair-box">' +
+            '<div class="sw-pair-row">' +
+              '<button type="button" id="swGenKeyBtn" class="sw-btn is-primary" title="Create a private room + scoped agent key (zero CLI)">Generate Key</button>' +
+              '<button type="button" id="swCopyPromptBtn" class="sw-btn" title="Copy ready-to-paste Gemini / Python connection prompt" disabled>Copy Prompt</button>' +
+              '<button type="button" id="swRevokeBtn" class="sw-btn" title="Rotate &amp; revoke leaked key immediately" disabled>Revoke</button>' +
+            '</div>' +
+            '<div id="swPairInfo" class="sw-pair-info">Generate a private key to let Gemini or Python edit live from anywhere.</div>' +
+          '</div>' +
           '<div class="sw-roster">' +
             AGENTS.map((a) => '<span class="sw-agent-dot" style="--sw-color:' + a.color + '" title="' + a.id + ' · ' + a.name + '">' + a.id.slice(1) + '</span>').join('') +
           '</div>' +
           '<div class="sw-controls">' +
-            '<button type="button" id="swDemoBtn" class="sw-btn is-primary" title="Play a 10-agent preview wave">Demo</button>' +
+            '<button type="button" id="swDemoBtn" class="sw-btn" title="Play a 10-agent preview wave">Demo</button>' +
             '<button type="button" id="swPlayBtn" class="sw-btn">Replay</button>' +
             '<button type="button" id="swResetBtn" class="sw-btn">Reset</button>' +
             '<button type="button" id="swJsonlBtn" class="sw-btn" title="Load swarm_events.jsonl">JSONL</button>' +
@@ -1108,11 +1123,11 @@
             '<label class="sw-apply-lbl" title="Apply add_cue/seek ops onto timeline"><input type="checkbox" id="swApplyChk"> Apply ops</label>' +
           '</div>' +
           '<div class="sw-connect-row">' +
-            '<input id="swRoomInput" class="sw-input" type="text" placeholder="http://127.0.0.1:8792" value="http://127.0.0.1:8792" aria-label="Swarm relay URL">' +
-            '<input id="swProjectInput" class="sw-input sw-input-sm" type="text" placeholder="project-id" value="job-1" aria-label="Swarm project id">' +
+            '<input id="swRoomInput" class="sw-input" type="text" placeholder="https://sfx-trainer-sync.bulezi-watch7q.workers.dev" value="' + escapeHtml(initRelay) + '" aria-label="Swarm relay URL">' +
+            '<input id="swProjectInput" class="sw-input sw-input-sm" type="text" placeholder="rm_..." value="' + escapeHtml(initProj) + '" aria-label="Swarm project id">' +
             '<button type="button" id="swConnectBtn" class="sw-btn">Live</button>' +
           '</div>' +
-          '<input id="swKeyInput" class="sw-input" type="password" placeholder="Optional room key (SWARM_ROOM_KEY)" aria-label="Swarm room key" autocomplete="off">' +
+          '<input id="swKeyInput" class="sw-input" type="password" placeholder="Paste room key (sfv_ read or sfk_ write)" aria-label="Swarm room key" autocomplete="off">' +
           '<div class="sw-prog-track"><i id="swProgress"></i></div>' +
           '<div id="swLocksRow" class="sw-locks-row hidden"></div>' +
           '<div id="swFeedList" class="sw-feed-list"></div>' +
@@ -1132,6 +1147,10 @@
         dot: root.querySelector('#swDot'),
         badge: root.querySelector('#swBadge'),
         modeText: root.querySelector('#swModeText'),
+        genKeyBtn: root.querySelector('#swGenKeyBtn'),
+        copyPromptBtn: root.querySelector('#swCopyPromptBtn'),
+        revokeBtn: root.querySelector('#swRevokeBtn'),
+        pairInfo: root.querySelector('#swPairInfo'),
         demoBtn: root.querySelector('#swDemoBtn'),
         playBtn: root.querySelector('#swPlayBtn'),
         resetBtn: root.querySelector('#swResetBtn'),
@@ -1147,6 +1166,94 @@
         locksRow: root.querySelector('#swLocksRow'),
         feedList: root.querySelector('#swFeedList')
       };
+
+      const PAIR_KEY = 'soundfit-swarm-pair-v1';
+      let activePair = savedPair;
+      const syncPairUi = () => {
+        const hasPair = !!(activePair && activePair.projectId && activePair.writeKey);
+        if (rt.dom.copyPromptBtn) rt.dom.copyPromptBtn.disabled = !hasPair;
+        if (rt.dom.revokeBtn) rt.dom.revokeBtn.disabled = !hasPair;
+        if (rt.dom.pairInfo) {
+          rt.dom.pairInfo.textContent = hasPair
+            ? ('Paired: ' + activePair.projectId + ' · Viewer uses read-only sfv_ token. Copy Prompt to share write access.')
+            : 'Generate a private key to let Gemini or Python edit live from anywhere.';
+        }
+      };
+      syncPairUi();
+      if (activePair && activePair.readKey && rt.dom.keyInput && !rt.dom.keyInput.value) {
+        rt.dom.keyInput.value = activePair.readKey;
+      }
+      if (rt.dom.genKeyBtn) {
+        rt.dom.genKeyBtn.addEventListener('click', async () => {
+          const base = 'https://sfx-trainer-sync.bulezi-watch7q.workers.dev';
+          rt.dom.genKeyBtn.disabled = true;
+          rt.dom.pairInfo.textContent = 'Minting private room keys…';
+          try {
+            const res = await fetch(base + '/api/rooms/create', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+            activePair = {
+              relayBase: base,
+              projectId: data.projectId,
+              ownerKey: data.ownerKey,
+              writeKey: data.writeKey,
+              readKey: data.readKey,
+              eventEndpoint: data.eventEndpoint,
+              watchUrl: data.watchUrl
+            };
+            try { localStorage.setItem(PAIR_KEY, JSON.stringify(activePair)); } catch (_) {}
+            syncPairUi();
+            // Browser connects strictly with the read-only token (never exposes writeKey in WS URL).
+            connect({ url: base, projectId: data.projectId, key: data.readKey, transport: 'ws' });
+          } catch (err) {
+            if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Key creation failed: ' + (err && err.message ? err.message : 'network error');
+          } finally {
+            rt.dom.genKeyBtn.disabled = false;
+          }
+        });
+      }
+      if (rt.dom.copyPromptBtn) {
+        rt.dom.copyPromptBtn.addEventListener('click', async () => {
+          if (!activePair) return;
+          const prompt =
+            'Connect to my live SOUNDFIT room ' + activePair.projectId +
+            '. POST swarm events with header "Authorization: Bearer ' + activePair.writeKey +
+            '" to ' + activePair.eventEndpoint +
+            ' (JSON: {"agent":"S01","source":"gemini","type":"status","status":"Editing cut","anchor":{"surface":"viewport","normX":0.5,"normY":0.3}}). ' +
+            'Use agents S01..S10 and source:"gemini" so my Home banner lights up.';
+          try {
+            await navigator.clipboard.writeText(prompt);
+            if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Copied! Paste into Gemini chat or your Python script.';
+          } catch (_) {
+            if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Room ' + activePair.projectId + ' ready — clipboard blocked.';
+          }
+        });
+      }
+      if (rt.dom.revokeBtn) {
+        rt.dom.revokeBtn.addEventListener('click', async () => {
+          if (!activePair || !(activePair.ownerKey || activePair.writeKey)) return;
+          rt.dom.revokeBtn.disabled = true;
+          try {
+            const res = await fetch(activePair.relayBase + '/api/room/' + encodeURIComponent(activePair.projectId) + '/revoke', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + (activePair.ownerKey || activePair.writeKey) }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+            activePair.writeKey = data.writeKey;
+            activePair.readKey = data.readKey;
+            try { localStorage.setItem(PAIR_KEY, JSON.stringify(activePair)); } catch (_) {}
+            disconnect();
+            connect({ url: activePair.relayBase, projectId: activePair.projectId, key: activePair.readKey, transport: 'ws' });
+            syncPairUi();
+            if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Old key revoked & rotated! Copy the new prompt for Gemini.';
+          } catch (err) {
+            if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Revoke failed: ' + (err && err.message ? err.message : 'error');
+          } finally {
+            syncPairUi();
+          }
+        });
+      }
 
       rt.dom.toggleBtn.addEventListener('click', () => setPanelOpen(!rt.panelOpen));
       rt.dom.closeBtn.addEventListener('click', () => setPanelOpen(false));

@@ -2,12 +2,17 @@
  * Production Cloudflare Durable Objects (SQLite-backed free tier) for SOUNDFIT
  * real-time multi-agent Swarm overlay & Home presence indicator.
  *
- * Security & free-tier rules:
- * - Separate SWARM_ROOM_KEY secret (NEVER falls back to ADMIN_KEY).
- * - Strict projectId validation /^[a-zA-Z0-9_-]{1,64}$/.
- * - Strict Origin allowlist (sfx-trainer.vercel.app, 127.0.0.1:*, localhost:*).
- * - POST /event requires Authorization: Bearer <SWARM_ROOM_KEY>, max 16 KB body.
- * - ?key= accepted ONLY on WebSocket upgrades (browser WS cannot set headers).
+ * Multi-tenant self-serve pairing (1,000+ users, zero manual CLI secrets):
+ * - POST /api/rooms/create mints a random room (rm_<16hex>), scoped writeKey
+ *   (sfk_<48hex>), and separate readOnly watchKey (sfv_<32hex>).
+ * - Only SHA-256 hashes are persisted inside ProjectRoom SQLite room_meta.
+ * - POST /api/room/:projectId/revoke rotates keys immediately & closes sockets.
+ * - Private rooms never appear on unfiltered GET /api/presence; browsers pass
+ *   ?rooms=<owned_ids> to poll strictly their own paired rooms.
+ * - Optional global env.SWARM_ROOM_KEY remains supported for legacy single-user
+ *   deployments; NEVER falls back to env.ADMIN_KEY.
+ *
+ * Free-tier rules:
  * - WebSocket Hibernation API (ctx.acceptWebSocket) — zero idle duration billing.
  * - Ephemeral cursor events broadcast straight to sockets (0 SQLite writes).
  * - Discrete events stored in a rolling 2,000-event ring buffer in DO SQLite.
@@ -20,6 +25,8 @@ export const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 
 export const MAX_EVENTS = 2000;
 export const MAX_EVENT_BODY_BYTES = 16384;
 export const PRESENCE_TTL_MS = 20000;
+export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+export const CREATE_RATE_LIMIT_PER_HOUR = 20;
 
 export function isAllowedOrigin(origin) {
   if (!origin) return true; // Non-browser curl/Python/Gemini server requests send no Origin
@@ -57,18 +64,61 @@ export function constantTimeEq(a, b) {
   return diff === 0;
 }
 
-export function checkSwarmAuth(request, env, allowQueryParam) {
-  const expected = env && env.SWARM_ROOM_KEY ? String(env.SWARM_ROOM_KEY) : '';
-  if (!expected) return { ok: false, status: 503, error: 'SWARM_ROOM_KEY is not configured' };
+export function randomHex(bytes) {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  let out = '';
+  for (let i = 0; i < buf.length; i++) out += buf[i].toString(16).padStart(2, '0');
+  return out;
+}
+
+export async function sha256Hex(str) {
+  const data = new TextEncoder().encode(String(str || ''));
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  const bytes = new Uint8Array(digest);
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+  return out;
+}
+
+export function extractToken(request, allowQueryParam) {
   const auth = request.headers.get('Authorization') || '';
-  let supplied = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  if (!supplied && allowQueryParam) {
-    supplied = new URL(request.url).searchParams.get('key') || '';
+  if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
+  if (allowQueryParam) return new URL(request.url).searchParams.get('key') || '';
+  return '';
+}
+
+export async function checkSwarmRoomAuth(request, env, roomMeta, mode, allowQueryParam) {
+  const supplied = extractToken(request, allowQueryParam);
+  const hasGlobal = !!(env && env.SWARM_ROOM_KEY);
+  const hasRoomKeys = !!(roomMeta && (roomMeta.ownerKeyHash || roomMeta.writeKeyHash || roomMeta.readKeyHash));
+
+  if (!hasGlobal && !hasRoomKeys) {
+    return { ok: false, status: 503, error: 'Room has no key configured. Generate a pairing key in Soundfit.' };
   }
-  if (!supplied || !constantTimeEq(supplied, expected)) {
-    return { ok: false, status: 401, error: 'Unauthorized' };
+  if (!supplied) return { ok: false, status: 401, error: 'Unauthorized' };
+
+  // Never fall back to ADMIN_KEY.
+  if (hasGlobal && constantTimeEq(supplied, String(env.SWARM_ROOM_KEY))) {
+    return { ok: true, role: 'owner' };
   }
-  return { ok: true };
+
+  if (hasRoomKeys) {
+    if (roomMeta.expiresAt && Date.now() > roomMeta.expiresAt) {
+      return { ok: false, status: 401, error: 'Room key expired. Generate a new key in Soundfit.' };
+    }
+    const h = await sha256Hex(supplied);
+    if (roomMeta.ownerKeyHash && constantTimeEq(h, roomMeta.ownerKeyHash)) {
+      return { ok: true, role: 'owner' };
+    }
+    if (mode !== 'owner' && roomMeta.writeKeyHash && constantTimeEq(h, roomMeta.writeKeyHash)) {
+      return { ok: true, role: 'write' };
+    }
+    if (mode === 'read' && roomMeta.readKeyHash && constantTimeEq(h, roomMeta.readKeyHash)) {
+      return { ok: true, role: 'read' };
+    }
+  }
+  return { ok: false, status: 401, error: 'Unauthorized' };
 }
 
 function cleanStr(val, maxLen) {
@@ -151,6 +201,60 @@ export class ProjectRoom {
         'ev_json TEXT NOT NULL, ' +
         'ts INTEGER NOT NULL)'
       );
+      sql.exec(
+        'CREATE TABLE IF NOT EXISTS room_meta (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        'owner_hash TEXT NOT NULL DEFAULT \'\', ' +
+        'write_hash TEXT NOT NULL, ' +
+        'read_hash TEXT NOT NULL, ' +
+        'is_private INTEGER NOT NULL DEFAULT 1, ' +
+        'created_at INTEGER NOT NULL, ' +
+        'expires_at INTEGER NOT NULL)'
+      );
+      try { sql.exec('ALTER TABLE room_meta ADD COLUMN owner_hash TEXT NOT NULL DEFAULT \'\''); } catch (_) {}
+    }
+  }
+
+  readMeta() {
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql) return null;
+    this.ensureSql();
+    const rows = sql.exec('SELECT owner_hash, write_hash, read_hash, is_private, created_at, expires_at FROM room_meta WHERE id = 1').toArray();
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      ownerKeyHash: r.owner_hash || '',
+      writeKeyHash: r.write_hash,
+      readKeyHash: r.read_hash,
+      isPrivate: !!r.is_private,
+      createdAt: r.created_at,
+      expiresAt: r.expires_at
+    };
+  }
+
+  saveMeta(ownerHash, writeHash, readHash, isPrivate, now) {
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql) return;
+    this.ensureSql();
+    const expiresAt = now + ROOM_TTL_MS;
+    sql.exec(
+      'INSERT INTO room_meta (id, owner_hash, write_hash, read_hash, is_private, created_at, expires_at) VALUES (1, ?, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET owner_hash = excluded.owner_hash, write_hash = excluded.write_hash, read_hash = excluded.read_hash, ' +
+      'is_private = excluded.is_private, expires_at = excluded.expires_at',
+      ownerHash,
+      writeHash,
+      readHash,
+      isPrivate ? 1 : 0,
+      now,
+      expiresAt
+    );
+    return expiresAt;
+  }
+
+  closeAllSockets(reason) {
+    const sockets = this.state.getWebSockets ? this.state.getWebSockets() : [];
+    for (const ws of sockets) {
+      try { ws.close(1008, reason || 'Key rotated'); } catch (_) {}
     }
   }
 
@@ -187,7 +291,7 @@ export class ProjectRoom {
     }
   }
 
-  async reportPresence(projectId, ev) {
+  async reportPresence(projectId, ev, isPrivate) {
     if (!this.env || !this.env.PRESENCE_REGISTRY || !projectId) return;
     try {
       const id = this.env.PRESENCE_REGISTRY.idFromName('__presence__');
@@ -200,6 +304,7 @@ export class ProjectRoom {
           agent: ev.agent,
           source: ev.source,
           status: ev.status,
+          isPrivate: !!isPrivate,
           ts: Date.now()
         })
       }));
@@ -216,7 +321,15 @@ export class ProjectRoom {
       return jsonResp(request, { ok: false, error: 'Origin not allowed' }, 403);
     }
 
-    const match = /^\/api\/room\/([^/]+)\/(ws|replay|event|events)$/.exec(url.pathname);
+    // Internal init called solely by worker POST /api/rooms/create
+    if (url.pathname === '/__internal/init' && request.method === 'POST') {
+      const body = await request.json();
+      const now = Date.now();
+      const expiresAt = this.saveMeta(String(body.ownerKeyHash || ''), String(body.writeKeyHash || ''), String(body.readKeyHash || ''), true, now);
+      return new Response(JSON.stringify({ ok: true, expiresAt }), { headers: { 'Content-Type': 'application/json' } });
+    }
+
+    const match = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke)$/.exec(url.pathname);
     if (!match) return jsonResp(request, { ok: false, error: 'Not found' }, 404);
     const projectId = decodeURIComponent(match[1]);
     const action = match[2];
@@ -224,8 +337,27 @@ export class ProjectRoom {
       return jsonResp(request, { ok: false, error: 'Invalid projectId' }, 400);
     }
 
+    const meta = this.readMeta();
+
+    if (action === 'revoke' && request.method === 'POST') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'owner', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const writeKey = 'sfk_' + randomHex(24);
+      const readKey = 'sfv_' + randomHex(16);
+      const [writeHash, readHash] = await Promise.all([sha256Hex(writeKey), sha256Hex(readKey)]);
+      const expiresAt = this.saveMeta(meta ? meta.ownerKeyHash : '', writeHash, readHash, true, Date.now());
+      this.closeAllSockets('Room key rotated');
+      return jsonResp(request, {
+        ok: true,
+        projectId,
+        writeKey,
+        readKey,
+        expiresAt
+      });
+    }
+
     if (action === 'ws' && request.method === 'GET') {
-      const auth = checkSwarmAuth(request, this.env, true);
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', true);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
       const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
       if (upgrade !== 'websocket') {
@@ -234,22 +366,21 @@ export class ProjectRoom {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       if (typeof server.serializeAttachment === 'function') {
-        server.serializeAttachment({ projectId, role: 'viewer', joinedAt: Date.now() });
+        server.serializeAttachment({ projectId, role: auth.role, joinedAt: Date.now() });
       }
       this.state.acceptWebSocket(server);
       return new Response(null, { status: 101, webSocket: client });
     }
 
     if (action === 'replay' && request.method === 'GET') {
-      const auth = checkSwarmAuth(request, this.env, false);
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
       const events = this.readReplay();
       return jsonResp(request, { ok: true, projectId, count: events.length, events });
     }
 
     if ((action === 'event' || action === 'events') && request.method === 'POST') {
-      // Write strictly requires Bearer SWARM_ROOM_KEY (never query string).
-      const auth = checkSwarmAuth(request, this.env, false);
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
       const contentLen = Number(request.headers.get('Content-Length') || 0);
       if (contentLen && contentLen > MAX_EVENT_BODY_BYTES) {
@@ -273,7 +404,6 @@ export class ProjectRoom {
       for (const item of rawList) {
         const ev = sanitizeSwarmEvent(item);
         if (!ev) continue;
-        // Free-tier rule: ephemeral cursor moves broadcast live only; discrete events persist to SQLite.
         if (ev.type !== 'cursor') {
           this.persistEvent(ev);
           persisted++;
@@ -285,7 +415,11 @@ export class ProjectRoom {
       if (!accepted) {
         return jsonResp(request, { ok: false, error: 'No valid swarm events (agent must be S01..S10 or HUMAN)' }, 400);
       }
-      if (lastEv) await this.reportPresence(projectId, lastEv);
+      // Refresh sliding 24h room expiry on active writes.
+      if (meta && meta.writeKeyHash) {
+        this.saveMeta(meta.ownerKeyHash || '', meta.writeKeyHash, meta.readKeyHash, meta.isPrivate, Date.now());
+      }
+      if (lastEv) await this.reportPresence(projectId, lastEv, meta ? meta.isPrivate : false);
       return jsonResp(request, { ok: true, projectId, accepted, persisted });
     }
 
@@ -318,8 +452,16 @@ export class PresenceRegistry {
         'agent TEXT NOT NULL, ' +
         'source TEXT NOT NULL, ' +
         'status TEXT NOT NULL, ' +
+        'is_private INTEGER NOT NULL DEFAULT 0, ' +
         'updated_at INTEGER NOT NULL, ' +
         'PRIMARY KEY (project_id, agent))'
+      );
+      try { sql.exec('ALTER TABLE presence ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0'); } catch (_) {}
+      sql.exec(
+        'CREATE TABLE IF NOT EXISTS rate_limits (' +
+        'bucket TEXT PRIMARY KEY, ' +
+        'count INTEGER NOT NULL, ' +
+        'reset_at INTEGER NOT NULL)'
       );
     }
   }
@@ -329,15 +471,43 @@ export class PresenceRegistry {
     if (!sql) return;
     this.ensureSql();
     sql.exec('DELETE FROM presence WHERE updated_at < ?', now - PRESENCE_TTL_MS);
+    sql.exec('DELETE FROM rate_limits WHERE reset_at < ?', now);
   }
 
-  readActive(now) {
+  checkCreateRate(ipHash, now) {
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql) return true;
+    this.ensureSql();
+    const bucket = 'create:' + ipHash;
+    const rows = sql.exec('SELECT count, reset_at FROM rate_limits WHERE bucket = ?', bucket).toArray();
+    if (!rows.length || rows[0].reset_at < now) {
+      sql.exec(
+        'INSERT INTO rate_limits (bucket, count, reset_at) VALUES (?, 1, ?) ' +
+        'ON CONFLICT(bucket) DO UPDATE SET count = 1, reset_at = excluded.reset_at',
+        bucket,
+        now + 3600000
+      );
+      return true;
+    }
+    if (rows[0].count >= CREATE_RATE_LIMIT_PER_HOUR) return false;
+    sql.exec('UPDATE rate_limits SET count = count + 1 WHERE bucket = ?', bucket);
+    return true;
+  }
+
+  readActive(now, filterRooms) {
     this.prune(now);
     const sql = this.state.storage && this.state.storage.sql;
     if (!sql) return { activeRooms: [], totalActiveAgents: 0 };
-    const rows = sql.exec('SELECT project_id, agent, source, status, updated_at FROM presence ORDER BY updated_at DESC').toArray();
+    const rows = sql.exec('SELECT project_id, agent, source, status, is_private, updated_at FROM presence ORDER BY updated_at DESC').toArray();
+    const allowedSet = filterRooms && filterRooms.length ? new Set(filterRooms) : null;
     const byRoom = new Map();
     for (const row of rows) {
+      if (allowedSet) {
+        if (!allowedSet.has(row.project_id)) continue;
+      } else if (row.is_private) {
+        // Never leak private per-user room IDs on unfiltered global polls.
+        continue;
+      }
       if (!byRoom.has(row.project_id)) {
         byRoom.set(row.project_id, {
           room: row.project_id,
@@ -374,6 +544,15 @@ export class PresenceRegistry {
       return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
     }
     const url = new URL(request.url);
+    if (url.pathname === '/__internal/ratelimit' && request.method === 'POST') {
+      const body = await request.json();
+      const allowed = this.checkCreateRate(String(body.ipHash || 'anon'), Date.now());
+      return new Response(JSON.stringify({ ok: allowed }), {
+        status: allowed ? 200 : 429,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
     if (url.pathname === '/update' && request.method === 'POST') {
       const body = await request.json();
       const projectId = String(body.projectId || '');
@@ -384,12 +563,13 @@ export class PresenceRegistry {
       const now = Date.now();
       this.ensureSql();
       this.state.storage.sql.exec(
-        'INSERT INTO presence (project_id, agent, source, status, updated_at) VALUES (?, ?, ?, ?, ?) ' +
-        'ON CONFLICT(project_id, agent) DO UPDATE SET source = excluded.source, status = excluded.status, updated_at = excluded.updated_at',
+        'INSERT INTO presence (project_id, agent, source, status, is_private, updated_at) VALUES (?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(project_id, agent) DO UPDATE SET source = excluded.source, status = excluded.status, is_private = excluded.is_private, updated_at = excluded.updated_at',
         projectId,
         agent,
         cleanStr(body.source || 'swarm', 24).toLowerCase(),
         cleanStr(body.status || '', 120),
+        body.isPrivate ? 1 : 0,
         now
       );
       if (this.state.storage.setAlarm) {
@@ -403,8 +583,12 @@ export class PresenceRegistry {
       if (origin && !isAllowedOrigin(origin)) {
         return jsonResp(request, { ok: false, error: 'Origin not allowed' }, 403);
       }
+      const roomsParam = url.searchParams.get('rooms') || '';
+      const filterRooms = roomsParam
+        ? roomsParam.split(',').map((s) => s.trim()).filter((s) => PROJECT_ID_RE.test(s)).slice(0, 10)
+        : null;
       const now = Date.now();
-      const data = this.readActive(now);
+      const data = this.readActive(now, filterRooms);
       return jsonResp(request, { ok: true, ...data, serverTime: now });
     }
 

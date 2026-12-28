@@ -3,7 +3,9 @@ import {
   PresenceRegistry,
   PROJECT_ID_RE,
   isAllowedOrigin,
-  roomCorsHeaders
+  roomCorsHeaders,
+  randomHex,
+  sha256Hex
 } from './project-room.js';
 
 export { ProjectRoom, PresenceRegistry };
@@ -308,7 +310,59 @@ async function handle(request, env) {
     const id = env.PRESENCE_REGISTRY.idFromName('__presence__');
     return env.PRESENCE_REGISTRY.get(id).fetch(request);
   }
-  const roomMatch = /^\/api\/room\/([^/]+)\/(ws|replay|event|events)$/.exec(url.pathname);
+  if (url.pathname === '/api/rooms/create') {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
+    if (request.method !== 'POST') return new Response(JSON.stringify({ ok: false, error: 'Method not allowed' }), { status: 405, headers: { ...roomCorsHeaders(request), 'Content-Type': 'application/json' } });
+    const origin = request.headers.get('Origin') || '';
+    if (!origin || !isAllowedOrigin(origin)) {
+      return new Response(JSON.stringify({ ok: false, error: 'Allowed browser Origin required' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (!env.PROJECT_ROOM || !env.PRESENCE_REGISTRY) {
+      return json({ ok: false, error: 'Durable Object bindings missing' }, 503);
+    }
+    const clientIp = request.headers.get('CF-Connecting-IP') || 'local';
+    const ipHash = (await sha256Hex(clientIp)).slice(0, 16);
+    const presId = env.PRESENCE_REGISTRY.idFromName('__presence__');
+    const rateRes = await env.PRESENCE_REGISTRY.get(presId).fetch(new Request('https://presence.internal/__internal/ratelimit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ipHash })
+    }));
+    if (rateRes.status === 429) {
+      return new Response(JSON.stringify({ ok: false, error: 'Too many rooms created. Try again later.' }), {
+        status: 429,
+        headers: { ...roomCorsHeaders(request), 'Content-Type': 'application/json' }
+      });
+    }
+    const projectId = 'rm_' + randomHex(8);
+    const ownerKey = 'sfo_' + randomHex(24);
+    const writeKey = 'sfk_' + randomHex(24);
+    const readKey = 'sfv_' + randomHex(16);
+    const [ownerKeyHash, writeKeyHash, readKeyHash] = await Promise.all([sha256Hex(ownerKey), sha256Hex(writeKey), sha256Hex(readKey)]);
+    const roomId = env.PROJECT_ROOM.idFromName(projectId);
+    const initRes = await env.PROJECT_ROOM.get(roomId).fetch(new Request('https://room.internal/__internal/init', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ownerKeyHash, writeKeyHash, readKeyHash })
+    }));
+    const initData = await initRes.json();
+    const base = url.origin;
+    return new Response(JSON.stringify({
+      ok: true,
+      projectId,
+      ownerKey,
+      writeKey,
+      readKey,
+      expiresAt: initData.expiresAt,
+      eventEndpoint: base + '/api/room/' + projectId + '/event',
+      wsUrl: base.replace(/^http/i, 'ws') + '/api/room/' + projectId + '/ws?key=' + readKey,
+      watchUrl: 'https://sfx-trainer.vercel.app/?project=' + projectId + '&key=' + readKey
+    }), {
+      status: 201,
+      headers: { ...roomCorsHeaders(request), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+    });
+  }
+  const roomMatch = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke)$/.exec(url.pathname);
   if (roomMatch) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
     const origin = request.headers.get('Origin') || '';
