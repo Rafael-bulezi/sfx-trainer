@@ -7148,6 +7148,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     height:36px !important;min-height:36px !important;max-height:36px !important;
     padding:0 4px !important;margin:0 !important;gap:2px !important;
     align-items:center !important;justify-content:safe center !important;
+    flex-wrap:nowrap !important;overflow-x:auto !important;scrollbar-width:none !important;
     border-bottom:1px solid var(--ed-hair,rgba(15,23,42,.1)) !important;box-sizing:border-box !important;
   }
   #editorScreen #edGuidesBar .ed-guide-btn{padding:0 5.5px !important;font-size:9px !important;}
@@ -8197,6 +8198,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <button type="button" class="ed-mini-chip" data-mob-guide="grid">Grid</button>
           <button type="button" class="ed-mini-chip is-active" data-mob-guide="caps">Caps</button>
           <button type="button" class="ed-mini-chip" data-mob-guide="ratio">Ratio</button>
+          <button type="button" class="ed-mini-chip" id="edMobStyleSpyBtn">Style Spy</button>
         </div>
         <div id="edEmpty" class="ed-empty">
           <p class="ed-empty-title">Drop any video clip here</p>
@@ -8989,12 +8991,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="video-scopes.js?v=20261227k"></script>
 <script src="capcut-features.js?v=20261228a"></script>
 <script src="video-editor.js?v=20261228b"></script>
-<script src="scene-engine.js?v=20261228f"></script>
+<script src="scene-engine.js?v=20261228g"></script>
 <script src="pipeline-bridge.js?v=20261228e"></script>
-<script src="swarm-overlay.js?v=20261228i"></script>
+<script src="swarm-overlay.js?v=20261228j"></script>
 <script src="voice-dsp.js?v=20261227k"></script>
 <script src="timeline.js?v=20261228a"></script>
-<script src="agent-api.js?v=20261228d"></script>
+<script src="agent-api.js?v=20261228e"></script>
 
 <script>
 (() => {
@@ -17486,6 +17488,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     const fxInput = ctx.createGain();
     const fxOutput = ctx.createGain();
+    fxOutput.channelCount = 2;
+    fxOutput.channelCountMode = 'explicit';
+    fxOutput.channelInterpretation = 'speakers';
     const meterSplitter = ctx.createChannelSplitter(2);
     const analyserL = ctx.createAnalyser();
     const analyserR = ctx.createAnalyser();
@@ -17501,8 +17506,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     meterSplitter.connect(analyserR, 1);
     const graph = {
       ctx, sourceNode, fxInput, fxOutput,
-      analyserL, analyserR, meterBufL: new Uint8Array(analyserL.frequencyBinCount), meterBufR: new Uint8Array(analyserR.frequencyBinCount),
-      activePreset: 'none', activeChain: null
+      analyserL, analyserR, meterBufL: new Float32Array(analyserL.fftSize), meterBufR: new Float32Array(analyserR.fftSize),
+      activePreset: 'none', activeChain: null, proDspActive: false
     };
     edVideoAudioGraphMap.set(videoEl, graph);
     return graph;
@@ -17516,16 +17521,18 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (!edVideo) return;
     const targetPreset = presetId || 'none';
     const existing = edVideoAudioGraphMap.get(edVideo);
+    if (existing && existing.proDspActive && edDspChainState && edDspChainState.enabled && edActiveProDspNode) return;
     if (!existing && targetPreset === 'none') return;
     const graph = existing || edEnsureLiveVoiceFxGraph(edVideo);
     if (!graph) return;
     if (!(opts && opts.skipResume) && graph.ctx.state === 'suspended') graph.ctx.resume().catch(() => {});
-    if (graph.activePreset === targetPreset && graph.activeChain) return;
+    if (!graph.proDspActive && graph.activePreset === targetPreset && graph.activeChain) return;
     const now = graph.ctx.currentTime;
     graph.fxOutput.gain.cancelScheduledValues(now);
     graph.fxOutput.gain.setValueAtTime(0.0001, now);
     if (graph.activeChain && typeof graph.activeChain.dispose === 'function') graph.activeChain.dispose();
     graph.activeChain = null;
+    graph.proDspActive = false;
     try { graph.fxInput.disconnect(); } catch (e) {}
     if (window.SFX_TIMELINE && typeof window.SFX_TIMELINE.connectVoiceFxChain === 'function') {
       graph.activeChain = window.SFX_TIMELINE.connectVoiceFxChain(graph.ctx, graph.fxInput, graph.fxOutput, targetPreset);
@@ -17537,9 +17544,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     graph.fxOutput.gain.linearRampToValueAtTime(1, now + 0.015);
   }
 
+  let edProDspSyncGen = 0;
   async function edSyncProDspGraph() {
     if (!edVideo || !VDSP) return;
+    const myGen = ++edProDspSyncGen;
     if (!edDspChainState.enabled) {
+      const gOff = edVideoAudioGraphMap.get(edVideo);
+      if (gOff) gOff.proDspActive = false;
       if (edActiveProDspNode && typeof edActiveProDspNode.dispose === 'function') {
         edActiveProDspNode.dispose();
         edActiveProDspNode = null;
@@ -17550,14 +17561,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const graph = edVideoAudioGraphMap.get(edVideo) || edEnsureLiveVoiceFxGraph(edVideo);
     if (!graph) return;
     if (graph.ctx.state === 'suspended') graph.ctx.resume().catch(() => {});
-    if (edActiveProDspNode) {
+    if (edActiveProDspNode && graph.proDspActive) {
       edActiveProDspNode.updateConfig(edDspChainState);
       return;
     }
-    if (graph.activeChain && typeof graph.activeChain.dispose === 'function') graph.activeChain.dispose();
-    graph.activeChain = null;
-    try { graph.fxInput.disconnect(); } catch (_) {}
-    edActiveProDspNode = await VDSP.createVoiceDspChain(graph.ctx, edDspChainState, (meter) => {
+    const nextNode = await VDSP.createVoiceDspChain(graph.ctx, edDspChainState, (meter) => {
+      if (myGen !== edProDspSyncGen || !edDspChainState.enabled) return;
       edLastVoiceRmsDb = meter.voiceRmsDb;
       const lr = document.getElementById('edLufsReadout');
       const dp = document.getElementById('edDeltaPill');
@@ -17578,6 +17587,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         dp.className = 'ed-delta-pill is-' + res.status;
       }
     });
+    if (myGen !== edProDspSyncGen || !edDspChainState.enabled) {
+      if (nextNode && typeof nextNode.dispose === 'function') nextNode.dispose();
+      return;
+    }
+    if (graph.activeChain && typeof graph.activeChain.dispose === 'function') graph.activeChain.dispose();
+    graph.activeChain = null;
+    if (edActiveProDspNode && typeof edActiveProDspNode.dispose === 'function') edActiveProDspNode.dispose();
+    try { graph.fxInput.disconnect(); } catch (_) {}
+    edActiveProDspNode = nextNode;
+    graph.proDspActive = true;
+    graph.activePreset = '__pro_dsp__';
     graph.fxInput.connect(edActiveProDspNode.input);
     edActiveProDspNode.output.connect(graph.fxOutput);
   }
@@ -17839,7 +17859,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edRenderGradeFrame(forceScopes) {
     if (!edSession || !edVideo) return;
     const gr = edSession.videoGrade || {};
-    const grKey = JSON.stringify([gr.preset, gr.brightness, gr.contrast, gr.saturate, gr.sepia, gr.exposure, gr.temp, gr.tint, gr.shadows, gr.highlights, gr.vibrance, gr.vignette, gr.grain, gr.lut && gr.lut.sha256, gr.lut && gr.lut.intensity]);
+    const grKey = JSON.stringify([gr.preset, gr.brightness, gr.contrast, gr.saturate, gr.sepia, gr.exposure, gr.temp, gr.tint, gr.shadows, gr.highlights, gr.vibrance, gr.vignette, gr.grain, gr.wheels, gr.curves, gr.lut && gr.lut.sha256, gr.lut && gr.lut.intensity]);
     if (!forceScopes && edVideo.currentTime === edLastGradedTime && grKey === edLastGradedKey && !CGL?.isIdentityGrade?.(gr)) {
       return;
     }
@@ -18154,13 +18174,18 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     if (hideCapForScene) {
       edLiveCaption.innerHTML = '';
+      edLiveCaption.classList.add('hidden');
+      edLiveInserts.innerHTML = '';
+      return;
     } else if (isEditorial && activeGroup) {
+      edLiveCaption.classList.remove('hidden');
       const leadHtml = activeGroup.lead ? '<div class="ed-cap-lead">' + esc(String(activeGroup.lead)) + '</div>' : '';
       const heroTxt = String(activeGroup.hero != null ? activeGroup.hero : (activeGroup.emphasis_word || activeGroup.text || ''));
       const heroCls = 'ed-cap-hero' + (activeGroup.underline ? ' is-underlined' : '') + (activeGroup.pill ? ' is-pill' : '');
       const heroHtml = heroTxt ? '<div class="' + heroCls + '"><span>' + esc(heroTxt) + '</span></div>' : '';
       edLiveCaption.innerHTML = leadHtml + heroHtml;
     } else if (activeGroup && Array.isArray(activeGroup.words) && activeGroup.words.length) {
+      edLiveCaption.classList.remove('hidden');
       const emW = String(activeGroup.emphasis_word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       edLiveCaption.innerHTML = activeGroup.words.map(w => {
         const wt = String(w.t || w.w || '');
@@ -18169,9 +18194,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         return '<span class="w' + (isCur ? ' is-cur' : '') + (isEm ? ' is-em' : '') + '">' + esc(wt) + '</span>';
       }).join('');
     } else if (activeGroup && activeGroup.text) {
+      edLiveCaption.classList.remove('hidden');
       edLiveCaption.textContent = activeGroup.text;
     } else {
       edLiveCaption.innerHTML = '';
+      edLiveCaption.classList.add('hidden');
     }
     const inserts = Array.isArray(edPipelineProject.inserts) ? edPipelineProject.inserts : [];
     const actIns = inserts.filter(ins => {
@@ -18756,6 +18783,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
   function edApplySyncPlan(plan, opts) {
     if (!plan || typeof plan !== 'object') return false;
+    if (edSession && edSession.qaApproved) {
+      toast('Project is QA-locked — unlock to apply synced plan.', 2000);
+      return false;
+    }
     const autoApply = !!(opts && opts.autoApply);
     if (plan.source && !edBoundSource) edBoundSource = { source: String(plan.source) };
     const realDur = (edVideo && Number.isFinite(edVideo.duration) && edVideo.duration > 0.1) ? edVideo.duration : 0;
@@ -18999,45 +19030,52 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edApplyAudioProps();
   }
 
+  let edDbFillLEl = null, edDbFillREl = null, edDbValEl = null, edLastDbText = '−∞';
+  function edEnsureDbMeterEls() {
+    if (!edDbFillLEl) edDbFillLEl = document.getElementById('edDbFillL');
+    if (!edDbFillREl) edDbFillREl = document.getElementById('edDbFillR');
+    if (!edDbValEl) edDbValEl = document.getElementById('edDbVal');
+  }
   function edResetDbMeter() {
-    const fl = document.getElementById('edDbFillL');
-    const fr = document.getElementById('edDbFillR');
-    const dv = document.getElementById('edDbVal');
-    if (fl) fl.style.width = '0%';
-    if (fr) fr.style.width = '0%';
-    if (dv) dv.textContent = '−∞';
+    edEnsureDbMeterEls();
+    if (edDbFillLEl) edDbFillLEl.style.width = '0%';
+    if (edDbFillREl) edDbFillREl.style.width = '0%';
+    if (edDbValEl && edLastDbText !== '−∞') { edLastDbText = '−∞'; edDbValEl.textContent = '−∞'; }
   }
 
   function edUpdateDbMeter() {
-    const fl = document.getElementById('edDbFillL');
-    const fr = document.getElementById('edDbFillR');
-    const dv = document.getElementById('edDbVal');
-    if (!fl || !fr || !dv) return;
-    if (!edPlaying || !edVideo || edVideo.muted || (edSession && edSession.videoMuted)) { edResetDbMeter(); return; }
+    edEnsureDbMeterEls();
+    if (!edDbFillLEl || !edDbFillREl || !edDbValEl) return;
+    if (!edPlaying || !edVideo || edVideo.seeking || edVideo.muted || (edSession && edSession.videoMuted)) { edResetDbMeter(); return; }
     const g = edVideoAudioGraphMap.get(edVideo);
     if (!g || !g.analyserL || !g.analyserR || g.ctx.state !== 'running') { edResetDbMeter(); return; }
-    g.analyserL.getByteTimeDomainData(g.meterBufL);
-    g.analyserR.getByteTimeDomainData(g.meterBufR);
-    const calcRms = (buf) => {
-      let sum = 0;
-      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
-      return Math.sqrt(sum / Math.max(1, buf.length));
+    const calcRmsAndPeak = (an, buf) => {
+      if (typeof an.getFloatTimeDomainData === 'function' && buf instanceof Float32Array) {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0, pk = 0;
+        for (let i = 0; i < buf.length; i++) { const v = buf[i]; sum += v * v; const av = Math.abs(v); if (av > pk) pk = av; }
+        return { rms: Math.sqrt(sum / Math.max(1, buf.length)), pk };
+      }
+      return { rms: 0, pk: 0 };
     };
-    const rmsL = calcRms(g.meterBufL);
-    const rmsR = calcRms(g.meterBufR);
-    const dbL = rmsL > 1e-4 ? 20 * Math.log10(rmsL) : -60;
-    const dbR = rmsR > 1e-4 ? 20 * Math.log10(rmsR) : -60;
+    const l = calcRmsAndPeak(g.analyserL, g.meterBufL);
+    const r = calcRmsAndPeak(g.analyserR, g.meterBufR);
+    const dbL = l.rms > 1e-4 ? 20 * Math.log10(l.rms) : -60;
+    const dbR = r.rms > 1e-4 ? 20 * Math.log10(r.rms) : -60;
     const peakDb = Math.max(dbL, dbR);
+    const clip = l.pk >= 0.99 || r.pk >= 0.99;
     const pct = (db) => Math.max(0, Math.min(100, ((db + 48) / 48) * 100));
-    fl.style.width = pct(dbL).toFixed(1) + '%';
-    fr.style.width = pct(dbR).toFixed(1) + '%';
-    dv.textContent = peakDb <= -47 ? '−∞' : (peakDb >= 0 ? '0dB' : Math.round(peakDb) + '');
+    edDbFillLEl.style.width = pct(dbL).toFixed(1) + '%';
+    edDbFillREl.style.width = pct(dbR).toFixed(1) + '%';
+    const nextLbl = clip ? 'CLIP' : (peakDb <= -47 ? '−∞' : (peakDb >= 0 ? '0dB' : Math.round(peakDb) + ''));
+    if (nextLbl !== edLastDbText) { edLastDbText = nextLbl; edDbValEl.textContent = nextLbl; }
   }
 
   function edUpdateSwarmPlayhead(curStr) {
     const el = document.getElementById('swAgentSees');
     if (!el) return;
-    const next = 'Agent sees: ' + (curStr || '00:00.00');
+    const segLabel = (edSession && Array.isArray(edSession.segments) && edSession.segments.length > 1) ? (' · S' + (edActiveSegIdx + 1)) : '';
+    const next = 'Agent sees: ' + (curStr || '00:00.00') + segLabel;
     if (el.textContent !== next) el.textContent = next;
   }
 
@@ -19153,6 +19191,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           edCurrentTime = ranges[nextIdx].timelineStart;
           edApplyAudioProps();
           try { edVideo.currentTime = ranges[nextIdx].segment.srcStart; } catch (e) {}
+          edUpdateSwarmPlayhead(VED.formatTimecode(edCurrentTime));
           edRenderInspector();
         } else {
           edCurrentTime = ranges[ranges.length - 1].timelineEnd;
@@ -19186,6 +19225,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (!hit) return;
     edActiveSegIdx = hit.segmentIndex;
     edApplyAudioProps();
+    edEnsureLiveVoiceFxGraph(edVideo);
     edApplyLiveVideoVoiceFx(edSession.videoVoiceFx || 'none');
     edResumeLiveVoiceFxContext();
     if (edVideo.readyState >= 1 && Math.abs(edVideo.currentTime - hit.sourceTime) > 0.05) {
@@ -19215,6 +19255,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edSession = VED.createSession(source);
     edSession._loadSeq = myLoadSeq;
     const restoredTime = edRestoreProjectIntoSession(edSession);
+    if (typeof edApplyPendingStyleBlueprint === 'function') edApplyPendingStyleBlueprint();
     edUndoLedger.length = 0; edRedoLedger.length = 0;
     edExportNameDirty = false;
     edCurrentTime = restoredTime || 0;
@@ -19641,9 +19682,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       window.SFX_SWARM.init({
         host: editorScreen,
         hideFloatingPill: true,
+        isProjectLocked: () => !!(edSession && edSession.qaApproved),
         onStatusChange: (info) => edSyncSwarmHeaderBadge(info),
         onCameraOp: (payload) => {
-          if (!edSession) return;
+          if (!edSession || edSession.qaApproved) return;
           const next = Object.assign({}, edSession.videoTransform || { scale: 1, panX: 0, panY: 0, rotateDeg: 0 });
           if (payload.zoom != null || payload.scale != null) next.scale = Number(payload.zoom != null ? payload.zoom : payload.scale);
           if (payload.panX != null) next.panX = Number(payload.panX);
@@ -19653,23 +19695,24 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           edApplyVideoVisuals();
         },
         onGradeOp: (payload) => {
-          if (!edSession) return;
+          if (!edSession || edSession.qaApproved) return;
           const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
-          const preset = payload.preset || payload.lut;
-          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], payload) : Object.assign({}, base, payload);
+          const preset = payload.preset || (typeof payload.lut === 'string' && ED_GRADE_LUTS[payload.lut] ? payload.lut : '');
+          const cleanPayload = (typeof payload.lut === 'string') ? Object.assign({}, payload, { lut: base.lut || null }) : payload;
+          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], cleanPayload, { preset }) : Object.assign({}, base, cleanPayload);
           edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(next) : next;
           edApplyVideoVisuals();
           edSaveCurrentProject();
         },
         onVoiceFxOp: (vfx) => {
-          if (!edSession) return;
+          if (!edSession || edSession.qaApproved) return;
           edSession.videoVoiceFx = vfx || 'none';
           edApplyLiveVideoVoiceFx(edSession.videoVoiceFx);
           edRenderInspector();
           edSaveCurrentProject();
         },
         onSpeedOp: (spd) => {
-          if (!edSession || !Number.isFinite(spd)) return;
+          if (!edSession || edSession.qaApproved || !Number.isFinite(spd)) return;
           edSession.playbackRate = Math.max(0.5, Math.min(2, spd));
           edApplyVideoVisuals();
           edSaveCurrentProject();
@@ -20454,6 +20497,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   window.addEventListener('keydown', (e) => {
     if (!editorScreen || editorScreen.classList.contains('hidden')) return;
     if (e.key === 'Escape') {
+      const spyMod = document.getElementById('edStyleSpyModal');
+      if (spyMod && !spyMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; spyMod.classList.add('hidden'); const sb = document.getElementById('edStyleSpyBtn'); if (sb) sb.focus(); return; }
       const scMod = document.getElementById('edShortcutsModal');
       if (scMod && !scMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; scMod.classList.add('hidden'); return; }
       if (edExportOpen) { e.preventDefault(); e._sfxHandled = true; edCloseExportPop(true); return; }
@@ -20464,6 +20509,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         return;
       }
     }
+    const spyModOpen = document.getElementById('edStyleSpyModal');
+    const scModOpen = document.getElementById('edShortcutsModal');
+    if (spyModOpen && !spyModOpen.classList.contains('hidden')) { trapDialogFocus(spyModOpen, e); return; }
+    if (scModOpen && !scModOpen.classList.contains('hidden')) { trapDialogFocus(scModOpen, e); return; }
     if (edExportOpen && edExportPop && trapDialogFocus(edExportPop, e)) return;
     if (e._sfxHandled || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
     if ((binDialog && !binDialog.classList.contains('hidden')) || (packDialog && !packDialog.classList.contains('hidden')) || (ovSettingsDialog && !ovSettingsDialog.classList.contains('hidden'))) return;
@@ -20932,6 +20981,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             markers: JSON.parse(JSON.stringify(edSession.markers || [])),
             capStyle: edSession.capStyle || 'bold-capcut',
             captionBandY: Number.isFinite(edSession.captionBandY) ? edSession.captionBandY : 0.54,
+            emphasisInk: edSession.emphasisInk || '',
             pitchSemitones: Number.isFinite(edSession.pitchSemitones) ? edSession.pitchSemitones : 0,
             fadeCurve: edSession.fadeCurve || 'linear',
             playbackRate: edSession.playbackRate || 1,
@@ -20954,6 +21004,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           if (Array.isArray(snap.session.markers)) edSession.markers = snap.session.markers;
           if (snap.session.capStyle) edSession.capStyle = snap.session.capStyle;
           if (Number.isFinite(snap.session.captionBandY)) edSession.captionBandY = snap.session.captionBandY;
+          if (typeof snap.session.emphasisInk === 'string') edSession.emphasisInk = snap.session.emphasisInk;
           if (Number.isFinite(snap.session.pitchSemitones)) edSession.pitchSemitones = snap.session.pitchSemitones;
           if (snap.session.fadeCurve) edSession.fadeCurve = snap.session.fadeCurve;
           edSession.playbackRate = snap.session.playbackRate;
@@ -20988,10 +21039,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         }
         if ((ev.op === 'set_grade' || ev.op === 'set_lut') && edSession) {
           const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
-          const preset = p.preset || p.lut;
-          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], p) : Object.assign({}, base, p);
+          const preset = p.preset || (typeof p.lut === 'string' && ED_GRADE_LUTS[p.lut] ? p.lut : '');
+          const cleanP = (typeof p.lut === 'string') ? Object.assign({}, p, { lut: base.lut || null }) : p;
+          const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], cleanP, { preset }) : Object.assign({}, base, cleanP);
           edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(next) : next;
           edApplyVideoVisuals();
+          edSaveCurrentProject();
           return { applied: true, action: ev.op };
         }
         if ((ev.op === 'set_transform' || ev.op === 'camera_kf') && edSession) {
@@ -22124,28 +22177,53 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     { id: 'clean-editorial', label: 'Clean Editorial', desc: 'Crisp studio · lime pop', preset: 'clean', emphasisInk: '#58CC02', captionBandY: 0.74, capStyle: 'minimal-pill', swatch: 'linear-gradient(135deg,#e2e8f0 0%,#94a3b8 58%,#58CC02 100%)', tag: 'CLN' }
   ];
   let edActiveSpyId = '';
+  let edPendingStyleBlueprint = null;
+  let edSpyLastFocus = null;
   const edStyleSpyBtn = document.getElementById('edStyleSpyBtn');
+  const edMobStyleSpyBtn = document.getElementById('edMobStyleSpyBtn');
   const edStyleSpyModal = document.getElementById('edStyleSpyModal');
   const edStyleSpyCloseBtn = document.getElementById('edStyleSpyCloseBtn');
   const edStyleSpyGrid = document.getElementById('edStyleSpyGrid');
   const edStyleSpyUrlInput = document.getElementById('edStyleSpyUrlInput');
   const edStyleSpyMatchBtn = document.getElementById('edStyleSpyMatchBtn');
   const edStyleSpyStatus = document.getElementById('edStyleSpyStatus');
+  function edCloseStyleSpy() {
+    if (edStyleSpyModal) edStyleSpyModal.classList.add('hidden');
+    if (edSpyLastFocus && typeof edSpyLastFocus.focus === 'function') {
+      try { edSpyLastFocus.focus(); } catch (_) {}
+      edSpyLastFocus = null;
+    }
+  }
+  function edOpenStyleSpy() {
+    if (!edStyleSpyModal) return;
+    edSpyLastFocus = document.activeElement;
+    edRenderStyleSpyGrid();
+    edStyleSpyModal.classList.remove('hidden');
+    if (edStyleSpyUrlInput) edStyleSpyUrlInput.focus();
+  }
   function edRenderStyleSpyGrid() {
     if (!edStyleSpyGrid) return;
     edStyleSpyGrid.innerHTML = ED_STYLE_SPY_BLUEPRINTS.map(bp =>
-      '<button type="button" class="ed-spy-card' + (edActiveSpyId === bp.id ? ' is-active' : '') + '" data-spy-id="' + bp.id + '">' +
-        '<div class="ed-spy-swatch" style="background:' + bp.swatch + '"><i style="color:' + bp.emphasisInk + '">' + bp.tag + '</i></div>' +
-        '<b>' + bp.label + '</b>' +
-        '<small>' + bp.preset + ' · Y ' + Math.round(bp.captionBandY * 100) + '% · ' + bp.capStyle + '</small>' +
+      '<button type="button" class="ed-spy-card' + (edActiveSpyId === bp.id ? ' is-active' : '') + '" aria-pressed="' + String(edActiveSpyId === bp.id) + '" data-spy-id="' + esc(bp.id) + '">' +
+        '<div class="ed-spy-swatch" style="background:' + esc(bp.swatch) + '"><i style="color:' + esc(bp.emphasisInk) + '">' + esc(bp.tag) + '</i></div>' +
+        '<b>' + esc(bp.label) + '</b>' +
+        '<small>' + esc(bp.preset) + ' · Y ' + Math.round(bp.captionBandY * 100) + '% · ' + esc(bp.capStyle) + '</small>' +
       '</button>'
     ).join('');
   }
   function edApplyStyleBlueprint(bp, reason) {
     if (!bp) return;
+    if (edSession && edSession.qaApproved) {
+      if (edStyleSpyStatus) {
+        edStyleSpyStatus.classList.remove('hidden');
+        edStyleSpyStatus.textContent = 'Project is QA-locked — unlock to change Style Spy blueprint.';
+      }
+      return;
+    }
     edActiveSpyId = bp.id;
     const look = ED_GRADE_LUTS[bp.preset] || ED_GRADE_LUTS.clean;
     if (edSession) {
+      edRecordUndo('video');
       const keepLut = edSession.videoGrade && edSession.videoGrade.lut ? edSession.videoGrade.lut : null;
       edSession.videoGrade = Object.assign({}, look, { preset: bp.preset, lut: keepLut });
       edSession.emphasisInk = bp.emphasisInk;
@@ -22153,8 +22231,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edSession.capStyle = bp.capStyle;
       if (edGradePresets) edGradePresets.querySelectorAll('[data-ed-lut]').forEach(x => x.classList.toggle('is-active', x.dataset.edLut === bp.preset));
       edApplyVideoVisuals();
+      if (typeof edSyncCapcutControlsUi === 'function') edSyncCapcutControlsUi();
       edRenderLiveOverlays(edCurrentTime);
       edSaveCurrentProject();
+      edPendingStyleBlueprint = null;
+    } else {
+      edPendingStyleBlueprint = bp;
     }
     if (edPipelineProject) {
       edPipelineProject.emphasisInk = bp.emphasisInk;
@@ -22163,50 +22245,80 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRenderStyleSpyGrid();
     if (edStyleSpyStatus) {
       edStyleSpyStatus.classList.remove('hidden');
-      edStyleSpyStatus.textContent = (reason ? reason + ' → ' : 'Applied ') + bp.label + (edSession ? ' (saved)' : ' (ready for next clip)');
+      edStyleSpyStatus.textContent = (reason ? reason + ' → ' : 'Applied ') + bp.label + (edSession ? ' (saved)' : ' (queued for next clip)');
     }
   }
+  function edApplyPendingStyleBlueprint() {
+    if (!edPendingStyleBlueprint || !edSession) return;
+    const bp = edPendingStyleBlueprint;
+    edPendingStyleBlueprint = null;
+    edApplyStyleBlueprint(bp, 'Queued');
+  }
   function edMatchStyleSpyUrl(rawUrl) {
-    const u = String(rawUrl || '').trim().toLowerCase();
-    if (!u) return ED_STYLE_SPY_BLUEPRINTS[0];
-    if (/vox|explainer|johnny|harris|noir|dark/.test(u)) return ED_STYLE_SPY_BLUEPRINTS[0];
-    if (/doc|archive|history|paper|print|news/.test(u)) return ED_STYLE_SPY_BLUEPRINTS[1];
-    if (/aslani|maroon|cinema|film|moody|podcast|doac/.test(u)) return ED_STYLE_SPY_BLUEPRINTS[2];
-    return ED_STYLE_SPY_BLUEPRINTS[3];
+    const raw = String(rawUrl || '').trim();
+    if (!raw) return { error: 'Paste an http(s) reference URL, or click a blueprint card below.' };
+    let parsed;
+    try { parsed = new URL(raw); } catch (_) { return { error: 'Invalid URL — include https:// and a valid host.' }; }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { error: 'Only http:// and https:// reference URLs are supported.' };
+    }
+    const target = (parsed.hostname + parsed.pathname).toLowerCase();
+    if (/(^|[./-])(vox|explainer|johnny|harris|noir)([./-]|$)/.test(target)) return { bp: ED_STYLE_SPY_BLUEPRINTS[0] };
+    if (/(^|[./-])(archive|history|paper|print|news)([./-]|$)/.test(target)) return { bp: ED_STYLE_SPY_BLUEPRINTS[1] };
+    if (/(^|[./-])(aslani|maroon|cinema|film|moody|podcast|doac)([./-]|$)/.test(target)) return { bp: ED_STYLE_SPY_BLUEPRINTS[2] };
+    return { bp: ED_STYLE_SPY_BLUEPRINTS[3] };
   }
-  if (edStyleSpyBtn && edStyleSpyModal) {
-    edStyleSpyBtn.addEventListener('click', () => {
-      edRenderStyleSpyGrid();
-      edStyleSpyModal.classList.remove('hidden');
-      if (edStyleSpyUrlInput) edStyleSpyUrlInput.focus();
-    });
-  }
-  if (edStyleSpyCloseBtn && edStyleSpyModal) edStyleSpyCloseBtn.addEventListener('click', () => edStyleSpyModal.classList.add('hidden'));
-  if (edStyleSpyModal) edStyleSpyModal.addEventListener('click', (e) => { if (e.target === edStyleSpyModal) edStyleSpyModal.classList.add('hidden'); });
+  if (edStyleSpyBtn) edStyleSpyBtn.addEventListener('click', edOpenStyleSpy);
+  if (edMobStyleSpyBtn) edMobStyleSpyBtn.addEventListener('click', () => {
+    const pop = document.getElementById('edMobGuidesPop');
+    if (pop) pop.classList.add('hidden');
+    edOpenStyleSpy();
+  });
+  if (edStyleSpyCloseBtn) edStyleSpyCloseBtn.addEventListener('click', edCloseStyleSpy);
+  if (edStyleSpyModal) edStyleSpyModal.addEventListener('click', (e) => { if (e.target === edStyleSpyModal) edCloseStyleSpy(); });
   if (edStyleSpyGrid) edStyleSpyGrid.addEventListener('click', (e) => {
     const c = e.target.closest('[data-spy-id]');
     if (!c) return;
     const bp = ED_STYLE_SPY_BLUEPRINTS.find(x => x.id === c.dataset.spyId);
     if (bp) edApplyStyleBlueprint(bp, 'Selected');
   });
-  if (edStyleSpyMatchBtn) edStyleSpyMatchBtn.addEventListener('click', () => {
+  function edRunStyleSpyMatch() {
     const raw = edStyleSpyUrlInput ? edStyleSpyUrlInput.value : '';
-    const bp = edMatchStyleSpyUrl(raw);
-    edApplyStyleBlueprint(bp, raw.trim() ? 'URL blueprint match' : 'Default blueprint');
+    const res = edMatchStyleSpyUrl(raw);
+    if (res.error) {
+      if (edStyleSpyStatus) {
+        edStyleSpyStatus.classList.remove('hidden');
+        edStyleSpyStatus.textContent = res.error;
+      }
+      return;
+    }
+    edApplyStyleBlueprint(res.bp, 'URL blueprint match');
+  }
+  if (edStyleSpyMatchBtn) edStyleSpyMatchBtn.addEventListener('click', edRunStyleSpyMatch);
+  if (edStyleSpyUrlInput) edStyleSpyUrlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); edRunStyleSpyMatch(); }
   });
 
   // ---- Local PC Companion Bridge read-only health check on Swarm panel open ----
-  let edBridgeProbing = false;
+  let edBridgeAbort = null;
+  let edBridgeTimer = 0;
+  let edBridgePollId = 0;
+  function edCancelBridgeProbe() {
+    if (edBridgeTimer) { clearTimeout(edBridgeTimer); edBridgeTimer = 0; }
+    if (edBridgeAbort) { try { edBridgeAbort.abort(); } catch (_) {} edBridgeAbort = null; }
+  }
   async function edProbeCompanionBridge() {
     const chip = document.getElementById('swBridgeChip');
-    if (!chip || edBridgeProbing) return;
-    edBridgeProbing = true;
+    if (!chip) return;
+    edCancelBridgeProbe();
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const tid = ctrl ? setTimeout(() => ctrl.abort(), 1400) : 0;
+    edBridgeAbort = ctrl;
+    edBridgeTimer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 1400) : 0;
     try {
       const res = await fetch('http://127.0.0.1:8793/health', ctrl ? { signal: ctrl.signal } : undefined);
       if (!res.ok) throw new Error('offline');
       const data = await res.json();
+      if (!(window.SFX_SWARM && window.SFX_SWARM.getState && window.SFX_SWARM.getState().panelOpen)) return;
       if (data && data.ok) {
         chip.className = 'sw-bridge-chip is-on';
         chip.textContent = data.hasFfmpeg ? 'PC Bridge · FFmpeg' : 'PC Bridge · No FFmpeg';
@@ -22215,16 +22327,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         chip.textContent = 'PC Bridge · Off';
       }
     } catch (_) {
-      chip.className = 'sw-bridge-chip is-off';
-      chip.textContent = 'PC Bridge · Off';
+      if (ctrl && ctrl.signal && ctrl.signal.aborted) return;
+      if (window.SFX_SWARM && window.SFX_SWARM.getState && window.SFX_SWARM.getState().panelOpen) {
+        chip.className = 'sw-bridge-chip is-off';
+        chip.textContent = 'PC Bridge · Off';
+      }
     } finally {
-      if (tid) clearTimeout(tid);
-      edBridgeProbing = false;
+      if (edBridgeAbort === ctrl) edBridgeAbort = null;
+      if (edBridgeTimer) { clearTimeout(edBridgeTimer); edBridgeTimer = 0; }
     }
   }
   window.addEventListener('sfx-swarm-panel', (e) => {
-    if (e && e.detail && e.detail.open) {
+    const open = !!(e && e.detail && e.detail.open);
+    const hdrBtn = document.getElementById('edSwarmHeaderBtn');
+    if (hdrBtn) hdrBtn.setAttribute('aria-expanded', String(open));
+    if (edBridgePollId) { clearInterval(edBridgePollId); edBridgePollId = 0; }
+    if (open) {
       edUpdateSwarmPlayhead(VED ? VED.formatTimecode(edCurrentTime) : '00:00.00');
+      edProbeCompanionBridge();
+      edBridgePollId = setInterval(edProbeCompanionBridge, 10000);
+    } else {
+      edCancelBridgeProbe();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && window.SFX_SWARM && window.SFX_SWARM.getState && window.SFX_SWARM.getState().panelOpen) {
       edProbeCompanionBridge();
     }
   });

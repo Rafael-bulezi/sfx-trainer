@@ -256,7 +256,7 @@
     }
     if (op === 'set_voice_fx' || op === 'set_video_audio') {
       return {
-        selectors: [p.voiceFx ? '[data-vfx="' + String(p.voiceFx).replace(/[^a-z0-9-]/gi, '') + '"]' : '', '#edAudioTabs', '#edInspector'].filter(Boolean),
+        selectors: [p.voiceFx ? '[data-vfx-pick="' + String(p.voiceFx).replace(/[^a-z0-9-]/gi, '') + '"]' : '', '#edAudioTabs', '#edInspector'].filter(Boolean),
         label: 'Voice · ' + String(p.voiceFx || p.preset || 'FX')
       };
     }
@@ -728,8 +728,14 @@
               const commitEv = job.ev;
               c.busyJob = null;
               if (commitEv && commitEv.type === 'op') {
-                rt.applyingAgentOp = true;
-                try { applyTimelineOp(commitEv); } finally { rt.applyingAgentOp = false; }
+                const recheck = shouldBlockOp(commitEv, rt.locks);
+                const projLocked = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && commitEv.op !== 'seek';
+                if (recheck.blocked || projLocked) {
+                  pushFeed(commitEv, 'HELD · ' + (projLocked ? 'project_qa_locked' : recheck.reason), true);
+                } else {
+                  rt.applyingAgentOp = true;
+                  try { applyTimelineOp(commitEv); } finally { rt.applyingAgentOp = false; }
+                }
               }
               if (c.queue.length) {
                 const nextJob = c.queue.shift();
@@ -755,8 +761,14 @@
                   }
                 } else {
                   if (nextJob.ev && nextJob.ev.type === 'op') {
-                    rt.applyingAgentOp = true;
-                    try { applyTimelineOp(nextJob.ev); } finally { rt.applyingAgentOp = false; }
+                    const rc2 = shouldBlockOp(nextJob.ev, rt.locks);
+                    const pl2 = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && nextJob.ev.op !== 'seek';
+                    if (rc2.blocked || pl2) {
+                      pushFeed(nextJob.ev, 'HELD · ' + (pl2 ? 'project_qa_locked' : rc2.reason), true);
+                    } else {
+                      rt.applyingAgentOp = true;
+                      try { applyTimelineOp(nextJob.ev); } finally { rt.applyingAgentOp = false; }
+                    }
                   }
                 }
               }
@@ -1028,7 +1040,8 @@
         return ev;
       }
 
-      const guard = shouldBlockOp(ev, rt.locks);
+      const projLockedIn = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && ev.type === 'op' && ev.op !== 'seek';
+      const guard = projLockedIn ? { blocked: true, reason: 'project_qa_locked' } : shouldBlockOp(ev, rt.locks);
       if (guard.blocked) {
         pushFeed(ev, 'HELD · ' + guard.reason, true);
         return ev;
@@ -1226,17 +1239,25 @@
       }
     }
 
+    function clearCursorVisualsAndQueue() {
+      rt.cursors.forEach((c) => {
+        c.active = false;
+        c.hasSpawned = false;
+        c.arc = null;
+        c.busyJob = null;
+        if (Array.isArray(c.queue)) c.queue.length = 0;
+        if (c.el) { c.el.style.opacity = '0'; c.el.classList.remove('is-hovering'); }
+        if (c.boxEl) c.boxEl.classList.add('hidden');
+        if (c.ghostEl) c.ghostEl.classList.add('hidden');
+      });
+    }
+
     function resetReplay() {
       stopReplayTimer();
       rt.replayIdx = 0;
       rt.mode = 'idle';
       rt.modeLabel = rt.log.length ? ('Ready (' + rt.log.length + ')') : 'Idle';
-      rt.cursors.forEach((c) => {
-        c.active = false;
-        c.hasSpawned = false;
-        c.el.style.opacity = '0';
-        c.boxEl.classList.add('hidden');
-      });
+      clearCursorVisualsAndQueue();
       renderPanel();
     }
 
@@ -1273,11 +1294,21 @@
 
     function disconnect() {
       stopReplayTimer();
+      rt.connectSeq = (rt.connectSeq || 0) + 1;
+      if (rt.replayAbort) {
+        try { rt.replayAbort.abort(); } catch (_) {}
+        rt.replayAbort = null;
+      }
       if (rt.source) {
         try { rt.source.close(); } catch (_) {}
         rt.source = null;
       }
-      if (rt.mode === 'live' || rt.mode === 'connecting') {
+      clearCursorVisualsAndQueue();
+      if (rt.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rt.rafId);
+        rt.rafId = 0;
+      }
+      if (rt.mode === 'live' || rt.mode === 'connecting' || rt.mode === 'error') {
         rt.mode = 'idle';
         rt.modeLabel = 'Disconnected';
         renderPanel();
@@ -1337,9 +1368,13 @@
       // Pull existing history so late viewers immediately see recent agent activity
       if (typeof fetch === 'function') {
         const hdrs = key ? { Authorization: 'Bearer ' + key } : {};
-        fetch(httpBase + '/api/room/' + encodeURIComponent(projectId) + '/replay', { headers: hdrs })
+        const mySeq = (rt.connectSeq = (rt.connectSeq || 0) + 1);
+        const ac = typeof AbortController === 'function' ? new AbortController() : null;
+        rt.replayAbort = ac;
+        fetch(httpBase + '/api/room/' + encodeURIComponent(projectId) + '/replay', { headers: hdrs, signal: ac ? ac.signal : undefined })
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
+            if (mySeq !== rt.connectSeq) return;
             if (data && Array.isArray(data.events) && data.events.length && rt.log.length === 0) {
               rt.log = data.events.map((e) => normalizeEvent(e)).filter(Boolean);
               renderPanel();
@@ -1386,6 +1421,10 @@
       if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
       if (rt.visible) startAnimLoop();
+      else if (rt.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rt.rafId);
+        rt.rafId = 0;
+      }
     }
     function setPanelOpen(open) {
       rt.panelOpen = !!open;
@@ -1741,6 +1780,10 @@
       if (rt.dom.ghostLayer) rt.dom.ghostLayer.remove();
       if (rt.dom.trailCanvas) rt.dom.trailCanvas.remove();
       if (rt.dom.root) rt.dom.root.remove();
+      if (rt.presenceBc && typeof rt.presenceBc.close === 'function') {
+        try { rt.presenceBc.close(); } catch (_) {}
+        rt.presenceBc = null;
+      }
       rt.cursors.clear();
       rt.mounted = false;
     }

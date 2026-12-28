@@ -60,6 +60,19 @@
       .replace(/'/g, '&#39;');
   }
 
+  function safeColor(val, fallback) {
+    const s = String(val == null ? '' : val).trim();
+    if (/^#[0-9a-f]{3,8}$/i.test(s)) return s;
+    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(s)) return s;
+    return fallback !== undefined ? fallback : '#CCFC16';
+  }
+
+  function finiteOrNull(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
   function safeUrl(u) {
     const s = String(u || '').trim();
     if (!s) return '';
@@ -119,30 +132,45 @@
     const start = Math.max(0, round3(Number(raw.start != null ? raw.start : (raw.t || 0))));
     const endRaw = Number(raw.end);
     const end = Number.isFinite(endRaw) && endRaw > start ? round3(endRaw) : null;
+    const xVal = finiteOrNull(raw.x);
+    const yVal = finiteOrNull(raw.y);
+    const wVal = finiteOrNull(raw.w);
+    const hVal = finiteOrNull(raw.h);
+    const scVal = finiteOrNull(raw.scale);
+    const rotVal = finiteOrNull(raw.rot != null ? raw.rot : raw.rotateDeg);
+    const enterVal = finiteOrNull(raw.enterDur);
+    const zVal = finiteOrNull(raw.z);
+    const sizeVal = finiteOrNull(raw.size);
     return Object.assign({}, raw, {
       id: String(raw.id || ('el-' + idx)),
       kind,
       start,
       end,
-      x: Number.isFinite(Number(raw.x)) ? clamp(Number(raw.x), -100, 200) : 50,
-      y: Number.isFinite(Number(raw.y)) ? clamp(Number(raw.y), -100, 200) : 50,
-      w: Number.isFinite(Number(raw.w)) ? clamp(Number(raw.w), 4, 220) : null,
-      h: Number.isFinite(Number(raw.h)) ? clamp(Number(raw.h), 4, 220) : null,
-      scale: Number.isFinite(Number(raw.scale)) ? clamp(Number(raw.scale), 0.2, 3) : 1,
-      rot: Number.isFinite(Number(raw.rot != null ? raw.rot : raw.rotateDeg)) ? clamp(Number(raw.rot != null ? raw.rot : raw.rotateDeg), -45, 45) : 0,
-      enterDur: Number.isFinite(Number(raw.enterDur)) ? clamp(Number(raw.enterDur), 0.05, 2.5) : 0.34,
+      x: xVal != null ? clamp(xVal, -100, 200) : 50,
+      y: yVal != null ? clamp(yVal, -100, 200) : 50,
+      w: wVal != null ? clamp(wVal, 4, 220) : null,
+      h: hVal != null ? clamp(hVal, 4, 220) : null,
+      size: sizeVal != null ? clamp(sizeVal, 2, 40) : 10,
+      scale: scVal != null ? clamp(scVal, 0.2, 3) : 1,
+      rot: rotVal != null ? clamp(rotVal, -45, 45) : 0,
+      color: raw.color != null ? safeColor(raw.color, '') : '',
+      enterDur: enterVal != null ? clamp(enterVal, 0.05, 2.5) : 0.34,
       enter: String(raw.enter || 'pop').toLowerCase(),
-      z: Number.isFinite(Number(raw.z)) ? Number(raw.z) : idx + 1
+      z: zVal != null ? zVal : idx + 1
     });
   }
 
   function normalizeScene(raw, idx) {
     if (!raw || typeof raw !== 'object') return null;
-    const start = Math.max(0, round3(Number(raw.start != null ? raw.start : 0)));
-    const end = round3(Math.max(start + 0.1, Number(raw.end != null ? raw.end : (start + 2.5))));
+    const sRaw = finiteOrNull(raw.start);
+    const start = Math.max(0, round3(sRaw != null ? sRaw : 0));
+    const eRaw = finiteOrNull(raw.end);
+    const end = round3(Math.max(start + 0.1, eRaw != null ? eRaw : (start + 2.5)));
     const bgKey = String(raw.backdrop || raw.world || 'obsidian').toLowerCase().trim();
-    const bgColor = BACKDROPS[bgKey] || (/^#[0-9a-f]{3,8}$/i.test(bgKey) ? bgKey : BACKDROPS.obsidian);
-    const accent = /^#[0-9a-f]{3,8}$/i.test(String(raw.accent || '')) ? String(raw.accent) : '#CCFC16';
+    const bgColor = Object.prototype.hasOwnProperty.call(BACKDROPS, bgKey)
+      ? BACKDROPS[bgKey]
+      : safeColor(bgKey, BACKDROPS.obsidian);
+    const accent = safeColor(raw.accent, '#CCFC16');
     const elements = Array.isArray(raw.elements)
       ? raw.elements.map((e, i) => normalizeElement(e, i)).filter(Boolean)
       : [];
@@ -313,6 +341,8 @@
 
   function buildElementHtml(el, accent) {
     const k = el.kind;
+    const col = safeColor(el.color, safeColor(accent, '#CCFC16'));
+    const fSize = clamp(finiteOrNull(el.size) != null ? el.size : 10, 2, 40);
     if (k === 'editorial-title' || k === 'text') {
       const lead = el.lead ? '<div class="se-lead">' + esc(el.lead) + '</div>' : '';
       const heroCls = 'se-hero' + (el.underline ? ' is-underlined' : '') + (el.italic !== false ? ' is-italic' : '') + (el.pill ? ' is-pill' : '');
@@ -320,10 +350,10 @@
       const heroTxt = el.hero != null ? el.hero : (el.text || '');
       const hero = heroTxt ? '<div class="' + heroCls + '">' + plus + '<span>' + esc(heroTxt) + '</span>' + plus + '</div>' : '';
       const sub = el.sub ? '<div class="se-sub">' + esc(el.sub) + '</div>' : '';
-      return '<div class="se-el se-title" data-se-id="' + esc(el.id) + '" style="--se-ac:' + esc(el.color || accent) + ';font-size:' + (el.size || 10) + 'cqw;">' + lead + hero + sub + '</div>';
+      return '<div class="se-el se-title" data-se-id="' + esc(el.id) + '" style="--se-ac:' + col + ';font-size:' + fSize + 'cqw;">' + lead + hero + sub + '</div>';
     }
     if (k === 'bar-pillar') {
-      return '<div class="se-el se-pillar" data-se-id="' + esc(el.id) + '" style="--se-ac:' + esc(el.color || accent) + ';width:' + (el.w || 11) + 'cqw;height:' + (el.h || 78) + '%;"><div class="se-pillar-fill"></div></div>';
+      return '<div class="se-el se-pillar" data-se-id="' + esc(el.id) + '" style="--se-ac:' + col + ';width:' + clamp(finiteOrNull(el.w) != null ? el.w : 11, 2, 120) + 'cqw;height:' + clamp(finiteOrNull(el.h) != null ? el.h : 78, 2, 120) + '%;"><div class="se-pillar-fill"></div></div>';
     }
     if (k === 'card-stack') {
       const title = el.title ? '<div class="se-cs-title">' + esc(el.title) + '</div>' : '';
@@ -375,13 +405,14 @@
         (el.caption ? '<div class="se-pol-cap">' + esc(el.caption) + '</div>' : '') + '</div>';
     }
     if (k === 'polaroid-fan') {
-      const cards = Array.isArray(el.cards) && el.cards.length ? el.cards : [{ variant: 'photo-a' }, { variant: 'photo-b' }, { variant: 'photo-c' }];
+      const rawCards = Array.isArray(el.cards) ? el.cards.filter((c) => c && typeof c === 'object') : [];
+      const cards = rawCards.length ? rawCards : [{ variant: 'photo-a' }, { variant: 'photo-b' }, { variant: 'photo-c' }];
       const inner = cards.slice(0, 3).map((c, i) => {
         const src = safeUrl(c.src || c.asset);
-        const media = src ? '<img src="' + esc(src) + '" alt="" class="se-pol-img" draggable="false">' : svgFallback(c.variant || ('photo-' + ['a', 'b', 'c'][i]), accent);
+        const media = src ? '<img src="' + esc(src) + '" alt="" class="se-pol-img" draggable="false">' : svgFallback(c.variant || ('photo-' + ['a', 'b', 'c'][i]), col);
         return '<div class="se-fan-card is-f' + i + '"><div class="se-pol-frame">' + media + '</div></div>';
       }).join('');
-      return '<div class="se-el se-polaroid-fan" data-se-id="' + esc(el.id) + '" style="--se-ac:' + esc(el.color || accent) + ';width:' + (el.w || 84) + '%;">' +
+      return '<div class="se-el se-polaroid-fan" data-se-id="' + esc(el.id) + '" style="--se-ac:' + col + ';width:' + clamp(finiteOrNull(el.w) != null ? el.w : 84, 10, 140) + '%;">' +
         '<div class="se-fan-halo"></div>' + inner + '</div>';
     }
     if (k === 'search-bar') {
@@ -446,10 +477,14 @@
       }
     }
 
+    const elsArr = Array.isArray(scene.elements) ? scene.elements : [];
+    const nodeMap = new Map();
+    layerEl.querySelectorAll('[data-se-id]').forEach((n) => nodeMap.set(n.dataset.seId, n));
     const boilTick = Math.floor(localT * 10) % 3;
-    for (let i = 0; i < scene.elements.length; i++) {
-      const el = scene.elements[i];
-      const node = layerEl.querySelector('[data-se-id="' + el.id.replace(/"/g, '') + '"]');
+    for (let i = 0; i < elsArr.length; i++) {
+      const el = elsArr[i];
+      if (!el) continue;
+      const node = nodeMap.get(el.id);
       if (!node) continue;
       const st = evalElementState(el, localT, duration);
       if (!st.visible) {

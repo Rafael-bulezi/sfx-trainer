@@ -102,25 +102,29 @@
     }
 
     function isOpBlocked(opObj, respectLocks) {
-      if (respectLocks === false) return { blocked: false, reason: '' };
       if (!opObj) return { blocked: false, reason: '' };
       const opName = String(opObj.op || '');
       if (host && typeof host.isProjectLocked === 'function' && host.isProjectLocked() && opName !== 'seek') {
         return { blocked: true, reason: 'project_qa_locked' };
       }
+      if (respectLocks === false) return { blocked: false, reason: '' };
       if (opName === 'lock_clip' || opName === 'unlock_clip') return { blocked: false, reason: '' };
-      if (opObj.agent === 'HUMAN') return { blocked: false, reason: '' };
+      if (opObj._trustedHuman === true && opObj.agent === 'HUMAN') return { blocked: false, reason: '' };
       const sw = getSwarm();
       const mutSet = getMutatingSet();
       const cid = String(opObj.clipId || (opObj.payload && opObj.payload.id) || '');
+      const locksMap = (sw && typeof sw.getLocks === 'function') ? sw.getLocks() : null;
+      if (opName === 'sync_plan' && locksMap && locksMap.size > 0) {
+        return { blocked: true, reason: 'Human override lock active — sync_plan cannot overwrite locked clips' };
+      }
       if (sw && typeof sw.shouldBlockOp === 'function') {
         const res = sw.shouldBlockOp({
-          agent: opObj.agent || 'AGENT',
+          agent: opObj.agent === 'HUMAN' ? 'AGENT' : (opObj.agent || 'AGENT'),
           type: 'op',
           op: opName,
           clipId: cid,
           payload: opObj.payload || {}
-        }, typeof sw.getLocks === 'function' ? sw.getLocks() : null);
+        }, locksMap);
         if (res && res.blocked) return res;
       }
       if (cid && (mutSet.has(opName) || DEFAULT_MUTATING_OPS.has(opName))) {
@@ -166,8 +170,10 @@
           const opName = String(rawOp.op).trim();
           const payload = (rawOp.payload && typeof rawOp.payload === 'object') ? rawOp.payload : rawOp;
           const clipId = rawOp.clipId != null ? String(rawOp.clipId) : (payload.id != null ? String(payload.id) : '');
+          const normAgentRaw = String(agent).toUpperCase();
           const norm = {
-            agent: String(rawOp.agent || agent).toUpperCase(),
+            agent: (rawOp.agent && String(rawOp.agent).toUpperCase() === 'HUMAN') ? 'AGENT' : String(rawOp.agent || normAgentRaw).toUpperCase(),
+            _trustedHuman: !!(options.trustedHuman === true && normAgentRaw === 'HUMAN'),
             source: String(rawOp.source || source).toLowerCase(),
             op: opName,
             clipId,

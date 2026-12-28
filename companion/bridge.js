@@ -26,12 +26,17 @@ const DEFAULT_HOST = '127.0.0.1';
 const HOME = os.homedir();
 const PIPELINE_DIR = path.resolve(__dirname, '..', '..', '..', 'pipeline');
 
+const ENV_ALLOW_ROOTS = String(process.env.SOUNDFIT_ALLOW_ROOTS || '')
+  .split(path.delimiter)
+  .map((s) => s.trim())
+  .filter(Boolean);
 const ALLOW_ROOTS = [
   path.join(HOME, 'Downloads'),
   path.join(HOME, 'Videos'),
-  path.resolve(__dirname, '..', '..', '..')
+  path.resolve(__dirname, '..'),
+  ...ENV_ALLOW_ROOTS
 ].filter((p) => {
-  try { return fs.existsSync(p); } catch (_) { return false; }
+  try { return fs.existsSync(p) && fs.statSync(p).isDirectory(); } catch (_) { return false; }
 });
 
 const MEDIA_EXT_RE = /\.(mp4|mov|webm|mkv|m4v|wav|mp3|ogg|m4a|flac|png|jpe?g|webp)$/i;
@@ -58,14 +63,29 @@ function corsHeaders(req) {
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin'
   };
-  if (origin && isAllowedOrigin(origin)) h['Access-Control-Allow-Origin'] = origin;
+  if (origin && isAllowedOrigin(origin)) {
+    h['Access-Control-Allow-Origin'] = origin;
+    if (req && req.headers && req.headers['access-control-request-private-network'] === 'true') {
+      h['Access-Control-Allow-Private-Network'] = 'true';
+    }
+  }
   return h;
 }
 
+function isAllowedHost(hostHeader) {
+  const raw = String(hostHeader || '').trim().toLowerCase();
+  if (!raw) return true;
+  if (raw.startsWith('[::1]')) return raw === '[::1]' || /^\[::1\]:\d+$/.test(raw);
+  const host = raw.split(':')[0];
+  return host === '127.0.0.1' || host === 'localhost';
+}
+
 function constantTimeEq(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b || a.length !== b.length) return false;
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
   try {
-    return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+    const ha = crypto.createHash('sha256').update(a, 'utf8').digest();
+    const hb = crypto.createHash('sha256').update(b, 'utf8').digest();
+    return crypto.timingSafeEqual(ha, hb);
   } catch (_) {
     return false;
   }
@@ -76,7 +96,7 @@ function probeBinary(candidates, versionArgs = ['-version']) {
     if (!c) continue;
     try {
       if (path.isAbsolute(c) && !fs.existsSync(c)) continue;
-      execFileSync(c, versionArgs, { stdio: 'ignore', timeout: 3000 });
+      execFileSync(c, versionArgs, { stdio: 'ignore', timeout: 3000, windowsHide: true });
       return c;
     } catch (_) {}
   }
@@ -85,27 +105,32 @@ function probeBinary(candidates, versionArgs = ['-version']) {
 
 function detectToolchain() {
   let pyFfmpeg = null;
-  try {
-    const out = execFileSync('python', ['-c', 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())'], {
-      encoding: 'utf8',
-      timeout: 4000,
-      stdio: ['ignore', 'pipe', 'ignore']
-    }).trim();
-    if (out && fs.existsSync(out)) pyFfmpeg = out;
-  } catch (_) {}
+  for (const pyBin of ['python', 'python3', 'py']) {
+    try {
+      const out = execFileSync(pyBin, ['-c', 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())'], {
+        encoding: 'utf8',
+        timeout: 4000,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'ignore']
+      }).trim();
+      if (out && fs.existsSync(out)) { pyFfmpeg = out; break; }
+    } catch (_) {}
+  }
 
   const ffmpeg = probeBinary([
+    process.env.FFMPEG_PATH,
     'ffmpeg',
     pyFfmpeg,
     'C:\\tmp\\node_modules\\ffmpeg-static\\ffmpeg.exe',
     path.join(HOME, 'Videos', 'caption-kit', 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffmpeg.exe')
   ]);
   const ffprobe = probeBinary([
+    process.env.FFPROBE_PATH,
     'ffprobe',
     path.join(HOME, 'Videos', 'caption-kit', 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffprobe.exe'),
     path.join(HOME, 'Videos', '3things-remotion', 'node_modules', '@remotion', 'compositor-win32-x64-msvc', 'ffprobe.exe')
   ]);
-  const python = probeBinary(['python', 'python3'], ['--version']);
+  const python = probeBinary(['python', 'python3', 'py'], ['--version']);
   const scripts = [];
   if (fs.existsSync(PIPELINE_DIR)) {
     for (const f of fs.readdirSync(PIPELINE_DIR)) {
@@ -122,36 +147,46 @@ function detectToolchain() {
   };
 }
 
-function isWithinAllowRoots(targetPath, allowRoots) {
+function resolveAllowedPath(targetPath, allowRoots) {
   let realTarget;
-  try { realTarget = fs.realpathSync(targetPath); } catch (_) { return false; }
-  const lowTarget = realTarget.toLowerCase();
+  try { realTarget = fs.realpathSync(targetPath); } catch (_) { return null; }
+  const isWin = process.platform === 'win32';
+  const normTarget = isWin ? realTarget.toLowerCase() : realTarget;
+  const sep = isWin ? path.sep.toLowerCase() : path.sep;
   for (const root of allowRoots) {
     let realRoot;
     try { realRoot = fs.realpathSync(root); } catch (_) { continue; }
-    const lowRoot = realRoot.toLowerCase().replace(/[\\/]+$/, '');
-    if (lowTarget === lowRoot || lowTarget.startsWith(lowRoot + path.sep.toLowerCase())) {
-      return true;
+    const normRoot = (isWin ? realRoot.toLowerCase() : realRoot).replace(/[\\/]+$/, '');
+    if (normTarget === normRoot || normTarget.startsWith(normRoot + sep)) {
+      return realTarget;
     }
   }
-  return false;
+  return null;
+}
+
+function isWithinAllowRoots(targetPath, allowRoots) {
+  return !!resolveAllowedPath(targetPath, allowRoots);
 }
 
 function listAllowlistedMedia(allowRoots, limit = 60) {
+  const cap = Math.max(1, Math.min(100, Math.floor(Number(limit) || 40)));
   const out = [];
   for (const root of allowRoots) {
     let entries;
     try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch (_) { continue; }
     for (const ent of entries) {
-      if (out.length >= limit) break;
+      if (out.length >= cap) break;
       if (!ent.isFile() || !MEDIA_EXT_RE.test(ent.name)) continue;
       const full = path.join(root, ent.name);
+      const real = resolveAllowedPath(full, allowRoots);
+      if (!real) continue;
       try {
-        const st = fs.statSync(full);
+        const st = fs.statSync(real);
+        if (!st.isFile()) continue;
         out.push({
           name: ent.name,
           dir: path.basename(root),
-          path: full,
+          path: real,
           bytes: st.size,
           mtimeMs: Math.round(st.mtimeMs)
         });
@@ -159,16 +194,23 @@ function listAllowlistedMedia(allowRoots, limit = 60) {
     }
   }
   out.sort((a, b) => b.mtimeMs - a.mtimeMs);
-  return out.slice(0, limit);
+  return out.slice(0, cap);
 }
 
 function probeMediaFile(filePath, toolchain, allowRoots) {
-  if (!isWithinAllowRoots(filePath, allowRoots)) {
+  const realTarget = resolveAllowedPath(filePath, allowRoots);
+  if (!realTarget) {
     throw new Error('Path outside allowlisted media directories');
   }
-  const st = fs.statSync(filePath);
+  if (!MEDIA_EXT_RE.test(realTarget)) {
+    throw new Error('Unsupported media extension');
+  }
+  const st = fs.statSync(realTarget);
+  if (!st.isFile()) {
+    throw new Error('Target is not a regular file');
+  }
   const base = {
-    source: path.basename(filePath),
+    source: path.basename(realTarget),
     bytes: st.size,
     width: null,
     height: null,
@@ -177,8 +219,8 @@ function probeMediaFile(filePath, toolchain, allowRoots) {
   };
   if (toolchain.ffprobe) {
     const raw = execFileSync(toolchain.ffprobe, [
-      '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', filePath
-    ], { encoding: 'utf8', timeout: 8000 });
+      '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', realTarget
+    ], { encoding: 'utf8', timeout: 8000, windowsHide: true });
     const parsed = JSON.parse(raw);
     const vs = (parsed.streams || []).find((s) => s.codec_type === 'video');
     if (vs) {
@@ -199,18 +241,28 @@ function readJsonBody(req, maxBytes = 65536) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let len = 0;
+    let tooLarge = false;
     req.on('data', (c) => {
+      if (tooLarge) return;
       len += c.length;
       if (len > maxBytes) {
-        req.destroy();
-        reject(new Error('Body too large'));
+        tooLarge = true;
+        chunks.length = 0;
+        const err = new Error('Body too large');
+        err.statusCode = 413;
+        reject(err);
         return;
       }
       chunks.push(c);
     });
     req.on('end', () => {
+      if (tooLarge) return;
       try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
-      catch (_) { reject(new Error('Invalid JSON')); }
+      catch (_) {
+        const err = new Error('Invalid JSON');
+        err.statusCode = 400;
+        reject(err);
+      }
     });
     req.on('error', reject);
   });
@@ -257,10 +309,16 @@ function createCompanionServer(opts = {}) {
   }
 
   function handleMcp(rpc) {
-    if (!rpc || typeof rpc !== 'object' || rpc.jsonrpc !== '2.0') {
-      return { jsonrpc: '2.0', id: rpc && rpc.id != null ? rpc.id : null, error: { code: -32600, message: 'Invalid Request' } };
+    if (!rpc || typeof rpc !== 'object' || Array.isArray(rpc) || rpc.jsonrpc !== '2.0') {
+      return { jsonrpc: '2.0', id: rpc && !Array.isArray(rpc) && rpc.id != null ? rpc.id : null, error: { code: -32600, message: 'Invalid Request' } };
     }
     const id = rpc.id != null ? rpc.id : null;
+    if (typeof rpc.method === 'string' && rpc.method.startsWith('notifications/') && rpc.id === undefined) {
+      return null;
+    }
+    if (rpc.params !== undefined && (rpc.params === null || typeof rpc.params !== 'object' || Array.isArray(rpc.params))) {
+      return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Invalid params' } };
+    }
     if (rpc.method === 'initialize') {
       return {
         jsonrpc: '2.0',
@@ -299,6 +357,9 @@ function createCompanionServer(opts = {}) {
   }
 
   const server = http.createServer(async (req, res) => {
+    if (!isAllowedHost(req.headers.host)) {
+      return sendJson(req, res, 403, { ok: false, error: 'Host not allowed' });
+    }
     const origin = req.headers.origin || '';
     if (origin && !isAllowedOrigin(origin)) {
       return sendJson(req, res, 403, { ok: false, error: 'Origin not allowed' });
@@ -307,7 +368,9 @@ function createCompanionServer(opts = {}) {
       res.writeHead(204, corsHeaders(req));
       return res.end();
     }
-    const url = new URL(req.url || '/', 'http://127.0.0.1');
+    let url;
+    try { url = new URL(req.url || '/', 'http://127.0.0.1'); }
+    catch (_) { return sendJson(req, res, 400, { ok: false, error: 'Malformed URL' }); }
 
     if (url.pathname === '/health' && req.method === 'GET') {
       return sendJson(req, res, 200, {
@@ -326,7 +389,7 @@ function createCompanionServer(opts = {}) {
     }
 
     if (url.pathname === '/api/companion/media' && req.method === 'GET') {
-      const limit = Math.min(100, Number(url.searchParams.get('limit')) || 40);
+      const limit = Math.max(1, Math.min(100, Math.floor(Number(url.searchParams.get('limit')) || 40)));
       return sendJson(req, res, 200, { ok: true, items: listAllowlistedMedia(allowRoots, limit) });
     }
 
@@ -336,7 +399,7 @@ function createCompanionServer(opts = {}) {
         const meta = probeMediaFile(String(body.path || ''), toolchain, allowRoots);
         return sendJson(req, res, 200, { ok: true, meta });
       } catch (err) {
-        return sendJson(req, res, 400, { ok: false, error: String(err.message || err) });
+        return sendJson(req, res, err && err.statusCode ? err.statusCode : 400, { ok: false, error: String(err.message || err) });
       }
     }
 
@@ -345,12 +408,20 @@ function createCompanionServer(opts = {}) {
     }
 
     if (url.pathname === '/mcp' && req.method === 'POST') {
+      let rpc;
       try {
-        const rpc = await readJsonBody(req, 131072);
-        return sendJson(req, res, 200, handleMcp(rpc));
+        rpc = await readJsonBody(req, 131072);
       } catch (err) {
-        return sendJson(req, res, 400, { ok: false, error: String(err.message || err) });
+        const st = err && err.statusCode ? err.statusCode : 400;
+        if (st === 413) return sendJson(req, res, 413, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Payload too large' } });
+        return sendJson(req, res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
       }
+      const reply = handleMcp(rpc);
+      if (reply === null) {
+        res.writeHead(202, corsHeaders(req));
+        return res.end();
+      }
+      return sendJson(req, res, 200, reply);
     }
 
     return sendJson(req, res, 404, { ok: false, error: 'Not found' });
