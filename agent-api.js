@@ -103,9 +103,13 @@
 
     function isOpBlocked(opObj, respectLocks) {
       if (respectLocks === false) return { blocked: false, reason: '' };
-      if (!opObj || opObj.agent === 'HUMAN') return { blocked: false, reason: '' };
+      if (!opObj) return { blocked: false, reason: '' };
       const opName = String(opObj.op || '');
       if (opName === 'lock_clip' || opName === 'unlock_clip') return { blocked: false, reason: '' };
+      if (host && typeof host.isProjectLocked === 'function' && host.isProjectLocked() && opName !== 'seek') {
+        return { blocked: true, reason: 'project_qa_locked' };
+      }
+      if (opObj.agent === 'HUMAN') return { blocked: false, reason: '' };
       const sw = getSwarm();
       const mutSet = getMutatingSet();
       const cid = String(opObj.clipId || (opObj.payload && opObj.payload.id) || '');
