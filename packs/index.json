@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "rensei-most-used",
+      "name": "Rensei — Most Used",
+      "shortName": "Rensei 45",
+      "manifest": "packs/rensei-most-used.json",
+      "count": 45,
+      "sizeMB": 26.41,
+      "referenceOnly": true,
+      "license": "Reference-only (Rensei Free SFX Pack - verify third-party terms before commercial use)",
+      "categories": [
+        {
+          "name": "Accents",
+          "count": 1
+        },
+        {
+          "name": "Counters & Numbers",
+          "count": 6
+        },
+        {
+          "name": "General",
+          "count": 2
+        },
+        {
+          "name": "Glitch & Text",
+          "count": 5
+        },
+        {
+          "name": "Granular Combos",
+          "count": 5
+        },
+        {
+          "name": "Granular UI",
+          "count": 8
+        },
+        {
+          "name": "Impacts",
+          "count": 2
+        },
+        {
+          "name": "Risers",
+          "count": 2
+        },
+        {
+          "name": "Transitions & Motion",
+          "count": 11
+        },
+        {
+          "name": "Typing & Clicks",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "id": "rensei-sfx-pack",
+      "name": "Rensei — SFX Pack",
+      "shortName": "Rensei Pack",
+      "manifest": "packs/rensei-sfx-pack.json",
+      "count": 2924,
+      "sizeMB": 108.0,
+      "referenceOnly": true,
+      "license": "Reference-only (Rensei Free SFX Pack - verify third-party terms before commercial use)",
+      "categories": [
+        {
+          "name": "Action Sound",
+          "count": 95
+        },
+        {
+          "name": "Alarm & Chime",
+          "count": 36
+        },
+        {
+          "name": "Ambience",
+          "count": 15
+        },
+        {
+          "name": "Animals",
+          "count": 48
+        },
+        {
+          "name": "Arcade Noises",
+          "count": 10
+        },
+        {
+          "name": "Beep",
+          "count": 194
+        },
+        {
+          "name": "Bell",
+          "count": 59
+        },
+        {
+          "name": "Bugs",
+          "count": 38
+        },
+        {
+          "name": "Button",
+          "count": 267
+        },
+        {
+          "name": "Camera",
+          "count": 10
+        },
+        {
+          "name": "Chime",
+          "count": 269
+        },
+        {
+          "name": "Construction & Tools",
+          "count": 56
+        },
+        {
+          "name": "Crowd & People",
+          "count": 7
+        },
+        {
+          "name": "Digital",
+          "count": 10
+        },
+        {
+          "name": "Explosions",
+          "count": 10
+        },
+        {
+          "name": "Fart",
+          "count": 22
+        },
+        {
+          "name": "Fire & Fireworks",
+          "count": 10
+        },
+        {
+          "name": "Firearms",
+          "count": 20
+        },
+        {
+          "name": "Food",
+          "count": 8
+        },
+        {
+          "name": "Games",
+          "count": 17
+        },
+        {
+          "name": "Gear",
+          "count": 146
+        },
+        {
+          "name": "Horn",
+          "count": 14
+        },
+        {
+          "name": "Keyboard & Mouse",
+          "count": 33
+        },
+        {
+          "name": "Mechanical",
+          "count": 10
+        },
+        {
+          "name": "Money",
+          "count": 3
+        },
+        {
+          "name": "Negative",
+          "count": 407
+        },
+        {
+          "name": "Notifications",
+          "count": 291
+        },
+        {
+          "name": "Percussion",
+          "count": 220
+        },
+        {
+          "name": "Phone",
+          "count": 1
+        },
+        {
+          "name": "Positive",
+          "count": 124
+        },
+        {
+          "name": "Ringtones",
+          "count": 58
+        },
+        {
+          "name": "Risers",
+          "count": 6
+        },
+        {
+          "name": "Sci-Fi",
+          "count": 116
+        },
+        {
+          "name": "Sports",
+          "count": 2
+        },
+        {
+          "name": "Switch",
+          "count": 168
+        },
+        {
+          "name": "Vehicles",
+          "count": 58
+        },
+        {
+          "name": "Water",
+          "count": 39
+        },
+        {
+          "name": "Whoosh",
+          "count": 27
+        }
+      ]
+    }
+  ]
+}

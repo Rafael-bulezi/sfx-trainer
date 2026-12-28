@@ -423,13 +423,14 @@
   function resolveSoundMeta(soundId) {
     const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
     const house = (typeof window !== 'undefined' && window.SFX_HOUSE_SOUNDS) ? window.SFX_HOUSE_SOUNDS : null;
+    const extra = (typeof window !== 'undefined' && window.SFX_EXTRA_SOUNDS) ? window.SFX_EXTRA_SOUNDS : null;
     const raw = String(soundId || '');
     const hasAudioExt = /\.(wav|mp3|ogg|m4a|flac|webm)$/i.test(raw);
     let key = raw;
-    let entry = (cat && cat[raw]) || (house && house[raw]) || null;
+    let entry = (cat && cat[raw]) || (house && house[raw]) || (extra && extra[raw]) || null;
     if (!entry && !hasAudioExt) {
       const wavKey = raw + '.wav';
-      entry = (cat && cat[wavKey]) || (house && house[wavKey]) || null;
+      entry = (cat && cat[wavKey]) || (house && house[wavKey]) || (extra && extra[wavKey]) || null;
       key = wavKey;
     }
     entry = entry || {};
@@ -851,6 +852,7 @@
     }
     const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
     const house = (typeof window !== 'undefined' && window.SFX_HOUSE_SOUNDS) ? window.SFX_HOUSE_SOUNDS : null;
+    const extra = (typeof window !== 'undefined' && window.SFX_EXTRA_SOUNDS) ? window.SFX_EXTRA_SOUNDS : null;
     if (pathOrId.startsWith('pack://')) {
       if (cat) {
         const tail = pathOrId.slice(pathOrId.lastIndexOf('/') + 1);
@@ -870,6 +872,9 @@
     }
     if (house && house[pathOrId] && (house[pathOrId].src || house[pathOrId].path)) {
       return house[pathOrId].src || house[pathOrId].path;
+    }
+    if (extra && extra[pathOrId] && (extra[pathOrId].src || extra[pathOrId].path)) {
+      return extra[pathOrId].src || extra[pathOrId].path;
     }
     return pathOrId.replace(/\.(ogg|mp3|m4a|flac|webm)\.wav$/i, '.$1');
   }
@@ -919,9 +924,12 @@
   function syncClipLivePath(c) {
     if (!c || c.isCustom) return;
     const cat = (typeof window !== 'undefined' && window.SFX_CATALOG && window.SFX_CATALOG.sounds) ? window.SFX_CATALOG.sounds : null;
-    const entry = cat && c.id ? cat[c.id] : null;
+    const extra = (typeof window !== 'undefined' && window.SFX_EXTRA_SOUNDS) ? window.SFX_EXTRA_SOUNDS : null;
+    const entry = (cat && c.id ? cat[c.id] : null) || (extra && c.id ? extra[c.id] : null);
     if (entry && entry.src) {
       c.path = entry.src;
+    } else if (entry && entry.path && (!c.path || c.path === c.id)) {
+      c.path = entry.path;
     } else if (c.path && c.path.startsWith('pack://')) {
       const next = resolveFetchUrl(c.path);
       if (next && next !== c.path) c.path = next;
