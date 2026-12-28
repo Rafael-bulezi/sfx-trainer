@@ -10,6 +10,10 @@
 (function(){try{var t=localStorage.getItem('sfx-trainer-theme');if(t!=='dark'&&t!=='light')t='light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
 <style>
+@font-face{font-family:"Inter";src:url("assets/fonts/Inter-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}
+@font-face{font-family:"Montserrat";src:url("assets/fonts/Montserrat-800.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:swap;}
+@font-face{font-family:"Playfair Display";src:url("assets/fonts/PlayfairDisplay-700-Italic.woff2") format("woff2");font-weight:400 800;font-style:italic;font-display:swap;}
+@font-face{font-family:"Instrument Serif";src:url("assets/fonts/InstrumentSerif-400.ttf") format("truetype");font-weight:400;font-style:normal italic;font-display:swap;}
 :root{
   --bg:#F4F5F7;
   --bg-deep:#EBEEF2;
@@ -6191,10 +6195,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   width:28px !important;height:28px !important;font-size:11px !important;flex:none !important;
 }
 #editorScreen .ed-transport.is-docked-tl .ed-tc{
-  font-size:10.5px !important;white-space:nowrap !important;padding:0 4px !important;
+  font-size:10.5px !important;white-space:nowrap !important;padding:0 4px !important;color:var(--ink) !important;
 }
+#editorScreen .ed-transport.is-docked-tl .ed-tc-dim,
+#editorScreen .ed-transport.is-docked-tl .ed-tc span{color:var(--ink-soft) !important;opacity:.85;}
 #editorScreen .ed-transport.is-docked-tl .ed-vol-slider{
   width:62px !important;min-width:44px !important;
+  background:rgba(128,140,156,.38) !important;height:5px !important;border-radius:999px !important;
+}
+[data-theme="dark"] #editorScreen .ed-transport.is-docked-tl .ed-vol-slider{
+  background:rgba(255,255,255,.28) !important;
+}
+#editorScreen .ed-transport.is-docked-tl .ed-vol-slider::-webkit-slider-thumb{
+  background:#58CC02 !important;border:2px solid #fff !important;width:13px !important;height:13px !important;
 }
 @media (max-width:1040px){
   #editorScreen #sfxTimeline .tl-header-row{flex-wrap:wrap;row-gap:4px;padding:4px 8px;}
@@ -6469,6 +6482,75 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-eyeline{position:absolute;left:12%;right:12%;top:34%;border-top:1.5px dashed rgba(168,85,247,.82);}
 .ed-eyeline span{position:absolute;left:0;top:2px;font:800 8px/1 var(--mono);color:#d8b4fe;text-transform:uppercase;}
 .ed-live-overlays{position:absolute;inset:0;pointer-events:none;z-index:10;overflow:hidden;}
+.ed-cutaway-layer{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden;}
+.se-scene{
+  position:absolute;inset:0;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--se-ac,#CCFC16) 11%,transparent),transparent 62%),radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px),var(--se-bg,#0A0D0A);
+  background-size:100% 100%,14px 14px,100% 100%;
+}
+.se-scene.is-overlay{background:transparent !important;}
+.se-world{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform;}
+.se-grain{position:absolute;inset:0;pointer-events:none;opacity:.08;background-image:radial-gradient(rgba(255,255,255,.55) .6px,transparent .6px);background-size:3px 3px;}
+.se-el{position:absolute;transform:translate(-50%,-50%);transform-origin:50% 50%;will-change:transform,opacity;box-sizing:border-box;}
+.se-title{text-align:center;color:#fff;width:90%;line-height:1.06;}
+.se-lead{font:700 0.44em/1.15 "Inter",var(--display);letter-spacing:-.01em;color:#f4f7f2;text-shadow:0 2px 8px rgba(0,0,0,.85);}
+.se-hero{font:700 1em/1.02 "Inter",var(--display);color:var(--se-ac,#CCFC16);letter-spacing:-.02em;text-shadow:0 0 18px color-mix(in srgb,var(--se-ac,#CCFC16) 38%,transparent),0 2px 10px rgba(0,0,0,.9);}
+.se-hero.is-italic{font-family:"Playfair Display","Instrument Serif",Georgia,serif;font-style:italic;font-weight:700;letter-spacing:-.01em;}
+.se-hero.is-underlined>span{border-bottom:0.09em solid var(--se-ac,#CCFC16);padding-bottom:0.04em;}
+.se-hero.is-pill>span{background:var(--se-ac,#CCFC16);color:#0b0f0a;padding:0.06em 0.28em;border-radius:0.18em;text-shadow:none;}
+.se-plus{display:inline-block;margin:0 .22em;font:700 .65em/1 "Inter",sans-serif;color:#fff;vertical-align:middle;}
+.se-sub{font:500 .42em/1.2 "Inter",sans-serif;color:rgba(255,255,255,.8);margin-top:.18em;}
+.se-pillar{display:flex;align-items:flex-end;justify-content:center;pointer-events:none;}
+.se-pillar-fill{width:100%;height:100%;transform-origin:50% 100%;border-radius:2cqw 2cqw 0 0;background:linear-gradient(180deg,var(--se-ac,#CCFC16) 0%,color-mix(in srgb,var(--se-ac,#CCFC16) 40%,#0b0d0a) 100%);box-shadow:0 0 22px color-mix(in srgb,var(--se-ac,#CCFC16) 52%,transparent);}
+.se-card-stack{display:flex;flex-direction:column;gap:1.8cqw;align-items:stretch;}
+.se-cs-title{background:#f7f5ee;color:#111410;padding:2.2cqw 3cqw;border-radius:1.4cqw;text-align:center;font:800 4.2cqw/1.15 "Inter",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.55);transform:rotate(-0.6deg);}
+.se-cs-row{background:#e7e4db;color:#1a1e18;padding:1.8cqw 2.6cqw;border-radius:1cqw;text-align:center;font:700 3.2cqw/1.1 "Inter",sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.45);}
+.se-starburst{position:absolute;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.se-burst-svg{position:absolute;inset:0;width:100%;height:100%;}
+.se-burst-main{position:relative;font:900 8.8cqw/1 "Montserrat","Inter",sans-serif;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9);}
+.se-burst-sub{position:relative;font:italic 600 3.4cqw/1.1 "Playfair Display",Georgia,serif;color:#fff;margin-top:.6cqw;white-space:nowrap;}
+.se-meter{display:flex;flex-direction:column;align-items:center;gap:1.4cqw;}
+.se-meter-top,.se-meter-bot{padding:.8cqw 1.6cqw;border-radius:.8cqw;background:var(--se-ac,#CCFC16);color:#0b0f0a;font:900 2.5cqw/1 "Montserrat",sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;}
+.se-meter-bot{background:#f3f4f6;color:#111418;}
+.se-meter-tube{position:relative;width:44%;flex:1 1 auto;border-radius:999px;background:#1f2326;border:.8cqw solid #f5f5f0;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.6);}
+.se-meter-fill{position:absolute;left:0;right:0;bottom:0;height:20%;background:linear-gradient(0deg,#30c94b 0%,#f5c518 52%,#e63946 100%);transition:height 60ms linear;}
+.se-meter-ticks{position:absolute;inset:6% 0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.5) 0 1px,transparent 1px 14%);}
+.se-meter-bulb{width:78%;aspect-ratio:1/1;border-radius:50%;background:#e63946;border:.8cqw solid #f5f5f0;margin-top:-3.2cqw;box-shadow:0 0 14px rgba(230,57,70,.55);}
+.se-bubble{background:#f8f6f0;color:#111418;padding:3cqw 3.8cqw;border-radius:3cqw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.55);font-family:"Inter",sans-serif;}
+.se-bubble.is-accent{background:var(--se-ac,#CCFC16);color:#0b0f0a;}
+.se-sb-lead{font:800 3cqw/1.1 "Inter",sans-serif;text-transform:uppercase;letter-spacing:.02em;}
+.se-sb-text{font:900 4.6cqw/1.08 "Montserrat","Inter",sans-serif;margin-top:.5cqw;}
+.se-sb-tail{position:absolute;bottom:-2.2cqw;left:28%;width:3.4cqw;height:3.4cqw;background:inherit;transform:rotate(45deg);border-radius:.4cqw;}
+.se-sb-tail.is-right{left:auto;right:28%;}
+.se-alert svg{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));}
+.se-sticker .se-svg-art,.se-cutout-img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.68));}
+.se-cutout-img{filter:grayscale(1) contrast(1.18) drop-shadow(0 0 0 #fff) drop-shadow(0 6px 14px rgba(0,0,0,.7));}
+.se-polaroid{background:#f4f1ea;padding:2.2cqw 2.2cqw 4.8cqw;border-radius:.9cqw;box-shadow:0 8px 24px rgba(0,0,0,.65);position:absolute;}
+.se-pol-frame{width:100%;aspect-ratio:1/1;overflow:hidden;background:#1f2328;border-radius:.4cqw;}
+.se-pol-img,.se-pol-frame .se-svg-art{width:100%;height:100%;object-fit:cover;display:block;}
+.se-pol-img.is-bw{filter:grayscale(1) contrast(1.12);}
+.se-tape{position:absolute;width:28%;height:3.8cqw;background:rgba(222,211,175,.82);box-shadow:0 1px 4px rgba(0,0,0,.28);}
+.se-tape-a{top:-1.6cqw;left:-1.8cqw;transform:rotate(-28deg);}
+.se-tape-b{bottom:-1.2cqw;right:-1.8cqw;transform:rotate(-26deg);}
+.se-pol-tag.is-top{position:absolute;top:3.2cqw;left:3.2cqw;background:#111418;color:#fff;padding:.7cqw 1.6cqw;border-radius:.5cqw;font:800 2.4cqw/1 "Inter",sans-serif;z-index:2;}
+.se-pol-cap{text-align:center;color:#181c18;font:800 3cqw/1.2 "Inter",sans-serif;margin-top:1.4cqw;}
+.se-polaroid-fan{position:absolute;height:36cqw;display:flex;align-items:center;justify-content:center;}
+.se-fan-halo{position:absolute;width:72%;aspect-ratio:1/1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--se-ac,#CCFC16) 55%,transparent) 0%,transparent 70%);filter:blur(6px);}
+.se-fan-card{position:absolute;width:36%;background:#f6f4ee;padding:1.4cqw 1.4cqw 2.8cqw;border-radius:.6cqw;box-shadow:0 8px 20px rgba(0,0,0,.6);}
+.se-search{display:flex;align-items:center;gap:1.6cqw;background:#f8f9fa;color:#14181f;padding:2cqw 2.8cqw;border-radius:999px;border:.6cqw solid #111418;box-shadow:0 0 22px color-mix(in srgb,var(--se-ac,#CCFC16) 34%,transparent),0 6px 20px rgba(0,0,0,.6);font:700 3.6cqw/1 "Inter",sans-serif;}
+.se-search-txt{min-height:1em;white-space:nowrap;overflow:hidden;}
+.se-search-cursor{display:inline-block;width:.45cqw;height:1.1em;background:#111418;margin-left:-1cqw;animation:seBlink .9s steps(2) infinite;}
+@keyframes seBlink{50%{opacity:0;}}
+.se-search-icon{margin-left:auto;color:#111418;font-size:1.15em;display:inline-flex;}
+.se-dash{height:0;border-top:.5cqw dashed var(--se-ac,#CCFC16);opacity:.85;}
+.se-pixels .px{position:absolute;width:6cqw;height:6cqw;background:var(--se-ac,#CCFC16);box-shadow:0 0 10px var(--se-ac,#CCFC16);opacity:.85;border-radius:.4cqw;}
+.se-pixels .p1{left:8%;top:18%;}.se-pixels .p2{left:22%;top:46%;opacity:.55;width:4.5cqw;height:4.5cqw;}.se-pixels .p3{right:14%;top:14%;width:5cqw;height:5cqw;}.se-pixels .p4{right:26%;bottom:18%;opacity:.65;}.se-pixels .p5{left:48%;top:8%;width:3.8cqw;height:3.8cqw;}
+.se-pixels[data-boil="1"] .p1{left:12%;top:28%;}.se-pixels[data-boil="1"] .p3{right:18%;top:32%;}.se-pixels[data-boil="2"] .p2{left:30%;top:16%;}.se-pixels[data-boil="2"] .p4{right:10%;bottom:28%;}
+.ed-live-cap.is-editorial{background:transparent !important;border:0 !important;padding:0 !important;box-shadow:none !important;text-transform:none !important;}
+.ed-cap-lead{font:700 clamp(8px,4.1cqw,13px)/1.12 "Inter",var(--display);color:#fff;letter-spacing:.03em;text-shadow:0 2px 8px rgba(0,0,0,.92);}
+.ed-cap-hero{font:italic 700 clamp(12px,9.2cqw,28px)/1.02 "Playfair Display","Instrument Serif",Georgia,serif;color:var(--cap-em,#CCFC16);text-shadow:0 0 16px color-mix(in srgb,var(--cap-em,#CCFC16) 42%,transparent),0 2px 10px rgba(0,0,0,.92);}
+.ed-cap-hero.is-underlined>span{border-bottom:2.5px solid var(--cap-em,#CCFC16);padding-bottom:1px;}
+.ed-cap-hero.is-pill>span{background:var(--cap-em,#CCFC16);color:#0b0f0a;padding:1px 7px;border-radius:6px;text-shadow:none;}
 .ed-live-cap{
   position:absolute;left:8%;right:8%;transform:translateY(-50%);text-align:center;
   font:900 clamp(9px,8.5cqw,18px)/1.12 var(--display);color:#fff;
@@ -8014,6 +8096,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             <span class="ed-rig-eyetag">Eye-line 34%</span>
             <span id="edRigOverlayBadge" class="ed-rig-badge">Angle A · T1</span>
           </div>
+          <div id="edCutawayLayer" class="ed-cutaway-layer hidden" aria-hidden="true"></div>
           <div id="edLiveOverlays" class="ed-live-overlays hidden" aria-hidden="true">
             <div id="edLiveInserts"></div>
             <div id="edLiveCaption" class="ed-live-cap"></div>
@@ -8682,7 +8765,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     <div id="edShortcutsList" class="ed-shortcuts-grid"></div>
   </div>
 </div>
-<input id="edVideoFileInput" class="hidden" type="file" accept="video/*,.json,.jsonl,.ndjson,application/json" multiple>
+<input id="edVideoFileInput" class="hidden" type="file" accept="video/*,image/*,.json,.jsonl,.ndjson,application/json" multiple>
 <input id="edMusicFileInput" class="hidden" type="file" accept="audio/*" multiple>
 
 
@@ -8795,8 +8878,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="video-scopes.js?v=20261227k"></script>
 <script src="capcut-features.js?v=20261228a"></script>
 <script src="video-editor.js?v=20261228b"></script>
-<script src="pipeline-bridge.js?v=20261228d"></script>
-<script src="swarm-overlay.js?v=20261228d"></script>
+<script src="scene-engine.js?v=20261228e"></script>
+<script src="pipeline-bridge.js?v=20261228e"></script>
+<script src="swarm-overlay.js?v=20261228e"></script>
 <script src="voice-dsp.js?v=20261227k"></script>
 <script src="timeline.js?v=20261228a"></script>
 <script src="agent-api.js?v=20261228d"></script>
@@ -16885,6 +16969,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     cinema: { brightness: 0.96, contrast: 1.14, saturate: 0.88, sepia: 0.14 }
   };
   const PB                = window.SFX_PIPELINE_BRIDGE || null;
+  const SE                = window.SFX_SCENE_ENGINE || null;
+  const edCutawayLayer    = $('#edCutawayLayer');
 
   let edPipelineProject = null;
   let edPipelineRawPlan = null;
@@ -17147,6 +17233,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       fadeCurve: edSession.fadeCurve || 'linear',
       playbackRate: Number(edSession.playbackRate) || 1,
       videoKeyframes: Array.isArray(edSession.videoKeyframes) ? edSession.videoKeyframes.slice() : [],
+      scenes: Array.isArray(edSession.scenes) ? edSession.scenes.slice() : [],
       dspChain: (typeof edDspChainState === 'object' && edDspChainState) ? JSON.parse(JSON.stringify(edDspChainState)) : null,
       qaApproved: !!edSession.qaApproved,
       captionLayers: Array.isArray(edSession.captionLayers) ? JSON.parse(JSON.stringify(edSession.captionLayers)) : null,
@@ -17174,11 +17261,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (saved.ducking && CC && CC.normalizeDucking) session.ducking = CC.normalizeDucking(saved.ducking);
     if (Array.isArray(saved.markers) && CC && CC.normalizeMarkers) session.markers = CC.normalizeMarkers(saved.markers);
     if (saved.capStyle && CC && CC.normalizeCaptionStyle) session.capStyle = CC.normalizeCaptionStyle(saved.capStyle);
-    if (Number.isFinite(Number(saved.captionBandY))) session.captionBandY = Math.max(0.2, Math.min(0.85, Number(saved.captionBandY)));
+    if (Number.isFinite(Number(saved.captionBandY))) session.captionBandY = Math.max(0.06, Math.min(0.92, Number(saved.captionBandY)));
     if (Number.isFinite(Number(saved.pitchSemitones))) session.pitchSemitones = Math.max(-12, Math.min(12, Number(saved.pitchSemitones)));
     if (saved.fadeCurve && CC && CC.normalizeFadeCurve) session.fadeCurve = CC.normalizeFadeCurve(saved.fadeCurve);
     if (typeof saved.playbackRate === 'number') session.playbackRate = Math.max(0.5, Math.min(2, saved.playbackRate));
     if (Array.isArray(saved.videoKeyframes)) session.videoKeyframes = saved.videoKeyframes.slice();
+    if (Array.isArray(saved.scenes) && SE) session.scenes = SE.normalizeScenes(saved.scenes);
     if (saved.dspChain && typeof saved.dspChain === 'object') {
       edDspChainState = JSON.parse(JSON.stringify(saved.dspChain));
       if (typeof edSyncDspUi === 'function') edSyncDspUi();
@@ -17898,6 +17986,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edRenderLiveOverlays(tSec) {
     if (!edLiveOverlays || !edLiveCaption || !edLiveInserts) return;
     const t = Number(tSec) || 0;
+    const activeScenes = (edSession && Array.isArray(edSession.scenes) && edSession.scenes.length)
+      ? edSession.scenes
+      : ((edPipelineProject && Array.isArray(edPipelineProject.scenes) && SE) ? SE.normalizeScenes(edPipelineProject.scenes) : []);
+    const sceneHit = (SE && edCutawayLayer) ? SE.renderInto(edCutawayLayer, activeScenes, t) : null;
     const hasPlan = !!edPipelineProject;
     const show = edShowCapsOverlay && hasPlan;
     edLiveOverlays.classList.toggle('hidden', !edShowCapsOverlay);
@@ -17906,13 +17998,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLiveInserts.innerHTML = '';
       return;
     }
-    const bandY = (edSession && Number.isFinite(edSession.captionBandY) && edSession.captionBandY >= 0.1 && edSession.captionBandY <= 0.9)
+    const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
+    const activeGroup = groups.find(g => t >= (Number(g.start) || 0) - 0.05 && t <= (Number(g.end) || 0) + 0.12);
+    const hideCapForScene = !!(sceneHit && sceneHit.scene && sceneHit.scene.mode === 'cutaway' && !(activeGroup && activeGroup.showOnCutaway));
+    const baseBandY = (edSession && Number.isFinite(edSession.captionBandY) && edSession.captionBandY >= 0.06 && edSession.captionBandY <= 0.92)
       ? edSession.captionBandY
       : ((edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54);
+    const bandY = (activeGroup && Number.isFinite(Number(activeGroup.bandY))) ? Math.max(0.06, Math.min(0.92, Number(activeGroup.bandY))) : baseBandY;
     edLiveCaption.style.top = (bandY * 100).toFixed(1) + '%';
-    edLiveCaption.style.setProperty('--cap-em', edPipelineProject.emphasisInk || '#F0A85A');
+    edLiveCaption.style.setProperty('--cap-em', (activeGroup && activeGroup.accent) || edPipelineProject.emphasisInk || '#CCFC16');
+    const isEditorial = !!(activeGroup && (activeGroup.lead || activeGroup.hero || activeGroup.style === 'vox-editorial' || activeGroup.style === 'editorial'));
+    edLiveCaption.classList.toggle('is-editorial', isEditorial && !hideCapForScene);
     const cStyle = (CC && CC.getCaptionStyleDef) ? CC.getCaptionStyleDef(edSession && edSession.capStyle) : null;
-    if (cStyle) {
+    if (cStyle && !isEditorial) {
       edLiveCaption.style.fontFamily = cStyle.fontFamily;
       edLiveCaption.style.fontWeight = cStyle.fontWeight;
       edLiveCaption.style.textTransform = cStyle.textTransform;
@@ -17922,10 +18020,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLiveCaption.style.borderRadius = cStyle.radius;
       edLiveCaption.style.padding = cStyle.padding;
       edLiveCaption.style.textShadow = cStyle.shadow;
+    } else if (isEditorial) {
+      edLiveCaption.style.background = 'transparent';
+      edLiveCaption.style.border = '0';
+      edLiveCaption.style.padding = '0';
     }
-    const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
-    const activeGroup = groups.find(g => t >= (Number(g.start) || 0) - 0.05 && t <= (Number(g.end) || 0) + 0.12);
-    if (activeGroup && Array.isArray(activeGroup.words) && activeGroup.words.length) {
+    if (hideCapForScene) {
+      edLiveCaption.innerHTML = '';
+    } else if (isEditorial && activeGroup) {
+      const leadHtml = activeGroup.lead ? '<div class="ed-cap-lead">' + esc(String(activeGroup.lead)) + '</div>' : '';
+      const heroTxt = String(activeGroup.hero != null ? activeGroup.hero : (activeGroup.emphasis_word || activeGroup.text || ''));
+      const heroCls = 'ed-cap-hero' + (activeGroup.underline ? ' is-underlined' : '') + (activeGroup.pill ? ' is-pill' : '');
+      const heroHtml = heroTxt ? '<div class="' + heroCls + '"><span>' + esc(heroTxt) + '</span></div>' : '';
+      edLiveCaption.innerHTML = leadHtml + heroHtml;
+    } else if (activeGroup && Array.isArray(activeGroup.words) && activeGroup.words.length) {
       const emW = String(activeGroup.emphasis_word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       edLiveCaption.innerHTML = activeGroup.words.map(w => {
         const wt = String(w.t || w.w || '');
@@ -18562,7 +18670,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(mapped) : mapped;
     }
     if (Number.isFinite(Number(plan.caption_band_y))) {
-      edSession.captionBandY = Math.max(0.1, Math.min(0.9, Number(plan.caption_band_y)));
+      edSession.captionBandY = Math.max(0.06, Math.min(0.92, Number(plan.caption_band_y)));
+    }
+    if (Array.isArray(plan.scenes) && SE) {
+      edSession.scenes = SE.normalizeScenes(plan.scenes);
     }
     edPipelineRawPlan = plan;
     edPendingSyncPlan = null;
@@ -19026,10 +19137,24 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       }).catch(() => toast('Failed to read swarm JSONL.', 2000));
     }
     const jsonFiles = all.filter(f => /\.json$/i.test(f.name || '') || f.type === 'application/json');
+    const imgFiles = all.filter(f => (f.type && f.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif)$/i.test(f.name || ''));
+    if (imgFiles.length) {
+      window.SFX_SCENE_ASSETS = window.SFX_SCENE_ASSETS || {};
+      for (const im of imgFiles) {
+        const key = String(im.name || '').toLowerCase();
+        if (window.SFX_SCENE_ASSETS[key] && String(window.SFX_SCENE_ASSETS[key]).startsWith('blob:')) {
+          try { URL.revokeObjectURL(window.SFX_SCENE_ASSETS[key]); } catch (_) {}
+        }
+        window.SFX_SCENE_ASSETS[key] = URL.createObjectURL(im);
+      }
+      if (edCutawayLayer) edCutawayLayer.dataset.activeScene = '';
+      edRenderLiveOverlays(edCurrentTime);
+      toast('Loaded ' + imgFiles.length + ' local scene image' + (imgFiles.length === 1 ? '' : 's') + '.', 1600);
+    }
     const files = all.filter(f => (f.type && f.type.startsWith('video/')) || /\.(mp4|mov|webm|mkv|m4v|avi|ogv)$/i.test(f.name || ''));
     if (jsonFiles.length) { edHandlePipelineJsonFiles(jsonFiles); }
     if (!files.length) {
-      if (!jsonFiles.length && !jsonlFiles.length) toast('Drop a video (MP4, MOV, WebM), plan.json, words.json, or swarm_events.jsonl.', 2200);
+      if (!jsonFiles.length && !jsonlFiles.length && !imgFiles.length) toast('Drop a video (MP4, MOV, WebM), plan.json, words.json, cutout PNG/JPG, or swarm_events.jsonl.', 2200);
       return;
     }
     for (let i = files.length - 1; i >= 1; i--) {

@@ -207,6 +207,7 @@
       : ((rawWords && Number(rawWords.duration) > 0) ? Number(rawWords.duration) : 7);
     const groups = rawPlan && Array.isArray(rawPlan.groups) ? rawPlan.groups : [];
     const inserts = rawPlan && Array.isArray(rawPlan.inserts) ? rawPlan.inserts : [];
+    const scenes = rawPlan && Array.isArray(rawPlan.scenes) ? rawPlan.scenes : [];
     const words = normalizeWords(rawWords, rawPlan);
     const cues = rawPlan && Array.isArray(rawPlan.cues) ? rawPlan.cues : [];
     const clips = cues.map((cue, idx) => cueToClip(cue, idx, catalog));
@@ -224,6 +225,7 @@
       emphasisInk: (rawPlan && rawPlan.emphasis_ink) ? String(rawPlan.emphasis_ink) : '#58CC02',
       groups,
       inserts,
+      scenes,
       words,
       clips
     };

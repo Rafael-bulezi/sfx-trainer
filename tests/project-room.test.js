@@ -144,12 +144,20 @@ test('ProjectRoom enforces multi-tenant owner/write/read keys, private presence,
     headers: { Origin: 'https://evil.example.com', Authorization: 'Bearer ' + readKey }
   }))).status, 403);
 
-  // Oversized >16KB rejected (413)
+  // Oversized >16KB status rejected (413), while sync_plan up to 48KB is accepted
   assert.equal((await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/event', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + writeKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ agent: 'S01', type: 'status', status: 'x'.repeat(17000) })
   }))).status, 413);
+  assert.equal((await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/event', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + writeKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ agent: 'S10', type: 'op', op: 'sync_plan', payload: { blob: 'p'.repeat(24000) } })
+  }))).status, 200);
+  roomSql.events.length = 0;
+  sent.length = 0;
+  presSql.presence.clear();
 
   // Cursor move broadcasts live WITHOUT persisting to SQLite
   const rCursor = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/event', {

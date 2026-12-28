@@ -24,6 +24,7 @@ export const VALID_AGENTS = new Set(['S01', 'S02', 'S03', 'S04', 'S05', 'S06', '
 export const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
 export const MAX_EVENTS = 2000;
 export const MAX_EVENT_BODY_BYTES = 16384;
+export const MAX_SYNC_PLAN_BODY_BYTES = 49152;
 export const PRESENCE_TTL_MS = 60000;
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const CREATE_RATE_LIMIT_PER_HOUR = 20;
@@ -383,18 +384,22 @@ export class ProjectRoom {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
       const contentLen = Number(request.headers.get('Content-Length') || 0);
-      if (contentLen && contentLen > MAX_EVENT_BODY_BYTES) {
-        return jsonResp(request, { ok: false, error: 'Payload too large (max 16 KB)' }, 413);
+      if (contentLen && contentLen > MAX_SYNC_PLAN_BODY_BYTES) {
+        return jsonResp(request, { ok: false, error: 'Payload too large (max 48 KB for sync_plan)' }, 413);
       }
       const rawText = await request.text();
-      if (rawText.length > MAX_EVENT_BODY_BYTES) {
-        return jsonResp(request, { ok: false, error: 'Payload too large (max 16 KB)' }, 413);
+      if (rawText.length > MAX_SYNC_PLAN_BODY_BYTES) {
+        return jsonResp(request, { ok: false, error: 'Payload too large (max 48 KB for sync_plan)' }, 413);
       }
       let parsed;
       try { parsed = JSON.parse(rawText); } catch (_) {
         return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400);
       }
       const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.events) ? parsed.events : [parsed]);
+      const isSyncPlanOnly = rawList.length > 0 && rawList.every((item) => item && typeof item === 'object' && item.op === 'sync_plan');
+      if (rawText.length > MAX_EVENT_BODY_BYTES && !isSyncPlanOnly) {
+        return jsonResp(request, { ok: false, error: 'Payload too large (max 16 KB)' }, 413);
+      }
       if (rawList.length > 25) {
         return jsonResp(request, { ok: false, error: 'Too many events in one batch (max 25)' }, 413);
       }
