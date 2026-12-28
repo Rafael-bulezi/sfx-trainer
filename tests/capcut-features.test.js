@@ -160,3 +160,33 @@ test('video-editor buildEDL exports new CapCut-parity metadata and keeps splitSe
   assert.equal(edl.pitchSemitones, 2);
   assert.equal(edl.fadeCurve, 'log');
 });
+
+test('all 6 new CapCut ops enforce human override locks in agent-api and swarm-overlay', () => {
+  const API = require('../agent-api.js');
+  const SWARM = require('../swarm-overlay.js');
+  const newOps = ['set_compositing', 'set_transition', 'set_speed_curve', 'set_caption_style', 'set_ducking', 'add_marker'];
+  for (const op of newOps) {
+    assert.equal(API.MUTATING_OPS.has(op), true, 'agent-api missing ' + op);
+    assert.equal(SWARM.MUTATING_OPS.has(op), true, 'swarm-overlay missing ' + op);
+  }
+});
+
+test('drawFrameWithProps keeps source-over on standalone V1 without lower layer', () => {
+  const ops = [];
+  const ctx = {
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    filter: 'none',
+    fillStyle: '',
+    save() {}, restore() {},
+    fillRect() {}, beginPath() {}, rect() {}, arc() {}, clip() {},
+    translate() {}, rotate() {}, scale() {},
+    drawImage() { ops.push(this.globalCompositeOperation); }
+  };
+  const sess = VED.createSession({ id: 'blend-test', duration: 6 });
+  sess.compositing.blendMode = 'multiply';
+  VED.drawFrameWithProps(ctx, {}, 100, 100, sess, 1, 6, { hasLowerLayer: false });
+  assert.equal(ops[0], 'source-over');
+  VED.drawFrameWithProps(ctx, {}, 100, 100, sess, 1, 6, { hasLowerLayer: true });
+  assert.equal(ops[1], 'multiply');
+});

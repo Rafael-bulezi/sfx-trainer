@@ -19,6 +19,8 @@
     'add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue',
     'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx',
     'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed',
+    'set_compositing', 'set_transition', 'set_speed_curve',
+    'set_caption_style', 'set_ducking', 'add_marker',
     'split_video', 'set_video_audio'
   ]);
 

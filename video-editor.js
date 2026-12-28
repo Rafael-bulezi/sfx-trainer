@@ -246,7 +246,22 @@
     return 'brightness(' + br + ') contrast(' + ng.contrast + ') saturate(' + sa + ') sepia(' + ng.sepia + ')';
   }
 
-  function drawFrameWithProps(ctx2d, videoEl, outW, outH, session, segLocalT, segDurSec) {
+  function traceMaskPath(ctx, shape, outW, outH) {
+    ctx.beginPath();
+    if (shape === 'circle') {
+      ctx.arc(outW * 0.5, outH * 0.5, Math.min(outW, outH) * 0.48, 0, Math.PI * 2);
+    } else if (shape === 'split-left') {
+      ctx.rect(0, 0, outW * 0.5, outH);
+    } else if (shape === 'split-right') {
+      ctx.rect(outW * 0.5, 0, outW * 0.5, outH);
+    } else if (shape === 'cinematic-21x9') {
+      ctx.rect(0, outH * 0.12, outW, outH * 0.76);
+    } else {
+      ctx.rect(outW * 0.04, outH * 0.04, outW * 0.92, outH * 0.92);
+    }
+  }
+
+  function drawFrameWithProps(ctx2d, videoEl, outW, outH, session, segLocalT, segDurSec, opts) {
     const tr = normalizeTransform(session && session.videoTransform);
     const gr = normalizeGrade(session && session.videoGrade);
     const comp = normCompositing(session && session.compositing);
@@ -255,6 +270,7 @@
       ? cc.evalTransitionAt(segLocalT, segDurSec, session && session.transition)
       : { opacity: 1, scale: 1, txPct: 0, wipePct: 0, overlayColor: '', overlayAlpha: 0 };
     const hasTr = tr.scale !== 1 || tr.panX !== 0 || tr.panY !== 0 || tr.rotateDeg !== 0 || comp.flipH || comp.flipV || trEval.scale !== 1 || trEval.txPct !== 0;
+    const hasLowerLayer = !!(opts && opts.hasLowerLayer);
     const glEng = (typeof globalThis !== 'undefined' && globalThis.SFX_COLOR_GL) ? globalThis.SFX_COLOR_GL : null;
     let drawSource = videoEl;
     let filterStr = buildCssFilter(gr);
@@ -268,47 +284,76 @@
     if (comp.blurPx > 0) {
       filterStr = (filterStr === 'none' ? '' : filterStr + ' ') + 'blur(' + comp.blurPx + 'px)';
     }
-    ctx2d.save();
-    if (comp.opacity < 1 || trEval.opacity < 1) {
-      ctx2d.globalAlpha = clamp(comp.opacity * trEval.opacity, 0, 1);
+
+    const useFeatheredMask = comp.maskShape !== 'none' && comp.maskFeather > 0 && opts && opts.frameCanvas && opts.maskCanvas;
+    let targetCtx = ctx2d;
+    if (useFeatheredMask) {
+      if (opts.frameCanvas.width !== outW || opts.frameCanvas.height !== outH) {
+        opts.frameCanvas.width = outW; opts.frameCanvas.height = outH;
+      }
+      if (opts.maskCanvas.width !== outW || opts.maskCanvas.height !== outH) {
+        opts.maskCanvas.width = outW; opts.maskCanvas.height = outH;
+      }
+      targetCtx = opts.frameCanvas.getContext('2d');
+      targetCtx.clearRect(0, 0, outW, outH);
+      ctx2d.save();
+      ctx2d.fillStyle = '#090d0b';
+      ctx2d.fillRect(0, 0, outW, outH);
     }
-    if (comp.blendMode && comp.blendMode !== 'normal' && 'globalCompositeOperation' in ctx2d) {
-      ctx2d.globalCompositeOperation = comp.blendMode;
+
+    targetCtx.save();
+    if (!useFeatheredMask && (comp.opacity < 1 || trEval.opacity < 1)) {
+      targetCtx.globalAlpha = clamp(comp.opacity * trEval.opacity, 0, 1);
+    }
+    if (!useFeatheredMask && 'globalCompositeOperation' in targetCtx) {
+      targetCtx.globalCompositeOperation = (hasLowerLayer && comp.blendMode && comp.blendMode !== 'normal') ? comp.blendMode : 'source-over';
     }
     if (trEval.wipePct > 0) {
       const visibleW = outW * (1 - clamp(trEval.wipePct, 0, 100) / 100);
-      ctx2d.beginPath();
-      ctx2d.rect(0, 0, visibleW, outH);
-      ctx2d.clip();
+      targetCtx.beginPath();
+      targetCtx.rect(0, 0, visibleW, outH);
+      targetCtx.clip();
     }
-    if (comp.maskShape && comp.maskShape !== 'none') {
-      ctx2d.beginPath();
-      if (comp.maskShape === 'circle') {
-        ctx2d.arc(outW * 0.5, outH * 0.5, Math.min(outW, outH) * 0.48, 0, Math.PI * 2);
-      } else if (comp.maskShape === 'split-left') {
-        ctx2d.rect(0, 0, outW * 0.5, outH);
-      } else if (comp.maskShape === 'split-right') {
-        ctx2d.rect(outW * 0.5, 0, outW * 0.5, outH);
-      } else if (comp.maskShape === 'cinematic-21x9') {
-        ctx2d.rect(0, outH * 0.12, outW, outH * 0.76);
-      } else {
-        ctx2d.rect(outW * 0.04, outH * 0.04, outW * 0.92, outH * 0.92);
-      }
-      ctx2d.clip();
+    if (comp.maskShape !== 'none' && !useFeatheredMask) {
+      traceMaskPath(targetCtx, comp.maskShape, outW, outH);
+      targetCtx.clip();
     }
     if (hasTr) {
-      ctx2d.fillStyle = '#090d0b';
-      ctx2d.fillRect(0, 0, outW, outH);
-      ctx2d.translate(outW * (0.5 + (tr.panX + trEval.txPct) / 100), outH * (0.5 + tr.panY / 100));
-      if (tr.rotateDeg !== 0) ctx2d.rotate((tr.rotateDeg * Math.PI) / 180);
+      if (!useFeatheredMask) {
+        targetCtx.fillStyle = '#090d0b';
+        targetCtx.fillRect(0, 0, outW, outH);
+      }
+      targetCtx.translate(outW * (0.5 + (tr.panX + trEval.txPct) / 100), outH * (0.5 + tr.panY / 100));
+      if (tr.rotateDeg !== 0) targetCtx.rotate((tr.rotateDeg * Math.PI) / 180);
       const sx = tr.scale * trEval.scale * (comp.flipH ? -1 : 1);
       const sy = tr.scale * trEval.scale * (comp.flipV ? -1 : 1);
-      ctx2d.scale(sx, sy);
-      ctx2d.translate(-outW * 0.5, -outH * 0.5);
+      targetCtx.scale(sx, sy);
+      targetCtx.translate(-outW * 0.5, -outH * 0.5);
     }
-    if ('filter' in ctx2d) ctx2d.filter = filterStr;
-    ctx2d.drawImage(drawSource, 0, 0, outW, outH);
-    ctx2d.restore();
+    if ('filter' in targetCtx) targetCtx.filter = filterStr;
+    targetCtx.drawImage(drawSource, 0, 0, outW, outH);
+    targetCtx.restore();
+
+    if (useFeatheredMask) {
+      const mCtx = opts.maskCanvas.getContext('2d');
+      mCtx.clearRect(0, 0, outW, outH);
+      mCtx.save();
+      if ('filter' in mCtx) mCtx.filter = 'blur(' + comp.maskFeather + 'px)';
+      mCtx.fillStyle = '#000000';
+      traceMaskPath(mCtx, comp.maskShape, outW, outH);
+      mCtx.fill();
+      mCtx.restore();
+      if ('filter' in mCtx) mCtx.filter = 'none';
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'destination-in';
+      targetCtx.drawImage(opts.maskCanvas, 0, 0, outW, outH);
+      targetCtx.restore();
+      ctx2d.globalAlpha = clamp(comp.opacity * trEval.opacity, 0, 1);
+      ctx2d.globalCompositeOperation = (hasLowerLayer && comp.blendMode && comp.blendMode !== 'normal') ? comp.blendMode : 'source-over';
+      ctx2d.drawImage(opts.frameCanvas, 0, 0, outW, outH);
+      ctx2d.restore();
+    }
+
     if (trEval.overlayColor && trEval.overlayAlpha > 0.01) {
       ctx2d.save();
       ctx2d.globalAlpha = clamp(trEval.overlayAlpha, 0, 1);
@@ -815,6 +860,7 @@
     // Create an isolated clone video element so UI stays responsive
     let expVideo = null;
     let canvas = null;
+    let maskScratch = null;
     let canvasStream = null;
     let audioCtx = null;
     let audioDest = null;
@@ -866,6 +912,7 @@
       canvas = document.createElement('canvas');
       canvas.width = outW;
       canvas.height = outH;
+      maskScratch = { frameCanvas: document.createElement('canvas'), maskCanvas: document.createElement('canvas') };
       const ctx2d = canvas.getContext('2d', { alpha: false });
       const useRvfc = typeof expVideo.requestVideoFrameCallback === 'function';
       canvasStream = canvas.captureStream(useRvfc ? 0 : fps);
@@ -949,7 +996,7 @@
       });
 
       await seekElement(expVideo, ranges[0].segment.srcStart);
-      drawFrameWithProps(ctx2d, expVideo, outW, outH, session, 0, ranges[0].duration);
+      drawFrameWithProps(ctx2d, expVideo, outW, outH, session, 0, ranges[0].duration, maskScratch);
       requestCanvasFrame();
 
       recorder.start(150);
@@ -1051,7 +1098,7 @@
           const drawCurrent = () => {
             if (expVideo.currentTime !== lastDrawnTime) {
               const segLocalT = clamp(expVideo.currentTime - r.segment.srcStart, 0, r.duration);
-              drawFrameWithProps(ctx2d, expVideo, outW, outH, session, segLocalT, r.duration);
+              drawFrameWithProps(ctx2d, expVideo, outW, outH, session, segLocalT, r.duration, maskScratch);
               requestCanvasFrame();
               lastDrawnTime = expVideo.currentTime;
             }
@@ -1120,6 +1167,11 @@
         try { expVideo.pause(); expVideo.removeAttribute('src'); expVideo.load(); } catch (e) {}
       }
       if (canvas) { canvas.width = 0; canvas.height = 0; }
+      if (maskScratch) {
+        maskScratch.frameCanvas.width = 0; maskScratch.frameCanvas.height = 0;
+        maskScratch.maskCanvas.width = 0; maskScratch.maskCanvas.height = 0;
+        maskScratch = null;
+      }
       if (audioCtx) {
         try { await audioCtx.close(); } catch (e) {}
       }
@@ -1167,6 +1219,7 @@
     normalizeGrade,
     buildCssTransform,
     buildCssFilter,
+    drawFrameWithProps,
     triggerDownload,
     pickSupportedWebMMime,
     exportWebM
