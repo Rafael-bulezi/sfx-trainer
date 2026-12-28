@@ -146,6 +146,153 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
+  function quinticInOut(u) {
+    const t = clamp(u, 0, 1);
+    return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+  }
+
+  function buildArcPlan(from, to, agentId) {
+    const x0 = Number(from && from.x) || 0;
+    const y0 = Number(from && from.y) || 0;
+    const x3 = Number(to && to.x) || 0;
+    const y3 = Number(to && to.y) || 0;
+    const dx = x3 - x0;
+    const dy = y3 - y0;
+    const dist = Math.hypot(dx, dy);
+    const nx = dist > 1 ? -dy / dist : 0;
+    const ny = dist > 1 ? dx / dist : 0;
+    const idNum = parseInt(String(agentId || '1').replace(/\D/g, ''), 10) || 1;
+    const sign = (idNum % 2 === 0 ? 1 : -1) * (dx >= 0 ? 1 : -1);
+    const bow = dist > 28 ? sign * Math.min(0.18 * dist, 64) : 0;
+    const durationMs = Math.round(clamp(180 + 0.45 * dist, 240, 620));
+    return {
+      p0: { x: x0, y: y0 },
+      p1: { x: x0 + 0.30 * dx + nx * bow, y: y0 + 0.30 * dy + ny * bow },
+      p2: { x: x0 + 0.72 * dx + nx * (bow * 0.45), y: y0 + 0.72 * dy + ny * (bow * 0.45) },
+      p3: { x: x3, y: y3 },
+      dist,
+      durationMs
+    };
+  }
+
+  function sampleBezierArc(plan, u) {
+    const t = quinticInOut(u);
+    const mt = 1 - t;
+    const a = mt * mt * mt;
+    const b = 3 * mt * mt * t;
+    const c = 3 * mt * t * t;
+    const d = t * t * t;
+    return {
+      x: a * plan.p0.x + b * plan.p1.x + c * plan.p2.x + d * plan.p3.x,
+      y: a * plan.p0.y + b * plan.p1.y + c * plan.p2.y + d * plan.p3.y
+    };
+  }
+
+  function spreadCursors(entries, minR) {
+    const r = Math.max(12, Number(minR) || 28);
+    const pts = (entries || []).map((e) => ({ x: Number(e.x) || 0, y: Number(e.y) || 0, ox: 0, oy: 0 }));
+    for (let iter = 0; iter < 2; iter++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const ax = pts[i].x + pts[i].ox;
+          const ay = pts[i].y + pts[i].oy;
+          const bx = pts[j].x + pts[j].ox;
+          const by = pts[j].y + pts[j].oy;
+          let dx = bx - ax;
+          let dy = by - ay;
+          let d = Math.hypot(dx, dy);
+          if (d < r) {
+            if (d < 0.01) {
+              const ang = ((i * 7 + j * 13) % 12) * (Math.PI / 6);
+              dx = Math.cos(ang);
+              dy = Math.sin(ang);
+              d = 1;
+            }
+            const push = (r - d) * 0.52;
+            const ux = dx / d;
+            const uy = dy / d;
+            pts[i].ox -= ux * push;
+            pts[i].oy -= uy * push;
+            pts[j].ox += ux * push;
+            pts[j].oy += uy * push;
+          }
+        }
+      }
+    }
+    return pts.map((p) => ({ ox: Math.round(p.ox * 10) / 10, oy: Math.round(p.oy * 10) / 10 }));
+  }
+
+  function resolveOpTarget(ev) {
+    if (!ev || typeof ev !== 'object') return null;
+    const op = String(ev.op || '').toLowerCase();
+    const p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : {};
+    const shortFile = (f) => String(f || '').split(/[\\/]/).pop().replace(/\.(wav|mp3|ogg|m4a|flac|webm)$/i, '').slice(0, 22);
+    if (op === 'set_grade' || op === 'set_lut') {
+      const preset = String(p.preset || p.lut || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+      return {
+        selectors: preset ? ['[data-ed-lut="' + preset + '"]', '#edGradePresets', '#edLeftDock'] : ['#edGradePresets', '#edLeftDock'],
+        label: preset ? ('Grade · ' + preset) : 'Color Grade'
+      };
+    }
+    if (op === 'set_speed' || op === 'set_speed_curve') {
+      const spd = p.speed != null ? String(p.speed) : (p.playbackRate != null ? String(p.playbackRate) : '');
+      return {
+        selectors: spd ? ['[data-ed-speed="' + spd + '"]', '#edSpeedRow', '#edInspector'] : ['#edSpeedRow', '#edInspector'],
+        label: spd ? ('Speed · ' + spd + '×') : 'Speed curve'
+      };
+    }
+    if (op === 'set_caption_style') {
+      return {
+        selectors: ['#edLiveCaption', '#edGuideCapsBtn', '#edStageInner'],
+        label: 'Caption · ' + String(p.style || 'editorial')
+      };
+    }
+    if (op === 'set_transform' || op === 'camera_kf') {
+      const sc = p.scale != null ? Number(p.scale) : (p.zoom != null ? Number(p.zoom) : null);
+      return {
+        selectors: ['#edStageInner', '#edRigAddKfBtn', '#edViewport'],
+        label: sc ? ('Rig · ' + sc.toFixed(2) + '×') : '2.5D Rig'
+      };
+    }
+    if (op === 'set_voice_fx' || op === 'set_video_audio') {
+      return {
+        selectors: [p.voiceFx ? '[data-vfx="' + String(p.voiceFx).replace(/[^a-z0-9-]/gi, '') + '"]' : '', '#edAudioTabs', '#edInspector'].filter(Boolean),
+        label: 'Voice · ' + String(p.voiceFx || p.preset || 'FX')
+      };
+    }
+    if (op === 'set_transition' || op === 'set_compositing' || op === 'set_ducking') {
+      return { selectors: ['#edStageInner', '#edInspector'], label: op.replace('set_', '') };
+    }
+    if (op === 'bind_source') {
+      return { selectors: ['#edVideosBtn', '#edSwarmHeaderBtn'], label: 'Bound · ' + shortFile(p.source || 'clip') };
+    }
+    if (op === 'sync_plan') {
+      return { selectors: ['#edStageInner', '#edSwarmHeaderBtn'], label: 'Sync Full Plan' };
+    }
+    if (op === 'add_cue' || op === 'move_cue' || op === 'replace_cue' || op === 'swap_cue' || op === 'delete_cue') {
+      const t = Number(p.t != null ? p.t : (ev.anchor && ev.anchor.time));
+      const trk = Number.isInteger(p.track) ? p.track : (ev.anchor && Number.isInteger(ev.anchor.track) ? ev.anchor.track : 0);
+      return {
+        anchor: Number.isFinite(t) ? { surface: 'timeline', time: t, track: trk } : null,
+        selectors: ['#tlScrollViewport', '#edTimelineSlot'],
+        label: (op === 'delete_cue' ? '− ' : '+ ') + shortFile(p.file || ev.clipId || 'cue') + (Number.isFinite(t) ? (' @ ' + t.toFixed(1) + 's') : ''),
+        isClipGhost: op === 'add_cue' || op === 'move_cue'
+      };
+    }
+    if (op === 'add_marker') {
+      const t = Number(p.t != null ? p.t : (ev.anchor && ev.anchor.time));
+      return {
+        anchor: Number.isFinite(t) ? { surface: 'timeline', time: t, track: 0 } : null,
+        selectors: ['#tlRuler', '#tlScrollViewport'],
+        label: '◆ ' + String(p.label || (Number.isFinite(t) ? (t.toFixed(1) + 's') : 'Marker'))
+      };
+    }
+    if (ev.type === 'done') {
+      return { selectors: ['#edPlayBtn', '#edStageInner'], label: 'Ready · Play' };
+    }
+    return null;
+  }
+
   /**
    * Pure semantic-to-viewport coordinate resolver.
    * Zero raw pixels in event payloads: zooming, scrolling, or resizing the window
@@ -436,10 +583,16 @@
       boxEl.style.setProperty('--sw-color', meta.color);
       layer.appendChild(boxEl);
 
+      const ghostEl = document.createElement('div');
+      ghostEl.className = 'sw-ghost-chip hidden';
+      ghostEl.style.setProperty('--sw-color', meta.color);
+      (rt.dom.ghostLayer || layer).appendChild(ghostEl);
+
       const cx = (typeof window !== 'undefined' ? window.innerWidth * 0.5 : 400);
       const cy = (typeof window !== 'undefined' ? window.innerHeight * 0.5 : 300);
       const st = {
         id: meta.id,
+        color: meta.color,
         x: cx,
         y: cy,
         tx: cx,
@@ -449,7 +602,15 @@
         statusEl: el.querySelector('.sw-status'),
         rippleEl: el.querySelector('.sw-ripple'),
         boxEl,
+        ghostEl,
         anchor: null,
+        targetSelector: null,
+        arc: null,
+        arcStart: 0,
+        trail: [],
+        queue: [],
+        busyJob: null,
+        hoverUntil: 0,
         lastTs: 0,
         active: false,
         rippleUntil: 0,
@@ -459,66 +620,223 @@
       return st;
     }
 
+    function queryLiveTargetRect(selectors) {
+      if (!isBrowser() || !Array.isArray(selectors)) return null;
+      for (let i = 0; i < selectors.length; i++) {
+        const sel = selectors[i];
+        if (!sel) continue;
+        let el = null;
+        try { el = document.querySelector(sel); } catch (_) { el = null; }
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r && r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0) {
+          return {
+            x: r.left + r.width * 0.5,
+            y: r.top + r.height * 0.5,
+            box: { left: r.left - 3, top: r.top - 3, width: r.width + 6, height: r.height + 6 },
+            inView: true
+          };
+        }
+      }
+      return null;
+    }
+
+    function launchArc(c, pt, now, maxDurationMs) {
+      const plan = buildArcPlan({ x: c.x, y: c.y }, { x: pt.x, y: pt.y }, c.id);
+      if (maxDurationMs && plan.durationMs > maxDurationMs) plan.durationMs = maxDurationMs;
+      c.arc = plan;
+      c.arcStart = now;
+      c.tx = pt.x;
+      c.ty = pt.y;
+      return plan.durationMs;
+    }
+
+    function drawTrails(now) {
+      const cv = rt.dom.trailCanvas;
+      if (!cv || !isBrowser()) return false;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const wantW = Math.round(vw * dpr);
+      const wantH = Math.round(vh * dpr);
+      if (cv.width !== wantW || cv.height !== wantH) {
+        cv.width = wantW;
+        cv.height = wantH;
+      }
+      const ctx = cv.getContext('2d');
+      if (!ctx) return false;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      let any = false;
+      rt.cursors.forEach((c) => {
+        const tr = c.trail;
+        if (!tr || tr.length < 2) return;
+        while (tr.length && now - tr[0].t > 320) tr.shift();
+        if (tr.length < 2) return;
+        any = true;
+        ctx.strokeStyle = c.color || '#58CC02';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 1; i < tr.length; i++) {
+          const a = tr[i - 1];
+          const b = tr[i];
+          const life = Math.max(0, 1 - (now - b.t) / 320);
+          ctx.globalAlpha = life * 0.45 * (i / tr.length);
+          ctx.lineWidth = Math.max(0.8, 3.2 * (i / tr.length));
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      });
+      ctx.globalAlpha = 1;
+      return any;
+    }
+
     function startAnimLoop() {
       if (rt.rafId || !isBrowser()) return;
       const tick = (now) => {
         rt.rafId = 0;
         let needMore = false;
         const layout = rt.visible ? collectLayout() : null;
+        const activeArr = [];
 
         rt.cursors.forEach((c) => {
           if (!c.active) return;
           if (!rt.visible) {
             c.el.style.opacity = '0';
             c.boxEl.classList.add('hidden');
+            if (c.ghostEl) c.ghostEl.classList.add('hidden');
             return;
           }
-          if (c.anchor && layout) {
-            const pt = resolveAnchor(c.anchor, layout);
-            if (pt) {
-              c.tx = pt.x;
-              c.ty = pt.y;
-              if (pt.box && now < c.boxUntil) {
+          if (c.busyJob) {
+            needMore = true;
+            const job = c.busyJob;
+            if (job.phase === 'approach' && now >= job.commitAt - 90) {
+              job.phase = 'hover';
+              c.hoverUntil = job.commitAt + 40;
+              c.el.classList.add('is-hovering');
+            }
+            if (now >= job.commitAt) {
+              c.el.classList.remove('is-hovering');
+              if (c.ghostEl) c.ghostEl.classList.add('hidden');
+              c.rippleUntil = now + 480;
+              c.boxUntil = now + 900;
+              c.rippleEl.classList.remove('is-popping');
+              void c.rippleEl.offsetWidth;
+              c.rippleEl.classList.add('is-popping');
+              const commitEv = job.ev;
+              c.busyJob = null;
+              if (commitEv && commitEv.type === 'op') {
+                rt.applyingAgentOp = true;
+                try { applyTimelineOp(commitEv); } finally { rt.applyingAgentOp = false; }
+              }
+              if (c.queue.length) {
+                const nextJob = c.queue.shift();
+                const pt = nextJob.resolvePt(layout);
+                if (pt) {
+                  const fastCap = c.queue.length > 5 ? 160 : (c.queue.length > 2 ? 260 : 480);
+                  const dMs = launchArc(c, pt, now, fastCap);
+                  nextJob.pt = pt;
+                  nextJob.commitAt = now + dMs + 90;
+                  nextJob.phase = 'approach';
+                  c.busyJob = nextJob;
+                  c.lastTs = now;
+                  if (c.ghostEl && nextJob.ghostLabel) {
+                    c.ghostEl.textContent = nextJob.ghostLabel;
+                    c.ghostEl.classList.toggle('is-clip', !!nextJob.isClipGhost);
+                    c.ghostEl.style.left = Math.round(pt.x) + 'px';
+                    c.ghostEl.style.top = Math.round(pt.y) + 'px';
+                    c.ghostEl.classList.remove('hidden');
+                  }
+                  if (c.statusEl && nextJob.ev.status) {
+                    c.statusEl.textContent = nextJob.ev.status;
+                    c.statusEl.classList.remove('hidden');
+                  }
+                } else {
+                  if (nextJob.ev && nextJob.ev.type === 'op') {
+                    rt.applyingAgentOp = true;
+                    try { applyTimelineOp(nextJob.ev); } finally { rt.applyingAgentOp = false; }
+                  }
+                }
+              }
+            }
+          }
+
+          if (c.arc) {
+            const u = (now - c.arcStart) / Math.max(1, c.arc.durationMs);
+            if (u >= 1) {
+              c.x = c.arc.p3.x;
+              c.y = c.arc.p3.y;
+              c.arc = null;
+            } else {
+              const p = sampleBezierArc(c.arc, u);
+              c.x = p.x;
+              c.y = p.y;
+              needMore = true;
+            }
+            c.trail.push({ x: c.x, y: c.y, t: now });
+            if (c.trail.length > 18) c.trail.shift();
+          } else {
+            const ptLive = (c.targetSelector && queryLiveTargetRect(c.targetSelector)) || (c.anchor && layout ? resolveAnchor(c.anchor, layout) : null);
+            if (ptLive) {
+              c.tx = ptLive.x;
+              c.ty = ptLive.y;
+              if (ptLive.box && now < c.boxUntil) {
                 c.boxEl.classList.remove('hidden');
-                c.boxEl.style.left = Math.round(pt.box.left) + 'px';
-                c.boxEl.style.top = Math.round(pt.box.top) + 'px';
-                c.boxEl.style.width = Math.round(pt.box.width) + 'px';
-                c.boxEl.style.height = Math.round(pt.box.height) + 'px';
+                c.boxEl.style.left = Math.round(ptLive.box.left) + 'px';
+                c.boxEl.style.top = Math.round(ptLive.box.top) + 'px';
+                c.boxEl.style.width = Math.round(ptLive.box.width) + 'px';
+                c.boxEl.style.height = Math.round(ptLive.box.height) + 'px';
               } else {
                 c.boxEl.classList.add('hidden');
               }
             }
+            const dx = c.tx - c.x;
+            const dy = c.ty - c.y;
+            if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3) {
+              c.x += dx * 0.26;
+              c.y += dy * 0.26;
+              c.trail.push({ x: c.x, y: c.y, t: now });
+              if (c.trail.length > 18) c.trail.shift();
+              needMore = true;
+            } else {
+              c.x = c.tx;
+              c.y = c.ty;
+            }
           }
-          const dx = c.tx - c.x;
-          const dy = c.ty - c.y;
-          if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3) {
-            c.x += dx * 0.24;
-            c.y += dy * 0.24;
-            needMore = true;
-          } else {
-            c.x = c.tx;
-            c.y = c.ty;
-          }
+          if (now >= c.hoverUntil) c.el.classList.remove('is-hovering');
+          activeArr.push(c);
+        });
+
+        const offsets = spreadCursors(activeArr, 28);
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+        for (let i = 0; i < activeArr.length; i++) {
+          const c = activeArr[i];
+          const off = offsets[i] || { ox: 0, oy: 0 };
+          const drawX = c.x + off.ox;
+          const drawY = c.y + off.oy;
           const age = now - c.lastTs;
           const fade = age > CURSOR_HOLD_MS ? Math.max(0, 1 - (age - CURSOR_HOLD_MS) / CURSOR_FADE_MS) : 1;
           c.el.style.opacity = fade.toFixed(2);
-          c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)';
-          const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-          const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-          c.el.classList.toggle('is-flip-x', c.x > vw - 185);
-          c.el.classList.toggle('is-flip-y', c.y > vh - 82);
-          if (c.statusEl && age > STATUS_TTL_MS && !c.offscreenHint) {
+          c.el.style.transform = 'translate3d(' + drawX.toFixed(1) + 'px,' + drawY.toFixed(1) + 'px,0)';
+          c.el.classList.toggle('is-flip-x', drawX > vw - 185);
+          c.el.classList.toggle('is-flip-y', drawY > vh - 82);
+          if (c.statusEl && age > STATUS_TTL_MS && !c.offscreenHint && !c.busyJob) {
             c.statusEl.classList.add('hidden');
           }
           if (fade > 0 && age < CURSOR_HOLD_MS + CURSOR_FADE_MS + 200) needMore = true;
-          else if (fade <= 0) {
+          else if (fade <= 0 && !c.busyJob) {
             c.active = false;
             c.boxEl.classList.add('hidden');
+            if (c.ghostEl) c.ghostEl.classList.add('hidden');
           }
           if (now < c.rippleUntil) needMore = true;
           else c.rippleEl.classList.remove('is-popping');
-        });
+        }
 
+        if (drawTrails(now)) needMore = true;
         if (needMore) {
           rt.rafId = requestAnimationFrame(tick);
         }
@@ -730,7 +1048,11 @@
         }
       }
 
-      if (ev.type === 'op' && !(opts && opts.visualOnly)) {
+      const opMeta = resolveOpTarget(ev);
+      const effAnchor = (opMeta && opMeta.anchor) ? opMeta.anchor : ev.anchor;
+      const shouldChoreograph = isBrowser() && rt.visible && rt.dom.layer && ev.agent !== 'HUMAN' && ev.type === 'op' && ev.op !== 'sync_plan' && rt.mode !== 'replay' && !(opts && opts.visualOnly);
+
+      if (!shouldChoreograph && ev.type === 'op' && !(opts && opts.visualOnly)) {
         rt.applyingAgentOp = true;
         try {
           applyTimelineOp(ev);
@@ -743,37 +1065,73 @@
         const c = ensureCursorDom(ev.agent);
         if (c) {
           const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-          c.anchor = ev.anchor || c.anchor;
+          c.anchor = effAnchor || c.anchor;
+          c.targetSelector = (opMeta && !opMeta.anchor && opMeta.selectors) ? opMeta.selectors : null;
           c.active = true;
           c.lastTs = now;
-          if (ev.type === 'op' || ev.type === 'done') {
-            c.rippleUntil = now + 520;
-            c.boxUntil = now + 1100;
-            c.rippleEl.classList.remove('is-popping');
-            void c.rippleEl.offsetWidth;
-            c.rippleEl.classList.add('is-popping');
-          }
-          if (c.statusEl) {
-            if (ev.status) {
-              c.statusEl.textContent = ev.status;
-              c.statusEl.classList.remove('hidden');
-            } else {
-              c.statusEl.classList.add('hidden');
+          const resolvePt = (lay) => {
+            if (opMeta && opMeta.anchor && lay) {
+              const p = resolveAnchor(opMeta.anchor, lay);
+              if (p) return p;
             }
-          }
+            if (opMeta && opMeta.selectors) {
+              const r = queryLiveTargetRect(opMeta.selectors);
+              if (r) return r;
+            }
+            if (ev.anchor && lay) return resolveAnchor(ev.anchor, lay);
+            return null;
+          };
           const layout = collectLayout();
-          if (c.anchor && layout) {
-            const pt = resolveAnchor(c.anchor, layout);
+          const pt = resolvePt(layout);
+
+          if (shouldChoreograph && pt) {
+            if (!c.hasSpawned) {
+              c.x = Math.max(40, Math.min(window.innerWidth - 40, pt.x + (Math.random() > 0.5 ? -90 : 90)));
+              c.y = Math.max(40, Math.min(window.innerHeight - 40, pt.y - 55));
+              c.hasSpawned = true;
+            }
+            const job = {
+              ev,
+              resolvePt,
+              ghostLabel: (opMeta && opMeta.label) || ev.status || ev.op,
+              isClipGhost: !!(opMeta && opMeta.isClipGhost),
+              phase: 'approach',
+              commitAt: 0
+            };
+            if (c.busyJob) {
+              c.queue.push(job);
+            } else {
+              const dMs = launchArc(c, pt, now, 480);
+              job.commitAt = now + dMs + 90;
+              c.busyJob = job;
+              if (c.ghostEl && job.ghostLabel) {
+                c.ghostEl.textContent = job.ghostLabel;
+                c.ghostEl.classList.toggle('is-clip', job.isClipGhost);
+                c.ghostEl.style.left = Math.round(pt.x) + 'px';
+                c.ghostEl.style.top = Math.round(pt.y) + 'px';
+                c.ghostEl.classList.remove('hidden');
+              }
+            }
+          } else {
+            if (shouldChoreograph && ev.type === 'op') {
+              rt.applyingAgentOp = true;
+              try { applyTimelineOp(ev); } finally { rt.applyingAgentOp = false; }
+            }
+            if (ev.type === 'op' || ev.type === 'done') {
+              c.rippleUntil = now + 520;
+              c.boxUntil = now + 1100;
+              c.rippleEl.classList.remove('is-popping');
+              void c.rippleEl.offsetWidth;
+              c.rippleEl.classList.add('is-popping');
+            }
             if (pt) {
               if (!c.hasSpawned) {
-                c.x = pt.x;
-                c.y = pt.y;
+                c.x = Math.max(40, pt.x - 60);
+                c.y = Math.max(40, pt.y - 40);
                 c.hasSpawned = true;
               }
-              c.tx = pt.x;
-              c.ty = pt.y;
+              launchArc(c, pt, now, 380);
               c.el.style.opacity = '1';
-              c.el.style.transform = 'translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0)';
               if (pt.box && now < c.boxUntil) {
                 c.boxEl.classList.remove('hidden');
                 c.boxEl.style.left = Math.round(pt.box.left) + 'px';
@@ -781,15 +1139,19 @@
                 c.boxEl.style.width = Math.round(pt.box.width) + 'px';
                 c.boxEl.style.height = Math.round(pt.box.height) + 'px';
               }
-              c.offscreenHint = (!pt.inView && c.anchor.surface === 'timeline' && c.anchor.time != null);
+              c.offscreenHint = (!pt.inView && c.anchor && c.anchor.surface === 'timeline' && c.anchor.time != null);
               if (c.offscreenHint && c.statusEl) {
                 c.statusEl.textContent = '→ ' + Number(c.anchor.time).toFixed(1) + 's ' + (ev.status ? '· ' + ev.status : '');
                 c.statusEl.classList.remove('hidden');
               }
-              const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-              const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
-              c.el.classList.toggle('is-flip-x', c.x > vw - 185);
-              c.el.classList.toggle('is-flip-y', c.y > vh - 82);
+            }
+          }
+          if (c.statusEl && !c.offscreenHint) {
+            if (ev.status) {
+              c.statusEl.textContent = ev.status;
+              c.statusEl.classList.remove('hidden');
+            } else {
+              c.statusEl.classList.add('hidden');
             }
           }
           startAnimLoop();
@@ -1103,11 +1465,25 @@
       }
       const host = (opts && opts.host) || document.body;
 
+      const trailCanvas = document.createElement('canvas');
+      trailCanvas.id = 'swTrailCanvas';
+      trailCanvas.className = 'sw-trail-canvas';
+      trailCanvas.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(trailCanvas);
+
+      const ghostLayer = document.createElement('div');
+      ghostLayer.id = 'swGhostLayer';
+      ghostLayer.className = 'sw-ghost-layer';
+      ghostLayer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(ghostLayer);
+
       const layer = document.createElement('div');
       layer.id = 'swarmCursorLayer';
       layer.className = 'sw-cursor-layer';
       layer.setAttribute('aria-hidden', 'true');
       document.body.appendChild(layer);
+      rt.dom.trailCanvas = trailCanvas;
+      rt.dom.ghostLayer = ghostLayer;
 
       const root = document.createElement('div');
       root.id = 'swarmDock';
@@ -1166,6 +1542,8 @@
 
       rt.dom = {
         layer,
+        trailCanvas,
+        ghostLayer,
         root,
         panel: root.querySelector('#swPanel'),
         toggleBtn: root.querySelector('#swToggleBtn'),
@@ -1353,6 +1731,8 @@
         rt.rafId = 0;
       }
       if (rt.dom.layer) rt.dom.layer.remove();
+      if (rt.dom.ghostLayer) rt.dom.ghostLayer.remove();
+      if (rt.dom.trailCanvas) rt.dom.trailCanvas.remove();
       if (rt.dom.root) rt.dom.root.remove();
       rt.cursors.clear();
       rt.mounted = false;
@@ -1404,6 +1784,11 @@
     shouldBlockOp,
     buildDemoSequence,
     findClipIndex,
+    quinticInOut,
+    buildArcPlan,
+    sampleBezierArc,
+    spreadCursors,
+    resolveOpTarget,
     MUTATING_OPS,
     createController
   }, defaultController);

@@ -230,3 +230,32 @@ test('bind_source stays non-mutating, sync_plan buffers until applyOps, and cue.
   });
   assert.equal(proj.clips[0].track, 3);
 });
+
+test('3-phase choreography resolves op targets, builds curved Bezier arcs, and spreads converging cursors', () => {
+  const gradeT = SWARM.resolveOpTarget({ type: 'op', op: 'set_grade', payload: { preset: 'doc-print' } });
+  assert.equal(gradeT.selectors[0], '[data-ed-lut="doc-print"]');
+  assert.match(gradeT.label, /doc-print/i);
+
+  const cueT = SWARM.resolveOpTarget({ type: 'op', op: 'add_cue', payload: { file: 'reels/02_ui_modern_highlight_tap.wav', t: 5.8, track: 1 } });
+  assert.equal(cueT.anchor.surface, 'timeline');
+  assert.equal(cueT.anchor.track, 1);
+  assert.equal(cueT.isClipGhost, true);
+
+  const doneT = SWARM.resolveOpTarget({ type: 'done', op: '' });
+  assert.equal(doneT.selectors[0], '#edPlayBtn');
+
+  const arc = SWARM.buildArcPlan({ x: 100, y: 100 }, { x: 500, y: 300 }, 'S03');
+  assert.ok(arc.durationMs >= 240 && arc.durationMs <= 620);
+  const start = SWARM.sampleBezierArc(arc, 0);
+  const mid = SWARM.sampleBezierArc(arc, 0.5);
+  const end = SWARM.sampleBezierArc(arc, 1);
+  assert.equal(Math.round(start.x), 100);
+  assert.equal(Math.round(end.x), 500);
+  // Arc bows off straight line midpoint (300, 200)
+  assert.ok(Math.hypot(mid.x - 300, mid.y - 200) > 5);
+
+  // Four stacked cursors fan apart cleanly
+  const offs = SWARM.spreadCursors([{ x: 200, y: 200 }, { x: 200, y: 200 }, { x: 200, y: 200 }, { x: 200, y: 200 }], 28);
+  const shifted = offs.filter((o) => Math.hypot(o.ox, o.oy) > 4);
+  assert.equal(shifted.length, 4);
+});
