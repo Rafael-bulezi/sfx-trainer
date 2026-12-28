@@ -181,3 +181,52 @@ test('timeline moveClip/replaceClip and swarm replace_cue lock guard work cleanl
   assert.equal(SWARM.shouldBlockOp(swapEv, locks).blocked, true);
   assert.equal(clip.eventId, 'ev-move-1');
 });
+
+test('bind_source stays non-mutating, sync_plan buffers until applyOps, and cue.track is preserved', () => {
+  const API = require(path.join(ROOT, 'agent-api.js'));
+  const PB = require(path.join(ROOT, 'pipeline-bridge.js'));
+
+  assert.equal(SWARM.MUTATING_OPS.has('sync_plan'), true);
+  assert.equal(API.MUTATING_OPS.has('sync_plan'), true);
+  assert.equal(SWARM.MUTATING_OPS.has('bind_source'), false);
+
+  const bound = [];
+  const plans = [];
+  const ctrl = SWARM.createController();
+  ctrl.init({
+    onBindSource: (meta) => bound.push(meta),
+    onSyncPlan: (plan, _ev, opts) => plans.push({ source: plan.source, autoApply: !!(opts && opts.autoApply) })
+  });
+
+  // bind_source fires even when applyOps is false
+  ctrl.ingestEvent({
+    agent: 'S01',
+    source: 'gemini',
+    type: 'status',
+    op: 'bind_source',
+    payload: { source: 'vanessa_doac_highlight_9x16_compressed.mp4', width: 720, height: 1280, duration: 39.01 }
+  });
+  assert.equal(bound.length, 1);
+  assert.equal(ctrl.getBoundSource().source, 'vanessa_doac_highlight_9x16_compressed.mp4');
+
+  // sync_plan buffers with autoApply:false while applyOps is off
+  const fakePlan = { source: 'vanessa_doac_highlight_9x16_compressed.mp4', cuts: [{ start: 1.55, end: 7.45 }], groups: [], cues: [] };
+  ctrl.ingestEvent({ agent: 'S10', source: 'gemini', type: 'op', op: 'sync_plan', payload: fakePlan });
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].autoApply, false);
+
+  // Toggling applyOps on mid-stream heals by calling onSyncPlan with autoApply:true
+  ctrl.setApplyOps(true);
+  assert.equal(plans.length, 2);
+  assert.equal(plans[1].autoApply, true);
+
+  // Explicit cue.track 0..3 is honored over roleToTrackIndex fallback
+  const proj = PB.importProject({
+    plan: {
+      duration: 9.55,
+      groups: [],
+      cues: [{ id: 'c1', t: 1.0, event_t: 1.05, file: 'hf-pop', role: 'accent', track: 3, fader_db: -11 }]
+    }
+  });
+  assert.equal(proj.clips[0].track, 3);
+});

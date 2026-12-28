@@ -161,7 +161,9 @@
     const gainDb = Number.isFinite(Number(cue.fader_db))
       ? Number(cue.fader_db)
       : (Number.isFinite(Number(cue.gain_db)) ? Number(cue.gain_db) : (ROLE_TARGET_DB[cue.role] || 0));
-    const track = roleToTrackIndex(cue.role, file);
+    const track = (Number.isInteger(cue.track) && cue.track >= 0 && cue.track <= 3)
+      ? cue.track
+      : roleToTrackIndex(cue.role, file);
     const uid = cue.id || ('plan-cue-' + index);
 
     return {

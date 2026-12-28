@@ -21,7 +21,7 @@
     'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed',
     'set_compositing', 'set_transition', 'set_speed_curve',
     'set_caption_style', 'set_ducking', 'add_marker',
-    'split_video', 'set_video_audio'
+    'split_video', 'set_video_audio', 'sync_plan'
   ]);
 
   function deepClone(v) {

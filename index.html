@@ -5950,6 +5950,22 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .ed-plan-banner{background:rgba(88,204,2,.14);color:#e4f7d8;}
 .ed-plan-banner-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ed-plan-clear{height:22px;padding:0 8px;border-radius:6px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:800 9.5px/1 var(--mono);cursor:pointer;flex:none;}
+.ed-agent-src-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap;
+  margin:0 0 6px;padding:6px 9px;border-radius:11px;
+  border:1.5px solid rgba(168,85,247,.55);background:rgba(168,85,247,.12);color:var(--ink);
+  font:700 10px/1.3 var(--mono);
+}
+.ed-agent-src-banner.is-matched{border-color:var(--green);background:var(--green-soft);}
+[data-theme="dark"] .ed-agent-src-banner{background:rgba(168,85,247,.18);color:#f3e8ff;}
+[data-theme="dark"] .ed-agent-src-banner.is-matched{background:rgba(88,204,2,.14);color:#e4f7d8;}
+.ed-agent-src-meta{min-width:0;overflow-wrap:anywhere;flex:1 1 200px;}
+.ed-agent-src-acts{display:flex;align-items:center;gap:6px;flex:none;}
+.ed-agent-src-badge{padding:3px 7px;border-radius:999px;background:var(--green-deep);color:#fff;font:800 9.5px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;}
+.ed-agent-src-btn{height:23px;padding:0 9px;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:800 9.5px/1 var(--mono);cursor:pointer;}
+.ed-agent-src-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff;}
+.ed-agent-src-banner:not(.hidden) + .ed-viewport .ed-empty{padding:14px 18px;gap:6px;}
+.ed-vlib-empty{padding:14px 10px;text-align:center;font:600 11px/1.4 var(--mono);color:var(--muted);}
 .ed-insp-tabs{grid-template-columns:repeat(3,1fr);}
 .ed-insp-tab{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
 .ed-insp-tab[data-insp-tab="lint"].is-active{background:#FF9600;color:#2b1500;box-shadow:0 2px 0 #c56f00;}
@@ -7806,15 +7822,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           <span id="edVideosBtnThumb" class="ed-vlib-btn-thumb" aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg>
           </span>
-          <span id="edVideosBtnName" class="ed-vlib-btn-name">Podcast connections overlay</span>
-          <span id="edVideosCount" class="ed-vlib-count">2</span>
+          <span id="edVideosBtnName" class="ed-vlib-btn-name">Choose video</span>
+          <span id="edVideosCount" class="ed-vlib-count">0</span>
           <span class="ed-vlib-chev" aria-hidden="true">▾</span>
         </button>
         <div id="edVideosMenu" class="ed-vlib-menu hidden" role="dialog" aria-label="Media picker">
           <div class="ed-vlib-head">
             <div class="ed-vlib-head-left">
               <span class="ed-vlib-title">Media Bin</span>
-              <span id="edVideosSub" class="ed-vlib-sub">2 clips · Local stream</span>
+              <span id="edVideosSub" class="ed-vlib-sub">Drop or browse a video</span>
             </div>
             <button id="edVideosCloseBtn" class="ed-vlib-close" type="button" aria-label="Close media picker">✕</button>
           </div>
@@ -7925,6 +7941,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
         <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
       </div>
+      <div id="edAgentSourceBanner" class="ed-agent-src-banner hidden" role="status" aria-live="polite">
+        <span id="edAgentSourceMeta" class="ed-agent-src-meta">Agent editing…</span>
+        <div class="ed-agent-src-acts">
+          <span id="edAgentSourceBadge" class="ed-agent-src-badge hidden">Matched</span>
+          <button id="edAgentSelectFileBtn" class="ed-agent-src-btn" type="button">Select local file</button>
+          <button id="edAgentApplyPlanBtn" class="ed-agent-src-btn is-primary hidden" type="button">Apply Plan</button>
+        </div>
+      </div>
       <div id="edViewport" class="ed-viewport">
         <div id="edStageInner" class="ed-stage-inner">
           <video id="edVideo" class="ed-video hidden" playsinline preload="auto"></video>
@@ -7972,10 +7996,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         </div>
         <div id="edEmpty" class="ed-empty">
           <p class="ed-empty-title">Drop any video clip here</p>
-          <p class="ed-empty-sub">Any size, any aspect ratio. Layer SFX &amp; music, dial in Voice FX, and export.</p>
+          <p class="ed-empty-sub">Any size, any aspect ratio. Drop MP4, MOV, WebM, or plan.json — stays local on your device.</p>
           <div class="ed-empty-acts">
             <button id="edEmptyLoadBtn" class="ed-btn primary" type="button">Upload video</button>
-            <button id="edEmptyDemoBtn" class="ed-btn" type="button">Load Podcast Overlay</button>
           </div>
         </div>
       </div>
@@ -8739,11 +8762,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="video-scopes.js?v=20261227k"></script>
 <script src="capcut-features.js?v=20261228a"></script>
 <script src="video-editor.js?v=20261228b"></script>
-<script src="pipeline-bridge.js?v=20261227k"></script>
-<script src="swarm-overlay.js?v=20261228c"></script>
+<script src="pipeline-bridge.js?v=20261228d"></script>
+<script src="swarm-overlay.js?v=20261228d"></script>
 <script src="voice-dsp.js?v=20261227k"></script>
 <script src="timeline.js?v=20261228a"></script>
-<script src="agent-api.js?v=20261228c"></script>
+<script src="agent-api.js?v=20261228d"></script>
 
 <script>
 (() => {
@@ -16651,7 +16674,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   const edVideo           = $('#edVideo');
   const edEmpty           = $('#edEmpty');
   const edEmptyLoadBtn    = $('#edEmptyLoadBtn');
-  const edEmptyDemoBtn    = $('#edEmptyDemoBtn');
+  const edAgentSourceBanner = $('#edAgentSourceBanner');
+  const edAgentSourceMeta = $('#edAgentSourceMeta');
+  const edAgentSourceBadge = $('#edAgentSourceBadge');
+  const edAgentSelectFileBtn = $('#edAgentSelectFileBtn');
+  const edAgentApplyPlanBtn = $('#edAgentApplyPlanBtn');
   const edPlayBtn         = $('#edPlayBtn');
   const edStepBackBtn     = $('#edStepBackBtn');
   const edStepFwdBtn      = $('#edStepFwdBtn');
@@ -16829,6 +16856,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edPipelineProject = null;
   let edPipelineRawPlan = null;
   let edPipelineRawWords = null;
+  let edBoundSource = null;
+  let edPendingSyncPlan = null;
   let edLintTimer = 0;
   let edLastLintResult = { errors: 0, warnings: 0, items: [] };
 
@@ -17385,15 +17414,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 
   function edListSources() {
-    const out = [];
-    for (const lc of edLocalClips) out.push(lc);
-    for (const def of OVERLAYS) {
-      if (def && def.video) out.push({ id: 'overlay-' + def.id, name: def.label || def.id, src: def.video, poster: def.poster || '', duration: def.durationSec || 7, width: def.width || 1024, height: def.height || 1536, fps: def.fps || 30, isLocal: false });
-    }
-    for (const def of MOTIONS) {
-      if (def && def.video) out.push({ id: 'motion-' + def.id, name: def.label || def.id, src: def.video, poster: def.poster || '', duration: def.durationSec || 3.63, width: def.width || 1080, height: def.height || 1920, fps: def.fps || 30, isLocal: false });
-    }
-    return out;
+    // Only user-loaded local clips belong in the Video Editor.
+    // Built-in trainer assets stay in OVERLAYS/MOTIONS for their dedicated screens.
+    return edLocalClips.slice();
   }
 
   // Live Canvas Video Frame Thumbnail Capture
@@ -17497,7 +17520,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const active = sources.find(s => s.id === curId) || sources[0] || null;
     if (edVideosBtnName) edVideosBtnName.textContent = active ? active.name : 'Choose video';
     if (edVideosCount) edVideosCount.textContent = String(sources.length);
-    if (edVideosSub) edVideosSub.textContent = sources.length + ' clip' + (sources.length === 1 ? '' : 's') + (edLocalClips.length ? ' · ' + edLocalClips.length + ' local' : ' · Local stream');
+    if (edVideosSub) edVideosSub.textContent = sources.length ? (sources.length + ' clip' + (sources.length === 1 ? '' : 's') + ' · Local stream') : 'Drop or browse a video';
     if (edVideosBtnThumb) {
       const th = active ? (edThumbCache.get(active.id) || active.poster || '') : '';
       if (th) edVideosBtnThumb.innerHTML = '<img src="' + esc(th) + '" alt="">';
@@ -17510,7 +17533,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const locals = sources.filter(s => s.isLocal), studio = sources.filter(s => !s.isLocal);
     const parts = [];
     if (locals.length) { parts.push('<div class="ed-vlib-sec">Uploaded (' + locals.length + ')</div>'); parts.push(locals.map(s => edRenderVideoCard(s, curId)).join('')); }
-    if (studio.length) { parts.push('<div class="ed-vlib-sec">Studio Clips (' + studio.length + ')</div>'); parts.push(studio.map(s => edRenderVideoCard(s, curId)).join('')); }
+    else { parts.push('<div class="ed-vlib-empty">No videos loaded yet. Drop or browse a local clip above.</div>'); }
     edVideosList.innerHTML = parts.join('');
   }
   function edDeleteLocalClip(clipId) {
@@ -17631,12 +17654,46 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     return CC.evalTransitionAt(hit.localOffset, segDur, edSession.transition);
   }
 
+  function edEvalKeyframeTransformAt(tSec) {
+    if (!edSession || !Array.isArray(edSession.videoKeyframes) || !edSession.videoKeyframes.length) return null;
+    const kfs = edSession.videoKeyframes.slice().sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
+    const t = Math.max(0, Number(tSec) || 0);
+    const pick = (k) => ({
+      scale: Number.isFinite(Number(k.scale)) ? Number(k.scale) : 1,
+      panX: Number.isFinite(Number(k.panX)) ? Number(k.panX) : 0,
+      panY: Number.isFinite(Number(k.panY)) ? Number(k.panY) : 0,
+      rotateDeg: Number.isFinite(Number(k.rotateDeg != null ? k.rotateDeg : k.rot)) ? Number(k.rotateDeg != null ? k.rotateDeg : k.rot) : 0
+    });
+    if (kfs.length === 1 || t <= (Number(kfs[0].t) || 0)) return pick(kfs[0]);
+    const last = kfs[kfs.length - 1];
+    if (t >= (Number(last.t) || 0)) return pick(last);
+    for (let i = 0; i < kfs.length - 1; i++) {
+      const a = kfs[i], b = kfs[i + 1];
+      const ta = Number(a.t) || 0, tb = Number(b.t) || 0;
+      if (t >= ta && t <= tb) {
+        const span = Math.max(0.001, tb - ta);
+        const u = Math.max(0, Math.min(1, (t - ta) / span));
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const pa = pick(a), pb = pick(b);
+        return {
+          scale: pa.scale + (pb.scale - pa.scale) * e,
+          panX: pa.panX + (pb.panX - pa.panX) * e,
+          panY: pa.panY + (pb.panY - pa.panY) * e,
+          rotateDeg: pa.rotateDeg + (pb.rotateDeg - pa.rotateDeg) * e
+        };
+      }
+    }
+    return pick(last);
+  }
+
   function edApplyCompositingAndTransition() {
     if (!edSession || !edVideo) return;
     const comp = (CC && CC.normalizeCompositing) ? CC.normalizeCompositing(edSession.compositing) : { opacity: 1, blendMode: 'normal', flipH: false, flipV: false, blurPx: 0, maskShape: 'none', maskFeather: 0 };
     edSession.compositing = comp;
     const trEval = edGetActiveTransitionEval();
-    const tr = VED && VED.normalizeTransform ? VED.normalizeTransform(edSession.videoTransform) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
+    const kfTr = edEvalKeyframeTransformAt(edCurrentTime);
+    const rawTr = kfTr || edSession.videoTransform;
+    const tr = VED && VED.normalizeTransform ? VED.normalizeTransform(rawTr) : { scale: 1, panX: 0, panY: 0, rotateDeg: 0 };
     const sx = tr.scale * trEval.scale * (comp.flipH ? -1 : 1);
     const sy = tr.scale * trEval.scale * (comp.flipV ? -1 : 1);
     const px = tr.panX + trEval.txPct;
@@ -17815,7 +17872,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLiveInserts.innerHTML = '';
       return;
     }
-    const bandY = (edSession && Number.isFinite(edSession.captionBandY) && edSession.captionBandY >= 0.2 && edSession.captionBandY <= 0.85)
+    const bandY = (edSession && Number.isFinite(edSession.captionBandY) && edSession.captionBandY >= 0.1 && edSession.captionBandY <= 0.9)
       ? edSession.captionBandY
       : ((edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54);
     edLiveCaption.style.top = (bandY * 100).toFixed(1) + '%';
@@ -18352,6 +18409,129 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (edExportOpen) edRefreshExportMeta();
   }
 
+  function edBasename(p) {
+    const parts = String(p || '').split(/[\\/]/);
+    return (parts[parts.length - 1] || '').trim().toLowerCase();
+  }
+  function edIsSourceMatch(targetMeta) {
+    if (!targetMeta || !targetMeta.source || !edSession || !edSession.source) return false;
+    return edBasename(targetMeta.source) === edBasename(edSession.source.name);
+  }
+  function edNormalizeAgentKeyframes(rawKfs) {
+    if (!Array.isArray(rawKfs) || !rawKfs.length) return [];
+    const nonZero = [];
+    for (const k of rawKfs) {
+      if (!k) continue;
+      if (Number.isFinite(Number(k.panX)) && Math.abs(Number(k.panX)) > 1e-6) nonZero.push(Math.abs(Number(k.panX)));
+      if (Number.isFinite(Number(k.panY)) && Math.abs(Number(k.panY)) > 1e-6) nonZero.push(Math.abs(Number(k.panY)));
+    }
+    const looksNormalized = nonZero.length > 0 && nonZero.every(v => v <= 0.6);
+    return rawKfs
+      .filter(k => k && Number.isFinite(Number(k.t)))
+      .map(k => ({
+        t: Math.max(0, Math.round(Number(k.t) * 1000) / 1000),
+        angle: k.angle ? String(k.angle) : 'A',
+        curve: k.curve ? String(k.curve) : 'T1',
+        scale: Number.isFinite(Number(k.scale)) ? Number(k.scale) : 1,
+        panX: (Number.isFinite(Number(k.panX)) ? Number(k.panX) : 0) * (looksNormalized ? 100 : 1),
+        panY: (Number.isFinite(Number(k.panY)) ? Number(k.panY) : 0) * (looksNormalized ? 100 : 1),
+        rotateDeg: Number.isFinite(Number(k.rotateDeg != null ? k.rotateDeg : k.rot)) ? Number(k.rotateDeg != null ? k.rotateDeg : k.rot) : 0
+      }))
+      .sort((a, b) => a.t - b.t);
+  }
+  function edRenderAgentSourceBanner() {
+    if (!edAgentSourceBanner) return;
+    const srcMeta = edBoundSource || (edPendingSyncPlan && edPendingSyncPlan.source ? { source: edPendingSyncPlan.source } : null);
+    if (!srcMeta && !edPendingSyncPlan) {
+      edAgentSourceBanner.classList.add('hidden');
+      return;
+    }
+    edAgentSourceBanner.classList.remove('hidden');
+    const matched = srcMeta ? edIsSourceMatch(srcMeta) : false;
+    edAgentSourceBanner.classList.toggle('is-matched', matched);
+    const parts = [];
+    if (srcMeta && srcMeta.source) parts.push('Agent editing: ' + srcMeta.source);
+    if (srcMeta && srcMeta.width && srcMeta.height) parts.push(srcMeta.width + '×' + srcMeta.height);
+    if (srcMeta && Number(srcMeta.duration) > 0) parts.push(Number(srcMeta.duration).toFixed(1) + 's');
+    if (edPendingSyncPlan) {
+      const nc = Array.isArray(edPendingSyncPlan.cuts) ? edPendingSyncPlan.cuts.length : 0;
+      const ng = Array.isArray(edPendingSyncPlan.groups) ? edPendingSyncPlan.groups.length : 0;
+      const nq = Array.isArray(edPendingSyncPlan.cues) ? edPendingSyncPlan.cues.length : 0;
+      parts.push('Plan ready (' + nc + ' cuts · ' + ng + ' beats · ' + nq + ' SFX)');
+    }
+    if (edAgentSourceMeta) edAgentSourceMeta.textContent = parts.join(' · ') || 'Agent sync ready';
+    if (edAgentSourceBadge) edAgentSourceBadge.classList.toggle('hidden', !matched);
+    if (edAgentSelectFileBtn) edAgentSelectFileBtn.classList.toggle('hidden', matched);
+    if (edAgentApplyPlanBtn) edAgentApplyPlanBtn.classList.toggle('hidden', !edPendingSyncPlan);
+  }
+  function edApplySyncPlan(plan, opts) {
+    if (!plan || typeof plan !== 'object') return false;
+    const autoApply = !!(opts && opts.autoApply);
+    if (plan.source && !edBoundSource) edBoundSource = { source: String(plan.source) };
+    const realDur = (edVideo && Number.isFinite(edVideo.duration) && edVideo.duration > 0.1) ? edVideo.duration : 0;
+    const canHydrateNow = !!edSession && realDur > 0.1;
+    if (!autoApply || !canHydrateNow) {
+      edPendingSyncPlan = plan;
+      edRenderAgentSourceBanner();
+      if (autoApply && !canHydrateNow) toast('Plan buffered — select the local video to apply cuts.', 2200);
+      return false;
+    }
+    if (VED && VED.pushHistory) VED.pushHistory(edSession);
+    edRecordUndo('video');
+    if (Array.isArray(plan.cuts) && plan.cuts.length) {
+      const segs = [];
+      for (let i = 0; i < plan.cuts.length; i++) {
+        const c = plan.cuts[i];
+        const s0 = Math.max(0, Math.min(realDur - 0.08, Number(c && c.start) || 0));
+        const s1 = Math.max(s0 + 0.08, Math.min(realDur, Number(c && c.end) || realDur));
+        segs.push({ id: 'seg-' + (i + 1), srcStart: Math.round(s0 * 1000) / 1000, srcEnd: Math.round(s1 * 1000) / 1000, muted: false, label: 'Cut ' + (i + 1) });
+      }
+      if (segs.length) {
+        edSession.segments = segs;
+        edSession._restoredSegments = true;
+        edActiveSegIdx = 0;
+        edCurrentTime = 0;
+      }
+    }
+    if (Array.isArray(plan.videoKeyframes) && plan.videoKeyframes.length) {
+      edSession.videoKeyframes = edNormalizeAgentKeyframes(plan.videoKeyframes);
+      edSession.videoTransform = Object.assign({}, edSession.videoKeyframes[0]);
+    }
+    if (plan.colorGrade && typeof plan.colorGrade === 'object') {
+      const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
+      const preset = plan.colorGrade.preset || plan.colorGrade.lut;
+      const mapped = Object.assign({}, base, (preset && ED_GRADE_LUTS[preset]) ? ED_GRADE_LUTS[preset] : {}, plan.colorGrade);
+      if (plan.colorGrade.grainStd != null && plan.colorGrade.grain == null) {
+        mapped.grain = Math.max(0, Math.min(1, Number(plan.colorGrade.grainStd) / 8));
+      }
+      edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(mapped) : mapped;
+    }
+    if (Number.isFinite(Number(plan.caption_band_y))) {
+      edSession.captionBandY = Math.max(0.1, Math.min(0.9, Number(plan.caption_band_y)));
+    }
+    edPipelineRawPlan = plan;
+    edPendingSyncPlan = null;
+    edActivatePipelineProject({ skipClips: false });
+    edApplyVideoVisuals();
+    edSyncTimeline();
+    edRenderVideoTrack();
+    edRenderLiveOverlays(edCurrentTime);
+    edSaveCurrentProject();
+    edRenderAgentSourceBanner();
+    toast('Synced edit plan applied (' + (edSession.segments ? edSession.segments.length : 1) + ' cuts)', 2000);
+    return true;
+  }
+  function edApplyPendingSyncPlan() {
+    if (!edPendingSyncPlan || !edSession || !edVideo || !(edVideo.duration > 0.1)) return;
+    if (edBoundSource && edBoundSource.source && !edIsSourceMatch(edBoundSource)) {
+      edRenderAgentSourceBanner();
+      return;
+    }
+    const swAuto = window.SFX_SWARM && window.SFX_SWARM.getState && window.SFX_SWARM.getState().applyOps;
+    if (swAuto) edApplySyncPlan(edPendingSyncPlan, { autoApply: true });
+    else edRenderAgentSourceBanner();
+  }
+
   let edPipelineSuspended = false;
   let edPipelineStashedClips = null;
   let edPipelineStashedDur = 0;
@@ -18716,6 +18896,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edRenderInspector();
     if (window.SFX_TIMELINE && window.SFX_TIMELINE.seek) window.SFX_TIMELINE.seek(edCurrentTime, { fromVideo: true });
     if (!(opts && opts.skipSaveLast)) edSaveCurrentProject();
+    edRenderAgentSourceBanner();
   }
 
   function edLoadLocalFile(file) {
@@ -19142,7 +19323,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         onStageOverlayOp: (ev) => {
           const txt = (ev.payload && (ev.payload.text || ev.payload.label)) || ev.status || ev.op;
           edShowSwarmStageCard(ev.agent + ' · ' + txt, ev.color);
-        }
+        },
+        onBindSource: (meta) => {
+          edBoundSource = meta || null;
+          edRenderAgentSourceBanner();
+        },
+        onSyncPlan: (plan, ev, opts) => edApplySyncPlan(plan, opts)
       });
       window.SFX_SWARM.setVisible(true);
     }
@@ -19200,6 +19386,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if (hit) { try { edVideo.currentTime = hit.sourceTime; } catch (e) {} }
       }
       edPopulateSourceSelect(); edRenderTransport(); edSyncTimeline(); edRenderInspector();
+      edApplyPendingSyncPlan();
     });
     edVideo.addEventListener('loadeddata', () => {
       if (edSession && edSession.source && !edThumbCache.has(edSession.source.id)) {
@@ -19215,7 +19402,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   if (edCloseBtn) edCloseBtn.addEventListener('click', showStart);
   if (edLoadBtn && edVideoFileInput) edLoadBtn.addEventListener('click', (e) => { e.stopPropagation(); edVideoFileInput.click(); });
   if (edEmptyLoadBtn && edVideoFileInput) edEmptyLoadBtn.addEventListener('click', () => edVideoFileInput.click());
-  if (edEmptyDemoBtn) edEmptyDemoBtn.addEventListener('click', () => { const s = edListSources(); if (s.length) edLoadSource(s[0]); });
+  if (edAgentSelectFileBtn && edVideoFileInput) edAgentSelectFileBtn.addEventListener('click', () => edVideoFileInput.click());
+  if (edAgentApplyPlanBtn) edAgentApplyPlanBtn.addEventListener('click', () => {
+    if (edPendingSyncPlan) edApplySyncPlan(edPendingSyncPlan, { autoApply: true });
+    else if (window.SFX_SWARM && window.SFX_SWARM.applyLatestPlan) window.SFX_SWARM.applyLatestPlan();
+  });
   if (edVideoFileInput) edVideoFileInput.addEventListener('change', () => { const fs = Array.from(edVideoFileInput.files || []); edVideoFileInput.value = ''; if (fs.length) edHandleVideoFiles(fs); });
   if (edVideosBtn) edVideosBtn.addEventListener('click', () => edSetVideosMenuOpen(!edVideosOpen));
   if (edVideosCloseBtn) edVideosCloseBtn.addEventListener('click', () => edSetVideosMenuOpen(false));
@@ -20479,7 +20670,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if (ev.op === 'set_caption_style' && edSession && CC && CC.normalizeCaptionStyle) {
           if (p.style || p.id || p.capStyle) edSession.capStyle = CC.normalizeCaptionStyle(p.style || p.id || p.capStyle);
           if (Number.isFinite(Number(p.bandY != null ? p.bandY : p.captionBandY))) {
-            edSession.captionBandY = Math.max(0.2, Math.min(0.85, Number(p.bandY != null ? p.bandY : p.captionBandY)));
+            edSession.captionBandY = Math.max(0.1, Math.min(0.9, Number(p.bandY != null ? p.bandY : p.captionBandY)));
           }
           edSyncCapcutControlsUi(); edRenderLiveOverlays(edCurrentTime);
           return { applied: true, action: 'set_caption_style' };
@@ -20490,9 +20681,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           return { applied: true, action: 'set_ducking' };
         }
         if (ev.op === 'add_marker' && edSession && CC && CC.addMarker) {
-          edSession.markers = CC.addMarker(edSession.markers, p.t != null ? p.t : edCurrentTime, p.label, p.color);
+          const mt = Number(p.t != null ? p.t : edCurrentTime);
+          const lbl = String(p.label || '');
+          const exists = Array.isArray(edSession.markers) && edSession.markers.some(m => Math.abs((Number(m.t) || 0) - mt) < 0.05 && String(m.label || '') === lbl);
+          if (!exists) edSession.markers = CC.addMarker(edSession.markers, mt, p.label, p.color);
           edRenderMarkersUi(); edRenderVideoTrack();
-          return { applied: true, action: 'add_marker' };
+          return { applied: true, action: exists ? 'dedup-marker' : 'add_marker' };
+        }
+        if (ev.op === 'sync_plan' && p && typeof p === 'object') {
+          const ok = edApplySyncPlan(p, { autoApply: true });
+          return { applied: ok, action: ok ? 'sync_plan' : 'buffered_sync_plan' };
         }
         if (ev.op === 'set_video_audio' && edSession) {
           if (p.muted != null) edSession.videoMuted = !!p.muted;

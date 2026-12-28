@@ -32,7 +32,7 @@
   const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
   const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
   const VALID_SURFACES = new Set(['timeline', 'word', 'viewport', 'lint', 'inspector']);
-  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx', 'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed', 'set_compositing', 'set_transition', 'set_speed_curve', 'set_caption_style', 'set_ducking', 'add_marker']);
+  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx', 'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed', 'set_compositing', 'set_transition', 'set_speed_curve', 'set_caption_style', 'set_ducking', 'add_marker', 'sync_plan']);
   const PRESENCE_CHANNEL = 'soundfit-swarm-presence';
   const STATUS_TTL_MS = 3800;
   const CURSOR_HOLD_MS = 25000;
@@ -323,6 +323,8 @@
       opts: {},
       presenceBc: null,
       applyingAgentOp: false,
+      boundSource: null,
+      latestSyncPlan: null,
       dom: {}
     };
 
@@ -672,6 +674,10 @@
         rt.opts.onStageOverlayOp(ev);
         return { applied: true, action: ev.op };
       }
+      if (ev.op === 'sync_plan' && ev.payload && typeof rt.opts.onSyncPlan === 'function') {
+        rt.opts.onSyncPlan(ev.payload, ev, { autoApply: true });
+        return { applied: true, action: 'sync_plan' };
+      }
       return { applied: false };
     }
 
@@ -708,6 +714,20 @@
       if (guard.blocked) {
         pushFeed(ev, 'HELD · ' + guard.reason, true);
         return ev;
+      }
+
+      if (ev.op === 'bind_source' && ev.payload && typeof ev.payload === 'object') {
+        rt.boundSource = ev.payload;
+        if (typeof rt.opts.onBindSource === 'function') {
+          try { rt.opts.onBindSource(ev.payload, ev); } catch (_) {}
+        }
+      }
+      if (ev.op === 'sync_plan' && ev.payload && typeof ev.payload === 'object') {
+        rt.latestSyncPlan = ev.payload;
+        const allowAuto = ev.type === 'op' && rt.applyOps && rt.mode !== 'replay' && !(opts && opts.visualOnly);
+        if (typeof rt.opts.onSyncPlan === 'function' && !allowAuto) {
+          try { rt.opts.onSyncPlan(ev.payload, ev, { autoApply: false }); } catch (_) {}
+        }
       }
 
       if (ev.type === 'op' && !(opts && opts.visualOnly)) {
@@ -816,7 +836,7 @@
         rt.replayTimer = 0;
         if (rt.mode !== 'replay') return;
         const cur = rt.log[rt.replayIdx++];
-        if (cur) ingestEvent(cur, { skipLog: true, visualOnly: !rt.applyOps });
+        if (cur) ingestEvent(cur, { skipLog: true, visualOnly: true });
         renderPanel();
         scheduleNextReplay();
       }, waitMs);
@@ -991,7 +1011,13 @@
     function lockClip(clipId) { sendHumanLock(clipId, 'lock'); }
     function unlockClip(clipId) { sendHumanLock(clipId, 'unlock'); }
     function clearLocks() { rt.locks.clear(); renderPanel(); }
-    function setApplyOps(flag) { rt.applyOps = !!flag; renderPanel(); }
+    function setApplyOps(flag) {
+      rt.applyOps = !!flag;
+      if (rt.applyOps && rt.latestSyncPlan && typeof rt.opts.onSyncPlan === 'function') {
+        try { rt.opts.onSyncPlan(rt.latestSyncPlan, null, { autoApply: true }); } catch (_) {}
+      }
+      renderPanel();
+    }
     function setVisible(flag) {
       rt.visible = !!flag;
       if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !rt.visible);
@@ -1068,8 +1094,8 @@
     }
 
     function init(opts) {
-      if (!isBrowser()) return;
       if (opts && typeof opts === 'object') rt.opts = Object.assign({}, rt.opts, opts);
+      if (!isBrowser()) return;
       if (rt.mounted) {
         if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
         renderPanel();
@@ -1217,10 +1243,12 @@
           if (!activePair) return;
           const prompt =
             'Connect to my live SOUNDFIT room ' + activePair.projectId +
-            '. POST swarm events with header "Authorization: Bearer ' + activePair.writeKey +
+            '. Never echo the bearer token in chat replies or logs. POST swarm events with header "Authorization: Bearer ' + activePair.writeKey +
             '" to ' + activePair.eventEndpoint +
-            ' (JSON: {"agent":"S01","source":"gemini","type":"status","status":"Editing cut","anchor":{"surface":"viewport","normX":0.5,"normY":0.3}}). ' +
-            'Use agents S01..S10 and source:"gemini" so my Home banner lights up.';
+            ' (agents S01..S10, source:"gemini"). ' +
+            'Step 1: emit {"agent":"S01","source":"gemini","type":"status","op":"bind_source","status":"Bound source clip","payload":{"source":"<raw-filename.mp4>","width":<w>,"height":<h>,"fps":<fps>,"duration":<rawSec>,"bytes":<fileBytes>}}. ' +
+            'Step 2: stream progress and MUTATING_OPS (add_cue with exact catalog IDs in cues[].file, set_grade, set_transform with panX/panY as -40..40 percent and rotateDeg, camera_kf, set_caption_style, add_marker). ' +
+            'Step 3: finish with {"agent":"S10","source":"gemini","type":"op","op":"sync_plan","status":"Synced full edit plan","payload":<minified plan.json <=14KB with cuts in source time and groups/cues/videoKeyframes/inserts in edited timeline time; omit groups[].words on long reels>} followed by type:"done".';
           try {
             await navigator.clipboard.writeText(prompt);
             if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Copied! Paste into Gemini chat or your Python script.';
@@ -1311,6 +1339,8 @@
         replayIdx: rt.replayIdx,
         replaySpeed: rt.replaySpeed,
         lockCount: rt.locks.size,
+        boundSource: rt.boundSource,
+        hasSyncPlan: !!rt.latestSyncPlan,
         activeCursors: Array.from(rt.cursors.values()).filter((c) => c.active).map((c) => c.id)
       };
     }
@@ -1348,6 +1378,14 @@
       getLocks: () => new Map(rt.locks),
       setApplyOps,
       isApplyingOp: () => !!rt.applyingAgentOp,
+      getBoundSource: () => rt.boundSource,
+      getLatestPlan: () => rt.latestSyncPlan,
+      applyLatestPlan: () => {
+        if (rt.latestSyncPlan && typeof rt.opts.onSyncPlan === 'function') {
+          return rt.opts.onSyncPlan(rt.latestSyncPlan, null, { autoApply: true });
+        }
+        return false;
+      },
       getState,
       destroy
     };
