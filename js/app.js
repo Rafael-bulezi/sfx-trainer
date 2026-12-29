@@ -1789,7 +1789,7 @@
       sc.src = 'fit-scores.js?v=20261027b';
       sc.async = true;
       sc.onload = () => resolve(window.SFX_FIT || null);
-      sc.onerror = () => resolve(null);
+      sc.onerror = () => { fitScoresPromise = null; resolve(null); };
       document.head.appendChild(sc);
     });
     return fitScoresPromise;
@@ -1816,6 +1816,7 @@
   }
 
   function showTrainer() {
+    ensureFitScores();
     stopOverlayPlayback();
     if (typeof stopEditorPlayback === 'function') stopEditorPlayback();
     if (editorScreen) editorScreen.classList.add('hidden');
@@ -7693,10 +7694,17 @@
   const edScopesBody      = $('#edScopesBody');
   const edScopesCanvas    = $('#edScopesCanvas');
   const edScopesStats     = $('#edScopesStats');
+  const edScopeBadge      = $('#edScopeBadge');
   const edScopeModeRow    = $('#edScopeModeRow');
   const edCurvePresets    = $('#edCurvePresets');
   const edScopeCtrl       = SCOPES ? SCOPES.createScopeController() : null;
   let edScopesOpen        = false;
+  if (typeof window !== 'undefined') {
+    window.__soundfitScopes = () => (edScopeCtrl && edScopeCtrl.getLastTelemetry ? edScopeCtrl.getLastTelemetry() : null);
+    window.addEventListener('pagehide', () => {
+      if (edScopeCtrl && edScopeCtrl.dispose) edScopeCtrl.dispose();
+    });
+  }
   const edLutHydrating    = new Set();
   const ED_CURVE_PRESETS  = {
     linear:   [[0, 0], [1, 1]],
@@ -8578,8 +8586,9 @@
       edVideo.style.opacity = '1';
       edVideo.style.filter = VED && VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
     }
-    if (edScopesOpen && edScopeCtrl && edScopesCanvas && edScopesCard && edScopesCard.offsetParent !== null && editorScreen.classList.contains('is-insp-pro')) {
-      edScopeCtrl.sampleSource(activeSrc, edScopesCanvas, edScopesStats, !!forceScopes);
+    const scopesInModSlot = !!(edScopesCard && edScopesCard.closest && edScopesCard.closest('.ed-mod-body'));
+    if ((edScopesOpen || scopesInModSlot) && edScopeCtrl && edScopesCanvas && edScopesCard && edScopesCard.offsetParent !== null && (scopesInModSlot || editorScreen.classList.contains('is-insp-pro') || editorScreen.dataset.edMobileTab === 'fx')) {
+      edScopeCtrl.sampleSource(activeSrc, edScopesCanvas, edScopesStats, !!forceScopes, edScopeBadge);
     }
   }
 
@@ -8835,9 +8844,15 @@
       const en = Number(ins && (ins.end != null ? ins.end : (st + (Number(ins.dur || ins.duration) || 1.2))));
       return Number.isFinite(st) && t >= st && t <= en;
     }).slice(0, 2);
-    const insKey = actIns.map(ins => String(ins.id || ins.text || ins.label || ins.start || '')).join(',');
+    const insKey = actIns.map(ins => String(ins.id || ins.text || ins.label || ins.start || '') + ':' + (ins.body || ins.sub || '')).join(',');
     const overlayKey = [
-      activeGroup ? ((activeGroup.id || '') + ':' + (activeGroup.start || 0) + ':' + (activeGroup.text || '')) : 'none',
+      activeGroup ? [
+        activeGroup.id || '', activeGroup.start || 0, activeGroup.text || '',
+        activeGroup.accent || '', activeGroup.lead || '', activeGroup.hero || '',
+        activeGroup.style || '', activeGroup.underline ? 1 : 0, activeGroup.pill ? 1 : 0,
+        activeGroup.emphasis_word || '',
+        Array.isArray(activeGroup.words) ? activeGroup.words.map(w => (w.t || w.w || '') + '@' + (w.start || 0)).join(',') : ''
+      ].join(':') : 'none',
       activeWordIdx,
       hideCapForScene ? 1 : 0,
       bandY.toFixed(3),
@@ -8885,7 +8900,7 @@
       const emW = String(activeGroup.emphasis_word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       edLiveCaption.innerHTML = activeGroup.words.map(w => {
         const wt = String(w.t || w.w || '');
-        const isCur = t >= (Number(w.start) || 0) && t <= (Number(w.end) || 0) + 0.06;
+        const isCur = t >= (Number(w.start) || 0) && t <= (Number(w.end) || 0) + 0.05;
         const isEm = emW && wt.toLowerCase().replace(/[^a-z0-9]/g, '') === emW;
         return '<span class="w' + (isCur ? ' is-cur' : '') + (isEm ? ' is-em' : '') + '">' + esc(wt) + '</span>';
       }).join('');
@@ -12153,16 +12168,24 @@
           const st = tl.getState ? tl.getState() : { clips: [] };
           const clips = st.clips || [];
           const findIdx = () => (window.SFX_SWARM && window.SFX_SWARM.findClipIndex) ? window.SFX_SWARM.findClipIndex(clips, ev.clipId, p) : -1;
-          if (ev.op === 'add_cue' && p.file) {
+          if (ev.op === 'add_cue') {
+            const cueFile = String(p.file || p.soundId || p.path || p.id || '').trim();
+            if (!cueFile) return { applied: false, reason: 'missing-cue-file' };
             const t = Number(p.t != null ? p.t : (ev.anchor && ev.anchor.time)) || 0;
-            const trk = PB ? PB.roleToTrackIndex(p.role, p.file) : ((ev.anchor && ev.anchor.track) || 0);
+            const trk = PB ? PB.roleToTrackIndex(p.role, cueFile) : ((ev.anchor && ev.anchor.track) || 0);
             const ex = findIdx();
             if (ex >= 0 && typeof tl.replaceClip === 'function') {
-              tl.replaceClip(ex, p.file, { startTime: t, track: trk, gainDb: p.fader_db != null ? Number(p.fader_db) : undefined, role: p.role });
-              return { applied: true, action: 'dedup-update' };
+              tl.replaceClip(ex, cueFile, { startTime: t, track: trk, gainDb: p.fader_db != null ? Number(p.fader_db) : undefined, role: p.role });
+              const updated = (tl.getState && tl.getState().clips && tl.getState().clips[ex]) || {};
+              return { applied: true, action: 'dedup-update', file: cueFile, startTime: updated.startTime != null ? updated.startTime : t, track: updated.track != null ? updated.track : trk };
             }
-            tl.addClip(p.file, trk, t, { gainDb: p.fader_db != null ? Number(p.fader_db) : -6.5, eventId: ev.clipId || undefined, keepTrack: true });
-            return { applied: true, action: 'add_cue' };
+            const beforeLen = clips.length;
+            tl.addClip(cueFile, trk, t, { gainDb: p.fader_db != null ? Number(p.fader_db) : -6.5, eventId: ev.clipId || undefined, keepTrack: true });
+            const nextClips = (tl.getState && tl.getState().clips) || [];
+            const added = nextClips.length > beforeLen ? nextClips[nextClips.length - 1] : null;
+            const actualStart = added && Number.isFinite(Number(added.startTime)) ? Number(added.startTime) : t;
+            const actualTrack = added && Number.isFinite(Number(added.track)) ? Number(added.track) : trk;
+            return { applied: true, action: 'add_cue', file: cueFile, startTime: actualStart, track: actualTrack, displaced: Math.abs(actualStart - t) > 0.02 };
           }
           const idx = findIdx();
           if (idx >= 0) {
@@ -12364,6 +12387,10 @@
     if (rec.el.parentNode !== rec.parent) {
       if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(rec.el, rec.next);
       else rec.parent.appendChild(rec.el);
+    }
+    if (id === 'edRigCard') {
+      const isRigVisible = window.innerWidth <= 900 ? (edMobileTab === 'rig') : (edPage === 'rig');
+      rec.el.classList.toggle('hidden', !isRigVisible);
     }
   }
   function edMoveToLeftDock(id) {
@@ -12593,6 +12620,19 @@
               if (meta.cardId === 'edScopesCard') movedScopes = true;
             }
             card.classList.remove('hidden');
+            if (meta.cardId === 'edSfxCol') {
+              edUiPrefs.sfxOpen = true;
+              if (editorScreen) editorScreen.classList.remove('is-sfx-collapsed');
+            }
+            if (meta.cardId === 'edScopesCard') {
+              edScopesOpen = true;
+              if (edScopesBody) edScopesBody.classList.remove('hidden');
+              if (edScopesToggleBtn) {
+                edScopesToggleBtn.setAttribute('aria-expanded', 'true');
+                edScopesToggleBtn.textContent = 'Hide';
+              }
+              movedScopes = true;
+            }
           }
         }
         edLeftDockEl.classList.remove('hidden');
@@ -13173,22 +13213,14 @@
         edGridForcedByRig = true;
       }
       edInspTab = 'basic';
-      edSetUiState({ inspOpen: true, sfxOpen: false });
-      if (editorScreen && window.innerWidth <= 900) {
-        edMobileTab = 'rig';
-        editorScreen.dataset.edMobileTab = 'rig';
-        document.querySelectorAll('[data-mob-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.mobTab === 'rig'));
-      }
+      edSetUiState(edUiPrefs.boxMode === '4' ? { inspOpen: true } : { inspOpen: true, sfxOpen: false });
+      if (editorScreen && window.innerWidth <= 900) edSetMobileTab('rig');
       edRenderInspector();
     } else if (edPage === 'audio') {
       edSetVideosMenuOpen(false);
       edInspTab = 'voicefx';
       edSetUiState({ sfxOpen: true, inspOpen: true, inspPro: true });
-      if (editorScreen && window.innerWidth <= 900) {
-        edMobileTab = 'audio';
-        editorScreen.dataset.edMobileTab = 'audio';
-        document.querySelectorAll('[data-mob-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.mobTab === 'audio'));
-      }
+      if (editorScreen && window.innerWidth <= 900) edSetMobileTab('audio');
       edApplyPrefsToUi();
       edSyncDspUi();
       edRenderInspector();
@@ -13798,6 +13830,13 @@
       edPage = 'edit';
       if (editorScreen) editorScreen.dataset.edPage = 'edit';
       edSetMobileFxSub(edMobFxSub);
+    } else if (edMobileTab === 'qa') {
+      edPage = 'qa';
+      if (editorScreen) editorScreen.dataset.edPage = 'qa';
+      edInspTab = 'lint';
+      edSetUiState({ inspOpen: true, sfxOpen: false });
+      edScheduleLint(true);
+      edRenderInspector();
     } else if (edMobileTab === 'tools') {
       edMobileTab = 'fx';
       if (editorScreen) editorScreen.dataset.edMobileTab = 'fx';

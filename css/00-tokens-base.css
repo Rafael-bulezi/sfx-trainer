@@ -1,7 +1,7 @@
-@font-face{font-family:"Inter";src:url("assets/fonts/Inter-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}
-@font-face{font-family:"Montserrat";src:url("assets/fonts/Montserrat-800.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:swap;}
-@font-face{font-family:"Playfair Display";src:url("assets/fonts/PlayfairDisplay-700-Italic.woff2") format("woff2");font-weight:400 800;font-style:italic;font-display:swap;}
-@font-face{font-family:"Instrument Serif";src:url("assets/fonts/InstrumentSerif-400.ttf") format("truetype");font-weight:400;font-style:normal italic;font-display:swap;}
+@font-face{font-family:"Inter";src:url("../assets/fonts/Inter-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}
+@font-face{font-family:"Montserrat";src:url("../assets/fonts/Montserrat-800.woff2") format("woff2");font-weight:700 900;font-style:normal;font-display:swap;}
+@font-face{font-family:"Playfair Display";src:url("../assets/fonts/PlayfairDisplay-700-Italic.woff2") format("woff2");font-weight:400 800;font-style:italic;font-display:swap;}
+@font-face{font-family:"Instrument Serif";src:url("../assets/fonts/InstrumentSerif-400.ttf") format("truetype");font-weight:400;font-style:normal italic;font-display:swap;}
 :root{
   --bg:#F4F5F7;
   --bg-deep:#EBEEF2;

@@ -1227,7 +1227,7 @@
   function renderRuler(rulerEl, totalDuration, pps) {
     if (!rulerEl) return;
     const renderWidth = getRenderWidth();
-    const evSig = (state.stageEvents || []).map((e) => e.time + ':' + (e.label || '')).join('|');
+    const evSig = (state.stageEvents || []).map((e) => (e.t != null ? e.t : e.time) + ':' + (e.label || '')).join('|');
     const rKey = renderWidth + '|' + pps + '|' + getActiveFps() + '|' + evSig;
     if (state.lastRulerKey === rKey && rulerEl.childNodes.length > 0) return;
     state.lastRulerKey = rKey;
@@ -3210,6 +3210,9 @@
     if (vp && anchorTime != null && anchorOffsetPx != null && vp.scrollWidth > vp.clientWidth) {
       vp.scrollLeft = Math.max(0, Math.round(anchorTime * state.pixelsPerSecond - anchorOffsetPx));
     }
+    if (typeof state.onViewportSync === 'function') {
+      state.onViewportSync({ scrollLeft: vp ? vp.scrollLeft : 0, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime, scrollOnly: false });
+    }
   }
 
   function applyLaneHeight() {
@@ -3560,7 +3563,7 @@
       let scrollRedrawRaf = 0;
       state.dom.scrollViewport.addEventListener('scroll', () => {
         if (typeof state.onViewportSync === 'function') {
-          state.onViewportSync({ scrollLeft: state.dom.scrollViewport.scrollLeft, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime });
+          state.onViewportSync({ scrollLeft: state.dom.scrollViewport.scrollLeft, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime, scrollOnly: true });
         }
         if (scrollRedrawRaf) return;
         const schedule = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn => setTimeout(fn, 16));

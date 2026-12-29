@@ -9,12 +9,12 @@
 <script>
 (function(){try{var t=localStorage.getItem('sfx-trainer-theme');if(t!=='dark'&&t!=='light')t='light';document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
-<link rel="stylesheet" href="css/00-tokens-base.css?v=20261229a">
+<link rel="stylesheet" href="css/00-tokens-base.css?v=20261229b">
 <link rel="stylesheet" href="css/01-trainer-report.css?v=20261229a">
-<link rel="stylesheet" href="css/02-map-overlay.css?v=20261229a">
-<link rel="stylesheet" href="css/03-editor-shell.css?v=20261229a">
-<link rel="stylesheet" href="css/04-timeline-swarm.css?v=20261229a">
-<link rel="stylesheet" href="css/05-studio-decks.css?v=20261229a">
+<link rel="stylesheet" href="css/02-map-overlay.css?v=20261229b">
+<link rel="stylesheet" href="css/03-editor-shell.css?v=20261229b">
+<link rel="stylesheet" href="css/04-timeline-swarm.css?v=20261229b">
+<link rel="stylesheet" href="css/05-studio-decks.css?v=20261229e">
 </head>
 <body>
 <main id="startScreen" class="screen start">
@@ -1323,14 +1323,17 @@
               <button id="edScopesToggleBtn" class="ed-mini-chip" type="button" aria-expanded="false" aria-controls="edScopesBody" data-agent-id="ed-scopes-toggle">Show</button>
             </div>
             <div id="edScopesBody" class="hidden" style="display:flex;flex-direction:column;gap:5px;">
-              <div class="ed-preset-row" id="edScopeModeRow">
-                <button type="button" class="ed-mini-chip is-active" data-scope-mode="waveform">Wave</button>
-                <button type="button" class="ed-mini-chip" data-scope-mode="parade">Parade</button>
-                <button type="button" class="ed-mini-chip" data-scope-mode="vectorscope">Vector</button>
-                <button type="button" class="ed-mini-chip" data-scope-mode="histogram">Hist</button>
+              <div class="ed-scopes-top">
+                <div class="ed-preset-row" id="edScopeModeRow">
+                  <button type="button" class="ed-mini-chip is-active" data-scope-mode="waveform">Wave</button>
+                  <button type="button" class="ed-mini-chip" data-scope-mode="parade">Parade</button>
+                  <button type="button" class="ed-mini-chip" data-scope-mode="vectorscope">Vector</button>
+                  <button type="button" class="ed-mini-chip" data-scope-mode="histogram">Hist</button>
+                </div>
+                <span id="edScopeBadge" class="ed-scope-badge" data-state="idle">IDLE</span>
               </div>
-              <canvas id="edScopesCanvas" class="ed-scopes-canvas" width="280" height="112"></canvas>
-              <div id="edScopesStats" class="ed-scopes-stats">p1:— · p99:— · &lt;1%:0% · &gt;99%:0%</div>
+              <canvas id="edScopesCanvas" class="ed-scopes-canvas" width="280" height="124"></canvas>
+              <div id="edScopesStats" class="ed-scopes-stats"><span class="ed-sc-chip">P1 <b>—</b></span><span class="ed-sc-chip">P99 <b>—</b></span><span class="ed-sc-chip">LO <b>0%</b></span><span class="ed-sc-chip">HI <b>0%</b></span></div>
             </div>
           </div>
 
@@ -1632,6 +1635,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       <span>FX</span>
     </button>
+    <button type="button" class="ed-mob-tab" data-mob-tab="qa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>QA</span>
+    </button>
   </nav>
   <div id="edStudioDeckBackdrop" class="hidden" role="dialog" aria-modal="true" aria-label="Expanded Studio Control Deck"></div>
 </main>
@@ -1768,19 +1775,19 @@
 <script src="overlay.js?v=20261226a"></script>
 <script src="pack.js?v=20261228a"></script>
 <script src="video-stage.js?v=20261226a"></script>
-<script src="color-grade-gl.js?v=20261228h"></script>
-<script src="video-scopes.js?v=20261229a"></script>
+<script src="color-grade-gl.js?v=20261229a"></script>
+<script src="video-scopes.js?v=20261229b"></script>
 <script src="capcut-features.js?v=20261228a"></script>
 <script src="video-editor.js?v=20261228b"></script>
 <script src="scene-engine.js?v=20261228g"></script>
 <script src="pipeline-bridge.js?v=20261228e"></script>
 <script src="swarm-coordination.js?v=20261229c"></script>
 <script src="swarm-run.js?v=20261229c"></script>
-<script src="swarm-overlay.js?v=20261229j"></script>
-<script src="voice-dsp.js?v=20261229a"></script>
-<script src="timeline.js?v=20261229a"></script>
+<script src="swarm-overlay.js?v=20261229k"></script>
+<script src="voice-dsp.js?v=20261229b"></script>
+<script src="timeline.js?v=20261229b"></script>
 <script src="agent-api.js?v=20261229d"></script>
 
-<script src="js/app.js?v=20261229a"></script>
+<script src="js/app.js?v=20261229b"></script>
 </body>
 </html>

@@ -134,17 +134,34 @@
         if (Math.abs(g) < 0.05) continue;
         const f = Math.max(20, Math.min(18000, Number(b.f) || 1000));
         const q = Math.max(0.2, Math.min(10, Number(b.q) || 1.0));
-        parts.push('equalizer=f=' + Math.round(f) + ':t=q:w=' + q.toFixed(2) + ':g=' + g.toFixed(2));
+        if (b.type === 'lowshelf') {
+          parts.push('lowshelf=f=' + Math.round(f) + ':w=' + q.toFixed(2) + ':g=' + g.toFixed(2));
+        } else if (b.type === 'highshelf') {
+          parts.push('highshelf=f=' + Math.round(f) + ':w=' + q.toFixed(2) + ':g=' + g.toFixed(2));
+        } else {
+          parts.push('equalizer=f=' + Math.round(f) + ':t=q:w=' + q.toFixed(2) + ':g=' + g.toFixed(2));
+        }
       }
     }
     if (c.denoise && c.denoise.enabled) {
-      const nr = Math.max(4, Math.min(24, Math.round(12 * (Number(c.denoise.mix) || 0.75))));
-      parts.push('afftdn=nr=' + nr + ':nf=-25:tn=1');
+      const dmRaw = Number(c.denoise.mix);
+      const dm = Number.isFinite(dmRaw) ? Math.max(0, Math.min(1, dmRaw)) : 0.75;
+      if (dm > 0.01) {
+        const nr = Math.max(1, Math.min(24, Math.round(12 * dm)));
+        parts.push('afftdn=nr=' + nr + ':nf=-25:tn=1');
+      }
     }
     if (c.deesser && c.deesser.enabled) {
-      const inten = Math.max(0.1, Math.min(1.0, Number(c.deesser.amount) || 0.6));
-      const normF = Math.max(0.1, Math.min(0.95, ((Number(c.deesser.freqHz) || 6800) / 24000)));
-      parts.push('deesser=i=' + inten.toFixed(2) + ':m=0.50:f=' + normF.toFixed(2) + ':s=o');
+      const amtRaw = Number(c.deesser.amount);
+      const amt = Number.isFinite(amtRaw) ? amtRaw : 0.6;
+      const inten = Math.max(0, Math.min(1.0, amt));
+      if (inten > 0.01) {
+        const normF = Math.max(0.1, Math.min(0.95, ((Number(c.deesser.freqHz) || 6800) / 24000)));
+        const thRaw = Number(c.deesser.thresholdDb);
+        const th = Number.isFinite(thRaw) ? Math.max(-40, Math.min(-6, thRaw)) : -22;
+        const m = Math.max(0.25, Math.min(0.85, (Math.abs(th) - 6) / 34));
+        parts.push('deesser=i=' + inten.toFixed(2) + ':m=' + m.toFixed(2) + ':f=' + normF.toFixed(2) + ':s=o');
+      }
     }
     if (c.multiband && c.multiband.enabled) {
       const lr = (Number(c.multiband.lowRatio) || 2.5).toFixed(1);
@@ -157,6 +174,21 @@
         '[b2]acompressor=threshold=-22dB:ratio=' + hr + ':attack=3:release=60[c2];' +
         '[c0][c1][c2]amix=inputs=3:normalize=0'
       );
+    }
+    if (c.reverb && c.reverb.preset && c.reverb.preset !== 'none' && ROOM_IRS[c.reverb.preset]) {
+      const rmRaw = Number(c.reverb.mix);
+      const rm = Number.isFinite(rmRaw) ? Math.max(0, Math.min(0.65, rmRaw)) : 0;
+      if (rm > 0.01) {
+        const ir = ROOM_IRS[c.reverb.preset];
+        const delayMs = Math.max(8, Math.round((ir.rt60 || 0.25) * 140));
+        const decay = Math.max(0.08, Math.min(0.45, rm * 0.65));
+        parts.push('aecho=0.8:' + (0.85).toFixed(2) + ':' + delayMs + ':' + decay.toFixed(2));
+      }
+    }
+    if (c.limiter && Number.isFinite(Number(c.limiter.ceilingDbTp))) {
+      const ceil = Math.max(-12, Math.min(-0.1, Number(c.limiter.ceilingDbTp)));
+      const lin = Math.pow(10, ceil / 20);
+      parts.push('alimiter=limit=' + lin.toFixed(3) + ':level=false');
     }
     return parts.join(',');
   }
@@ -172,7 +204,7 @@
   }
 
   // ---------- Browser Web Audio Graph + Worklet Loader ----------
-  let workletLoaded = new WeakSet();
+  let workletLoadPromises = new WeakMap();
   let cachedWasmBytes = null;
   let wasmFetchAttempted = false;
 
@@ -207,10 +239,12 @@
     });
 
     const dryGain = ctx.createGain(); dryGain.gain.value = 1;
-    const wetGain = ctx.createGain(); wetGain.gain.value = (cfg.reverb && cfg.reverb.preset !== 'none') ? (Number(cfg.reverb.mix) || 0) : 0;
+    const initRevPreset = (cfg.reverb && cfg.reverb.preset && ROOM_IRS[cfg.reverb.preset]) ? cfg.reverb.preset : 'none';
+    const initRevMix = (initRevPreset !== 'none') ? Math.max(0, Math.min(0.65, Number.isFinite(Number(cfg.reverb.mix)) ? Number(cfg.reverb.mix) : 0.12)) : 0;
+    const wetGain = ctx.createGain(); wetGain.gain.value = initRevMix;
     const convolver = ctx.createConvolver();
-    if (cfg.reverb && cfg.reverb.preset !== 'none') {
-      try { convolver.buffer = createProceduralIr(ctx, cfg.reverb.preset); } catch (_) {}
+    if (initRevPreset !== 'none') {
+      try { convolver.buffer = createProceduralIr(ctx, initRevPreset); } catch (_) {}
     }
 
     input.connect(hpf1);
@@ -221,10 +255,13 @@
     let workletNode = null;
     if (ctx.audioWorklet && typeof AudioWorkletNode === 'function') {
       try {
-        if (!workletLoaded.has(ctx)) {
-          await ctx.audioWorklet.addModule('voice-dsp-worklet.js?v=20261227k');
-          workletLoaded.add(ctx);
+        let pLoad = workletLoadPromises.get(ctx);
+        if (!pLoad) {
+          pLoad = ctx.audioWorklet.addModule('voice-dsp-worklet.js?v=20261227k');
+          workletLoadPromises.set(ctx, pLoad);
+          pLoad.catch(() => workletLoadPromises.delete(ctx));
         }
+        await pLoad;
         const wasmBinary = await loadRnnoiseWasmBinary();
         const opts = { processorOptions: Object.assign({}, cfg, wasmBinary ? { wasmBinary } : {}) };
         workletNode = new AudioWorkletNode(ctx, 'soundfit-voice-dsp', Object.assign({
@@ -248,7 +285,7 @@
     convolver.connect(wetGain);
     wetGain.connect(output);
 
-    let lastReverbPreset = 'none';
+    let lastReverbPreset = initRevPreset;
     function updateConfig(nextCfg) {
       Object.assign(cfg, cloneDsp(nextCfg));
       const now = ctx.currentTime;
@@ -260,14 +297,17 @@
         eqNodes[i].Q.setTargetAtTime(Number(b.q) || 1, now, 0.015);
         eqNodes[i].gain.setTargetAtTime(Number(b.g) || 0, now, 0.015);
       });
-      const rPreset = cfg.reverb && cfg.reverb.preset ? cfg.reverb.preset : 'none';
-      const rMix = rPreset === 'none' ? 0 : Math.max(0, Math.min(0.65, Number(cfg.reverb.mix) || 0));
+      const rawPreset = cfg.reverb && cfg.reverb.preset ? cfg.reverb.preset : 'none';
+      const rPreset = ROOM_IRS[rawPreset] ? rawPreset : 'none';
+      const rawMix = cfg.reverb && cfg.reverb.mix != null ? Number(cfg.reverb.mix) : 0;
+      const rMix = rPreset === 'none' ? 0 : Math.max(0, Math.min(0.65, Number.isFinite(rawMix) ? rawMix : 0));
       if (rPreset !== 'none' && rPreset !== lastReverbPreset) {
         try {
           convolver.buffer = createProceduralIr(ctx, rPreset);
           lastReverbPreset = rPreset;
         } catch (_) {}
-      } else if (rPreset === 'none') {
+      } else if (rPreset === 'none' && lastReverbPreset !== 'none') {
+        try { convolver.buffer = null; } catch (_) {}
         lastReverbPreset = 'none';
       }
       wetGain.gain.setTargetAtTime(rMix, now, 0.02);

@@ -448,7 +448,7 @@
 #editorScreen .ed-vol-slider{accent-color:#58CC02;}
 #editorScreen .ed-vfx-tile{border-width:1px;box-shadow:none !important;border-color:var(--line);}
 #editorScreen .ed-vfx-tile.is-active{border-color:rgba(88,204,2,.68);background:rgba(88,204,2,.12);}
-#editorScreen.is-sfx-collapsed #edBatchSwitcher{display:none;}
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edBatchSwitcher{display:none;}
 #editorScreen .ed-stage-inner{
   border:1px solid var(--line);
   border-radius:8px;

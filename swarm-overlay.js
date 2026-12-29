@@ -277,23 +277,25 @@
     if (plan.caption_style || plan.caption_band_y != null) {
       push('S03', 'set_caption_style', { style: plan.caption_style || 'bold-capcut', bandY: plan.caption_band_y }, 'Styling captions');
     }
+    const numFinite = (v) => (v !== null && v !== undefined && v !== '' && typeof v !== 'boolean' && Number.isFinite(Number(v)));
     if (plan.colorGrade && typeof plan.colorGrade === 'object') {
       const g = plan.colorGrade;
       if (g.preset) push('S08', 'set_grade', { preset: g.preset }, 'Picking ' + g.preset + ' LUT');
-      if (Number.isFinite(Number(g.brightness))) push('S08', 'set_grade', { brightness: Number(g.brightness) }, 'Sliding Bright → ' + Number(g.brightness).toFixed(2));
-      if (Number.isFinite(Number(g.contrast))) push('S08', 'set_grade', { contrast: Number(g.contrast) }, 'Sliding Contrast → ' + Number(g.contrast).toFixed(2));
-      if (Number.isFinite(Number(g.saturate))) push('S08', 'set_grade', { saturate: Number(g.saturate) }, 'Sliding Saturate → ' + Number(g.saturate).toFixed(2));
-      if (Number.isFinite(Number(g.sepia != null ? g.sepia : g.warm))) {
-        const w = Number(g.sepia != null ? g.sepia : g.warm);
+      if (numFinite(g.brightness)) push('S08', 'set_grade', { brightness: Number(g.brightness) }, 'Sliding Bright → ' + Number(g.brightness).toFixed(2));
+      if (numFinite(g.contrast)) push('S08', 'set_grade', { contrast: Number(g.contrast) }, 'Sliding Contrast → ' + Number(g.contrast).toFixed(2));
+      if (numFinite(g.saturate)) push('S08', 'set_grade', { saturate: Number(g.saturate) }, 'Sliding Saturate → ' + Number(g.saturate).toFixed(2));
+      const warmVal = g.sepia != null ? g.sepia : g.warm;
+      if (numFinite(warmVal)) {
+        const w = Number(warmVal);
         push('S08', 'set_grade', { warm: w }, 'Sliding Warm → ' + w.toFixed(2));
       }
     }
     if (plan.dsp && typeof plan.dsp === 'object') {
-      if (Number.isFinite(Number(plan.dsp.hpfHz))) push('S10', 'set_dsp', { hpfHz: Number(plan.dsp.hpfHz), label: 'HPF ' + plan.dsp.hpfHz + 'Hz' }, 'Sliding HPF → ' + plan.dsp.hpfHz + 'Hz');
-      if (plan.dsp.reverb && Number.isFinite(Number(plan.dsp.reverb.mix))) push('S10', 'set_dsp', { reverb: { mix: Number(plan.dsp.reverb.mix) }, label: 'Room' }, 'Sliding Room → ' + Math.round(plan.dsp.reverb.mix * 100) + '%');
+      if (numFinite(plan.dsp.hpfHz)) push('S10', 'set_dsp', { hpfHz: Number(plan.dsp.hpfHz), label: 'HPF ' + plan.dsp.hpfHz + 'Hz' }, 'Sliding HPF → ' + plan.dsp.hpfHz + 'Hz');
+      if (plan.dsp.reverb && numFinite(plan.dsp.reverb.mix)) push('S10', 'set_dsp', { reverb: { mix: Number(plan.dsp.reverb.mix) }, label: 'Room' }, 'Sliding Room → ' + Math.round(Number(plan.dsp.reverb.mix) * 100) + '%');
     }
     if (Array.isArray(plan.cuts) && plan.cuts.length > 1) {
-      plan.cuts.slice(0, 6).forEach((c, i) => {
+      plan.cuts.forEach((c, i) => {
         if (i === 0) return;
         push('S11', 'seek', { time: Number(c.start) || 0 }, 'Checking cut ' + (i + 1) + ' @ ' + (Number(c.start) || 0).toFixed(1) + 's', { anchor: { surface: 'timeline', time: Number(c.start) || 0, track: 0 } });
       });
@@ -301,11 +303,11 @@
     if (Array.isArray(plan.videoKeyframes) && plan.videoKeyframes.length > 1) {
       const peak = plan.videoKeyframes.reduce((a, b) => ((Number(b.scale) || 1) > (Number(a.scale) || 1) ? b : a), plan.videoKeyframes[0]);
       push('S05', 'set_rig_curve', { curve: 'T7' }, 'Setting T7 Drift curve');
-      if (Number.isFinite(Number(peak.scale))) push('S05', 'set_transform', { scale: Number(peak.scale) }, 'Sliding Scale → ' + Math.round(Number(peak.scale) * 100) + '%');
-      if (peak.panX != null || peak.panY != null) push('S05', 'set_transform', { panX: Number(peak.panX) || 0, panY: Number(peak.panY) || 0 }, 'Dragging XY Pan');
+      if (numFinite(peak.scale)) push('S05', 'set_transform', { scale: Number(peak.scale) }, 'Sliding Scale → ' + Math.round(Number(peak.scale) * 100) + '%');
+      if (numFinite(peak.panX) || numFinite(peak.panY)) push('S05', 'set_transform', { panX: numFinite(peak.panX) ? Number(peak.panX) : 0, panY: numFinite(peak.panY) ? Number(peak.panY) : 0 }, 'Dragging XY Pan');
     }
     if (Array.isArray(plan.cues) && plan.cues.length) {
-      plan.cues.slice(0, 8).forEach((cue) => {
+      plan.cues.forEach((cue) => {
         const ct = Number(cue.t) || 0;
         push('S09', 'add_cue', cue, 'Placing ' + String(cue.file || 'cue').replace(/\.(wav|ogg|mp3)$/i, '') + ' @ ' + ct.toFixed(1) + 's', { clipId: cue.id || '', anchor: { surface: 'timeline', time: ct, track: Number(cue.track) || 0 } });
       });
@@ -960,13 +962,15 @@
       const g = job.gesture;
       if (g.kind === 'slider') {
         const hit = findVisibleControlTrack(g.inputId);
-        if (!hit) return false;
+        if (!hit || !hit.input || hit.input.isConnected === false) return false;
         const min = Number(hit.input.min !== '' ? hit.input.min : 0);
         const max = Number(hit.input.max !== '' ? hit.input.max : 1);
+        if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(Number(g.value))) return false;
         const startVal = Number.isFinite(Number(hit.input.value)) ? Number(hit.input.value) : min;
-        const targetVal = clamp(g.value, min, max);
+        const targetVal = clamp(Number(g.value), min, max);
         scrollTargetIntoView(hit.el, c);
         const liveRect = hit.el.getBoundingClientRect();
+        if (!(liveRect.width > 4 && liveRect.height > 4)) return false;
         const pStart = computeSliderThumbPoint(liveRect, min, max, startVal);
         if (pStart) { c.x = pStart.x; c.y = pStart.y; c.tx = pStart.x; c.ty = pStart.y; }
         job.phase = 'dragging';
@@ -1002,6 +1006,7 @@
       const u = clamp((now - job.dragStart) / Math.max(1, job.dragDur), 0, 1);
       const e = quinticInOut(u);
       if (dm.kind === 'slider') {
+        if (!dm.input || dm.input.isConnected === false || !dm.trackEl || dm.trackEl.isConnected === false) return true;
         const val = dm.startVal + (dm.targetVal - dm.startVal) * e;
         const step = Number(dm.input.step || 0.01);
         const fixed = step >= 1 ? Math.round(val) : Number(val.toFixed(3));
@@ -1022,6 +1027,7 @@
         return u >= 1;
       }
       if (dm.kind === 'xy') {
+        if (!dm.pad || dm.pad.isConnected === false || !dm.tx || dm.tx.isConnected === false || !dm.ty || dm.ty.isConnected === false) return true;
         const cx = Math.round(dm.sx + (dm.ex - dm.sx) * e);
         const cy = Math.round(dm.sy + (dm.ey - dm.sy) * e);
         dm.tx.value = String(cx);
@@ -1276,7 +1282,12 @@
           el.classList.remove('sw-dom-press');
           void el.offsetWidth;
           el.classList.add('sw-dom-press');
-          setTimeout(() => { try { el.classList.remove('sw-dom-press'); } catch (_) {} }, 360);
+          if (!rt.trackedTimers) rt.trackedTimers = new Set();
+          const tid = setTimeout(() => {
+            rt.trackedTimers.delete(tid);
+            try { el.classList.remove('sw-dom-press'); } catch (_) {}
+          }, 360);
+          rt.trackedTimers.add(tid);
         } catch (_) {}
         return;
       }
@@ -1409,7 +1420,7 @@
                   postAck(commitEv, ackRes);
                 }
               }
-              if (c.queue.length) {
+              while (c.queue.length) {
                 const nextJob = c.queue.shift();
                 const pt = nextJob.resolvePt(layout);
                 if (pt) {
@@ -1431,16 +1442,22 @@
                     c.statusEl.textContent = nextJob.ev.status;
                     c.statusEl.classList.remove('hidden');
                   }
-                } else {
-                  if (nextJob.ev && nextJob.ev.type === 'op') {
-                    const rc2 = shouldBlockOp(nextJob.ev, rt.locks);
-                    const pl2 = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && nextJob.ev.op !== 'seek';
-                    if (rc2.blocked || pl2) {
-                      pushFeed(nextJob.ev, 'HELD · ' + (pl2 ? 'project_qa_locked' : rc2.reason), true);
-                    } else {
-                      rt.applyingAgentOp = true;
-                      try { applyTimelineOp(nextJob.ev); } finally { rt.applyingAgentOp = false; }
-                    }
+                  break;
+                }
+                if (nextJob.ev && nextJob.ev.type === 'op') {
+                  const rc2 = shouldBlockOp(nextJob.ev, rt.locks);
+                  const pl2 = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && nextJob.ev.op !== 'seek';
+                  if (rc2.blocked || pl2) {
+                    const hr2 = pl2 ? 'project_qa_locked' : rc2.reason;
+                    updateCrewFromEvent(nextJob.ev, hr2, { blocked: true });
+                    postAck(nextJob.ev, { blocked: true, reason: hr2 });
+                    pushFeed(nextJob.ev, 'HELD · ' + hr2, true);
+                  } else {
+                    let ack2 = null;
+                    rt.applyingAgentOp = true;
+                    try { ack2 = applyTimelineOp(nextJob.ev); } finally { rt.applyingAgentOp = false; }
+                    updateCrewFromEvent(nextJob.ev, nextJob.ev.status || nextJob.ev.op, ack2);
+                    postAck(nextJob.ev, ack2);
                   }
                 }
               }
@@ -1718,6 +1735,10 @@
       }
 
       if (ev.type === 'lock' && ev.clipId) {
+        if (!(raw && raw._trustedHuman === true)) {
+          pushFeed(ev, 'REJECTED · untrusted remote lock', true);
+          return ev;
+        }
         rt.locks.set(ev.clipId, { agent: ev.agent, name: ev.name, ts: ev.ts });
         if (isBrowser()) {
           document.querySelectorAll('.tl-clip[data-clip-id]').forEach((el) => {
@@ -1728,6 +1749,10 @@
         return ev;
       }
       if (ev.type === 'unlock' && ev.clipId) {
+        if (!(raw && raw._trustedHuman === true)) {
+          pushFeed(ev, 'REJECTED · untrusted remote unlock', true);
+          return ev;
+        }
         rt.locks.delete(ev.clipId);
         if (isBrowser()) {
           document.querySelectorAll('.tl-clip[data-clip-id]').forEach((el) => {
@@ -2142,13 +2167,26 @@
       }
       renderPanel();
     }
+    function clearTrackedTimers() {
+      if (rt.trackedTimers) {
+        rt.trackedTimers.forEach((tid) => clearTimeout(tid));
+        rt.trackedTimers.clear();
+      }
+    }
     function setVisible(flag) {
       rt.visible = !!flag;
       if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !rt.visible);
+      if (rt.dom.ghostLayer) rt.dom.ghostLayer.classList.toggle('hidden', !rt.visible);
+      if (rt.dom.trailCanvas) rt.dom.trailCanvas.classList.toggle('hidden', !rt.visible);
+      if (rt.dom.ticker && !rt.visible) rt.dom.ticker.classList.add('hidden');
       if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
       if (rt.visible) startAnimLoop();
-      else stopAnimLoop();
+      else {
+        stopAnimLoop();
+        clearTimeout(rt.tickerTimer);
+        clearTrackedTimers();
+      }
     }
     function setPanelOpen(open) {
       rt.panelOpen = !!open;
@@ -3031,10 +3069,13 @@
       if (!ops.length) return 0;
       const stepMs = Math.max(80, Number(opts && opts.intervalMs) || 340);
       const visualOnly = !(opts && opts.visualOnly === false);
+      if (!rt.trackedTimers) rt.trackedTimers = new Set();
       ops.forEach((op, idx) => {
-        setTimeout(() => {
+        const tid = setTimeout(() => {
+          rt.trackedTimers.delete(tid);
           ingestEvent(op, { skipLog: visualOnly, visualOnly, quiet: visualOnly });
         }, idx * stepMs);
+        rt.trackedTimers.add(tid);
       });
       return ops.length;
     }
@@ -3044,6 +3085,7 @@
       stopReplayTimer();
       stopAnimLoop();
       clearTimeout(rt.tickerTimer);
+      clearTrackedTimers();
       if (rt.dom.ticker) rt.dom.ticker.remove();
       if (rt.dom.layer) rt.dom.layer.remove();
       if (rt.dom.ghostLayer) rt.dom.ghostLayer.remove();

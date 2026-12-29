@@ -628,16 +628,19 @@
       return sh;
     }
 
+    let onContextLost = null;
+    let onContextRestored = null;
+
     function init() {
       if (typeof document === 'undefined') return false;
       if (gl && !contextLost) return true;
       if (!canvas) {
         canvas = document.createElement('canvas');
-        canvas.addEventListener('webglcontextlost', (e) => {
+        onContextLost = (e) => {
           e.preventDefault();
           contextLost = true;
-        }, false);
-        canvas.addEventListener('webglcontextrestored', () => {
+        };
+        onContextRestored = () => {
           contextLost = false;
           gl = null;
           prog = null;
@@ -651,8 +654,10 @@
           lastVidH = 0;
           lutCache.clear();
           curveSig = '';
-          init();
-        }, false);
+          try { init(); } catch (_) { contextLost = true; gl = null; }
+        };
+        canvas.addEventListener('webglcontextlost', onContextLost, false);
+        canvas.addEventListener('webglcontextrestored', onContextRestored, false);
       }
       gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'default' });
       if (!gl) return false;
@@ -870,8 +875,21 @@
         try { if (vbo) gl.deleteBuffer(vbo); } catch (_) {}
         try { if (vao) gl.deleteVertexArray(vao); } catch (_) {}
         try { if (prog) gl.deleteProgram(prog); } catch (_) {}
+        try {
+          const loseExt = gl.getExtension && gl.getExtension('WEBGL_lose_context');
+          if (loseExt && typeof loseExt.loseContext === 'function') loseExt.loseContext();
+        } catch (_) {}
       }
+      if (canvas) {
+        try { if (onContextLost) canvas.removeEventListener('webglcontextlost', onContextLost, false); } catch (_) {}
+        try { if (onContextRestored) canvas.removeEventListener('webglcontextrestored', onContextRestored, false); } catch (_) {}
+        try { canvas.width = 0; canvas.height = 0; } catch (_) {}
+      }
+      onContextLost = null;
+      onContextRestored = null;
+      canvas = null;
       lutCache.clear();
+      lutDataStore.clear();
       videoTex = null;
       curveTex = null;
       idTex = null;

@@ -51,7 +51,7 @@ async function readJson(request, maxBytes) {
   const length = Number(request.headers.get('content-length') || 0);
   if (length && length > maxBytes) throw new HttpError(413, 'Body too large');
   const body = await request.text();
-  if (body.length > maxBytes) throw new HttpError(413, 'Body too large');
+  if (new TextEncoder().encode(body).byteLength > maxBytes) throw new HttpError(413, 'Body too large');
   try {
     return JSON.parse(body);
   } catch (error) {
@@ -111,9 +111,7 @@ function normalizeRating(raw, deviceId, now) {
 function authToken(request, env) {
   if (!env.ADMIN_KEY) return false;
   const header = request.headers.get('Authorization') || '';
-  const supplied = header.startsWith('Bearer ')
-    ? header.slice(7)
-    : new URL(request.url).searchParams.get('key') || '';
+  const supplied = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!supplied || supplied.length !== env.ADMIN_KEY.length) return false;
   let diff = 0;
   for (let i = 0; i < supplied.length; i++) diff |= supplied.charCodeAt(i) ^ env.ADMIN_KEY.charCodeAt(i);
@@ -179,6 +177,10 @@ async function ingestReport(request, env) {
   const createdAt = Number.isNaN(Date.parse(body.report.exportedAt)) ? now : new Date(body.report.exportedAt).toISOString();
   const ratingsN = Array.isArray(body.report.ratings) ? body.report.ratings.length : 0;
   const record = { ...body.report, reportId: id };
+  const existingRep = await env.DB.prepare('SELECT device_id FROM reports WHERE id = ?').bind(id).first();
+  if (existingRep && existingRep.device_id !== deviceId) {
+    throw new HttpError(409, 'Report id already owned by another device');
+  }
   await env.DB.prepare(
     'INSERT OR REPLACE INTO reports (id, device_id, created_at, received_at, ratings_n, report_json) VALUES (?, ?, ?, ?, ?, ?)'
   ).bind(id, deviceId, createdAt, now, ratingsN, JSON.stringify(record)).run();
@@ -198,6 +200,10 @@ async function ingestManifest(request, env) {
   const now = new Date().toISOString();
   const generatedAt = Number.isNaN(Date.parse(manifest.generatedAt)) ? now : new Date(manifest.generatedAt).toISOString();
   const record = { ...manifest, manifestId: id, deviceId };
+  const existingMan = await env.DB.prepare('SELECT device_id FROM manifests WHERE id = ?').bind(id).first();
+  if (existingMan && existingMan.device_id !== deviceId) {
+    throw new HttpError(409, 'Manifest id already owned by another device');
+  }
   await env.DB.prepare(
     'INSERT OR REPLACE INTO manifests (id, device_id, generated_at, received_at, pack_n, manifest_json) VALUES (?, ?, ?, ?, ?, ?)'
   ).bind(id, deviceId, generatedAt, now, manifest.pack.length, JSON.stringify(record)).run();

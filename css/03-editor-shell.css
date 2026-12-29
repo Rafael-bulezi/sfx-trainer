@@ -1346,18 +1346,18 @@
 }
 .ed-drawer-btn:hover{color:var(--ink);border-color:var(--ink);}
 .ed-drawer-btn[aria-expanded="true"],.ed-drawer-btn.is-on{background:var(--green-soft);border-color:var(--green);color:var(--green-deep);}
-#editorScreen.is-sfx-collapsed .ed-sfx-head{padding:8px 4px;align-items:center;border-bottom:0;}
-#editorScreen.is-sfx-collapsed .ed-sfx-head-row{flex-direction:column;gap:8px;}
-#editorScreen.is-sfx-collapsed .ed-sfx-title,
-#editorScreen.is-sfx-collapsed #edSfxCount,
-#editorScreen.is-sfx-collapsed #edSfxExpandBtn,
-#editorScreen.is-sfx-collapsed #edAudioTabs,
-#editorScreen.is-sfx-collapsed #edMusicUploadBar,
-#editorScreen.is-sfx-collapsed #edSfxSearchWrap,
-#editorScreen.is-sfx-collapsed #edSfxPills,
-#editorScreen.is-sfx-collapsed #edRefCatSelect,
-#editorScreen.is-sfx-collapsed #edSfxList{display:none;}
-#editorScreen.is-sfx-collapsed .ed-sfx-rail-label{
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) .ed-sfx-head{padding:8px 4px;align-items:center;border-bottom:0;}
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) .ed-sfx-head-row{flex-direction:column;gap:8px;}
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) .ed-sfx-title,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edSfxCount,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edSfxExpandBtn,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edAudioTabs,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edMusicUploadBar,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edSfxSearchWrap,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edSfxPills,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edRefCatSelect,
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) #edSfxList{display:none;}
+#editorScreen.is-sfx-collapsed:not([data-box-mode="4"]) .ed-sfx-rail-label{
   display:flex;flex-direction:column;align-items:center;gap:4px;
   writing-mode:horizontal-tb;transform:none;text-align:center;
   font:800 10px/1.15 var(--body);letter-spacing:.01em;text-transform:none;color:var(--ink-soft);

@@ -510,8 +510,13 @@ export class ProjectRoom {
     if (action === 'lease' && request.method === 'POST') {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > 4096) return jsonResp(request, { ok: false, error: 'Lease payload too large' }, 413);
+      const rawLease = await request.text();
+      if (RUN.utf8Bytes(rawLease) > 4096) return jsonResp(request, { ok: false, error: 'Lease payload too large' }, 413);
       let body = {};
-      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      try { body = JSON.parse(rawLease || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonResp(request, { ok: false, error: 'Invalid lease payload' }, 400);
       const coord = this.readCoord();
       const out = CO.acquireLease(coord, body, Date.now(), { isOwner: auth.role === 'owner' });
       if (!out.ok) return jsonResp(request, out, out.status || 409);
@@ -522,8 +527,13 @@ export class ProjectRoom {
     if (action === 'release' && request.method === 'POST') {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > 4096) return jsonResp(request, { ok: false, error: 'Release payload too large' }, 413);
+      const rawRel = await request.text();
+      if (RUN.utf8Bytes(rawRel) > 4096) return jsonResp(request, { ok: false, error: 'Release payload too large' }, 413);
       let body = {};
-      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      try { body = JSON.parse(rawRel || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonResp(request, { ok: false, error: 'Invalid release payload' }, 400);
       const coord = this.readCoord();
       const out = CO.releaseLease(coord, body, { isOwner: auth.role === 'owner' });
       if (!out.ok) return jsonResp(request, out, out.status || 403);
@@ -698,6 +708,9 @@ export class ProjectRoom {
       let parsed;
       try { parsed = JSON.parse(rawText); } catch (_) {
         return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400);
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        return jsonResp(request, { ok: false, error: 'Event body must be a JSON object or array' }, 400);
       }
       const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.events) ? parsed.events : [parsed]);
       const isSyncPlanOnly = rawList.length > 0 && rawList.every((item) => item && typeof item === 'object' && item.op === 'sync_plan');

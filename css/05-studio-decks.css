@@ -447,7 +447,7 @@
   #editorScreen #edLeftDock .ed-insp-card{flex:none !important;overflow:visible !important;}
   #editorScreen #edLeftDock #edRigCard{display:flex !important;flex-direction:column;gap:9px;padding:12px;}
   #editorScreen #edLeftDock #edColorGradeCard{display:flex !important;flex-direction:column;gap:8px;padding:11px;}
-  #editorScreen #edLeftDock #edScopesCard{display:none !important;}
+  #editorScreen:not([data-box-mode="4"]) #edLeftDock #edScopesCard{display:none !important;}
   #editorScreen #edLeftDock #edQaSheetCard{display:flex !important;flex-direction:column;gap:7px;padding:11px;min-height:190px;flex:none !important;}
   #editorScreen[data-ed-page="qa"] #edInspLintBody{
     display:flex !important;flex-direction:column;gap:8px;padding:2px 2px 14px;height:auto;
@@ -490,7 +490,7 @@
 }
 /* ===== Studio Hardware Polish (v3) — Kill Generic Boxes & Bare Sliders ===== */
 /* 1. Fix Swarm popover z-index & crisp cursor pill contrast */
-#editorScreen .sw-dock{z-index:285 !important;}
+#editorScreen .sw-dock{z-index:275 !important;}
 .sw-cursor-layer{z-index:280 !important;}
 .sw-pill{
   border:1.5px solid #fff !important;
@@ -744,13 +744,15 @@
   box-shadow:0 1px 3px rgba(0,0,0,.1);
 }
 #editorScreen #edDspCard .ed-grade-grid{display:grid !important;grid-template-columns:1fr !important;gap:4px !important;}
-#editorScreen #edDspCard.is-studio-deck .ed-grade-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 12px !important;}
+@media (min-width:781px){
+  #editorScreen #edDspCard.is-studio-deck .ed-grade-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 12px !important;}
+}
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edProGradeWrap > .ed-grade-grid{grid-template-columns:1fr !important;gap:3px !important;}
-#editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edProGradeWrap,
-#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edGradePresets,
-#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edBasicGradeFaders,
-#editorScreen #edLeftDock #edScopesCard,
-#editorScreen #edScopesCard{
+#editorScreen[data-ed-page="edit"][data-left-tab="adjust"]:not([data-box-mode="4"]) #edProGradeWrap,
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"]:not([data-box-mode="4"]) #edGradePresets,
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"]:not([data-box-mode="4"]) #edBasicGradeFaders,
+#editorScreen:not([data-box-mode="4"]) #edLeftDock #edScopesCard,
+#editorScreen:not([data-box-mode="4"]):not([data-ed-mobile-tab="fx"]) #edScopesCard{
   display:none !important;
 }
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edProGradeWrap{display:flex !important;flex-direction:column;gap:8px;}
@@ -1331,7 +1333,7 @@
   }
   #editorScreen .ed-mod-body > *{flex:1 0 auto;min-height:0;width:100% !important;max-width:none !important;box-sizing:border-box !important;border:0 !important;box-shadow:none !important;background:transparent !important;padding:4px 6px !important;gap:5px !important;}
   #editorScreen .ed-mod-body > .ed-insp-card > .ed-insp-row > .ed-insp-lbl{font-size:0 !important;line-height:0 !important;overflow:hidden !important;margin:0 !important;}
-  #editorScreen .ed-mod-body > #edRigCard{flex:1 1 0 !important;height:100% !important;min-height:0 !important;max-height:100% !important;padding:3px 4px !important;overflow:hidden !important;}
+  #editorScreen .ed-mod-body > #edRigCard{flex:1 1 0 !important;height:100% !important;min-height:0 !important;max-height:100% !important;padding:3px 4px !important;overflow:auto !important;}
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-left-col{flex:0 0 58px;width:58px;}
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-left-col > .ed-insp-sub{display:none;}
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-split{gap:6px;}
@@ -1347,13 +1349,62 @@
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-angle-meta{padding:2px 3px;font-size:7px;}
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-angle-meta small{display:none;}
   #editorScreen .ed-mod-body > #edRigCard .ed-rig-delta{top:2px;left:2px;font-size:6px;padding:1px 3px;}
-  #editorScreen .ed-mod-body > #edSfxCol{display:flex !important;border:0 !important;width:100% !important;height:100% !important;opacity:1 !important;pointer-events:auto !important;}
+  #editorScreen .ed-mod-body > #edSfxCol{
+    display:flex !important;flex-direction:column !important;flex:1 0 auto !important;
+    border:0 !important;width:100% !important;min-height:100% !important;height:auto !important;
+    overflow:visible !important;opacity:1 !important;pointer-events:auto !important;padding:0 !important;gap:0 !important;
+  }
+  #editorScreen .ed-mod-body > #edSfxCol .ed-sfx-head{flex:none;padding:2px 4px;gap:3px;}
+  #editorScreen .ed-mod-body > #edSfxCol .ed-sfx-head-row{display:none !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edAudioTabs,
+  #editorScreen .ed-mod-body > #edSfxCol #edBatchSwitcher{height:21px !important;min-height:21px !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edAudioTabs button,
+  #editorScreen .ed-mod-body > #edSfxCol #edBatchSwitcher button{height:19px !important;font-size:9.5px !important;padding:0 6px !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edSfxSearchWrap{height:22px !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edSfxSearch{height:22px !important;font-size:10px !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edSfxPills{display:flex !important;gap:2px;overflow-x:auto;padding-bottom:0;scrollbar-width:none;}
+  #editorScreen .ed-mod-body > #edSfxCol #edSfxPills button{height:18px !important;font-size:9px !important;padding:0 6px !important;}
+  #editorScreen .ed-mod-body > #edSfxCol .ed-sfx-rail-label{display:none !important;}
+  #editorScreen .ed-mod-body > #edSfxCol #edSfxList{
+    display:flex !important;flex-direction:column !important;flex:1 1 auto !important;
+    min-height:120px !important;overflow:visible !important;padding:4px 4px 8px !important;
+  }
+  #editorScreen .ed-mod-body #edScopesBody .ed-preset-row{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:3px !important;}
+  #editorScreen[data-box-mode="4"] #edLeftDock .ed-mod-body > #edScopesCard,
+  #editorScreen[data-box-mode="4"] #edInspector .ed-mod-body > #edScopesCard,
   #editorScreen .ed-mod-body > #edScopesCard,
   #editorScreen .ed-mod-body > #edColorGradeCard,
   #editorScreen .ed-mod-body > #edDspCard,
   #editorScreen .ed-mod-body > #edTransformCard,
   #editorScreen .ed-mod-body > #edRigCard{display:flex !important;}
-  #editorScreen .ed-mod-body #edScopesBody{display:flex !important;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body > #edScopesCard{flex:1 1 0 !important;min-height:0 !important;padding:4px 5px !important;gap:4px !important;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body > #edScopesCard > .ed-insp-row{display:none !important;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body #edScopesBody{display:flex !important;flex-direction:column !important;flex:1 1 auto !important;min-height:0 !important;gap:5px !important;}
+  .ed-scopes-top{display:flex;align-items:center;gap:5px;flex:none;}
+  .ed-scopes-top .ed-preset-row{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;}
+  .ed-scopes-top .ed-mini-chip{height:22px;padding:0 4px;font:800 9.5px/1 var(--mono);border-radius:6px;}
+  .ed-scope-badge{
+    flex:none;height:22px;padding:0 7px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+    font:800 8.5px/1 var(--mono);letter-spacing:.04em;white-space:nowrap;
+    background:rgba(148,163,184,.16);color:var(--muted);border:1px solid rgba(148,163,184,.28);
+  }
+  .ed-scope-badge[data-state="ok"]{background:rgba(88,204,2,.16);color:#58CC02;border-color:rgba(88,204,2,.45);}
+  .ed-scope-badge[data-state="dark"],.ed-scope-badge[data-state="crush-low"]{background:rgba(245,158,11,.18);color:#f59e0b;border-color:rgba(245,158,11,.48);}
+  .ed-scope-badge[data-state="clip-high"],.ed-scope-badge[data-state="clip-both"]{background:rgba(239,68,68,.18);color:#f87171;border-color:rgba(239,68,68,.5);}
+  #editorScreen .ed-scopes-canvas{flex:1 1 auto;min-height:96px;height:124px;width:100%;display:block;border-radius:8px;background:#070b0e;border:1px solid rgba(148,163,184,.18);}
+  #editorScreen[data-box-mode="4"] .ed-mod-body #edScopesCanvas{flex:1 1 0 !important;min-height:68px !important;height:0 !important;}
+  #editorScreen .ed-scopes-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;flex:none;}
+  .ed-sc-chip{
+    display:inline-flex;align-items:center;justify-content:space-between;padding:3px 6px;border-radius:5px;
+    background:var(--ed-well,rgba(15,23,42,.06));border:1px solid var(--ed-hair,rgba(148,163,184,.14));
+    font:700 8.5px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;
+  }
+  .ed-sc-chip b{color:var(--ink);font-weight:800;}
+  .ed-sc-chip.is-warn{border-color:rgba(245,158,11,.45);color:#f59e0b;}.ed-sc-chip.is-warn b{color:#fbbf24;}
+  .ed-sc-chip.is-bad{border-color:rgba(239,68,68,.5);color:#f87171;}.ed-sc-chip.is-bad b{color:#fca5a5;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body #edProGradeWrap{display:flex !important;flex-direction:column !important;gap:5px !important;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body #edGradePresets{display:grid !important;}
+  #editorScreen[data-box-mode="4"] .ed-mod-body #edBasicGradeFaders{display:grid !important;}
   #editorScreen .ed-mod-body #edTransformCard .ed-rig-curves{grid-template-columns:repeat(7,minmax(0,1fr)) !important;gap:3px !important;}
   #editorScreen .ed-mod-body #edTransformCard .ed-rig-curve-btn{padding:3px 2px !important;}
   #editorScreen .ed-mod-body #edTransformCard .ed-rig-curve-btn svg{width:15px !important;height:9px !important;}
@@ -1382,10 +1433,11 @@
   @media (max-width:1180px){
     .ed-rig-left-col{flex:0 0 78px;width:78px;}
     .ed-rig-vtimeline{flex:0 0 40px;width:40px;}
-    #editorScreen #edTransformCard .ed-rig-curves{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
-    #editorScreen .ed-rig-curve-btn svg{display:none !important;}
+    #editorScreen #edTransformCard .ed-rig-curves,
+    #editorScreen .ed-mod-body #edTransformCard .ed-rig-curves{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
   }
   @media (max-width:900px){
+    #editorScreen .ed-rig-curve-btn svg{display:none !important;}
     #edBoxModeBtn{display:none !important;}
     #editorScreen .ed-mod-slot{display:none !important;}
   }

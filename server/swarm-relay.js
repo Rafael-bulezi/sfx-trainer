@@ -154,14 +154,26 @@ function createSwarmRelay(opts) {
     return { ok: true, activeRooms, totalActiveAgents, serverTime: now };
   }
 
-  function sendJson(res, status, data) {
-    res.writeHead(status, {
+  function corsOriginFor(req) {
+    const origin = String((req && req.headers && req.headers.origin) || '').trim();
+    if (!origin) return 'http://127.0.0.1:8795';
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) || /^https:\/\/sfx-trainer\.vercel\.app$/i.test(origin)) {
+      return origin;
+    }
+    return '';
+  }
+
+  function sendJson(res, status, data, req) {
+    const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-    });
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Vary': 'Origin'
+    };
+    const allow = corsOriginFor(req);
+    if (allow) headers['Access-Control-Allow-Origin'] = allow;
+    res.writeHead(status, headers);
     res.end(JSON.stringify(data));
   }
 
@@ -182,27 +194,30 @@ function createSwarmRelay(opts) {
   const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Origin': '*',
+      const optHeaders = {
         'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-      });
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Vary': 'Origin'
+      };
+      const allow = corsOriginFor(req);
+      if (allow) optHeaders['Access-Control-Allow-Origin'] = allow;
+      res.writeHead(204, optHeaders);
       return res.end();
     }
 
     if (urlObj.pathname === '/health') {
-      return sendJson(res, 200, { ok: true, rooms: rooms.size, agents: CO.ROSTER.length, schema: CO.SCHEMA });
+      return sendJson(res, 200, { ok: true, rooms: rooms.size, agents: CO.ROSTER.length, schema: CO.SCHEMA }, req);
     }
     if (urlObj.pathname === '/api/presence' && req.method === 'GET') {
-      if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' });
-      return sendJson(res, 200, buildPresence());
+      if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' }, req);
+      return sendJson(res, 200, buildPresence(), req);
     }
 
     const wMatch = /^\/api\/room\/([^/]+)\/watch\/([^/]+)$/.exec(urlObj.pathname);
     const m = wMatch ? null : /^\/api\/room\/([^/]+)\/(event|events|stream|replay|lease|release|state|run|ack|critique)$/.exec(urlObj.pathname);
     const dMatch = req.method === 'DELETE' ? /^\/api\/room\/([^/]+)$/.exec(urlObj.pathname) : null;
-    if (!m && !wMatch && !dMatch) return sendJson(res, 404, { error: 'Not found' });
-    if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' });
+    if (!m && !wMatch && !dMatch) return sendJson(res, 404, { error: 'Not found' }, req);
+    if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' }, req);
 
     if (dMatch) {
       const room = getRoom(decodeURIComponent(dMatch[1]));
@@ -213,7 +228,7 @@ function createSwarmRelay(opts) {
       if (persist) {
         try { fs.unlinkSync(path.join(logDir, room.id + '.jsonl')); } catch (_) {}
       }
-      return sendJson(res, 200, { ok: true, room: room.id, cleared: true });
+      return sendJson(res, 200, { ok: true, room: room.id, cleared: true }, req);
     }
 
     const room = getRoom(decodeURIComponent(wMatch ? wMatch[1] : m[1]));
@@ -238,10 +253,10 @@ function createSwarmRelay(opts) {
       try {
         const parsed = JSON.parse((await readBody(req)) || '{}');
         const out = CO.acquireLease(room.coord, parsed, Date.now(), { isOwner: true });
-        if (!out.ok) return sendJson(res, out.status || 409, out);
-        return sendJson(res, 200, Object.assign({ room: room.id }, out));
+        if (!out.ok) return sendJson(res, out.status || 409, out, req);
+        return sendJson(res, 200, Object.assign({ room: room.id }, out), req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
@@ -249,19 +264,22 @@ function createSwarmRelay(opts) {
       try {
         const parsed = JSON.parse((await readBody(req)) || '{}');
         const out = CO.releaseLease(room.coord, parsed, { isOwner: true });
-        return sendJson(res, 200, Object.assign({ room: room.id }, out));
+        return sendJson(res, 200, Object.assign({ room: room.id }, out), req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
     if (action === 'stream' && req.method === 'GET') {
-      res.writeHead(200, {
+      const sseHeaders = {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
-        'Access-Control-Allow-Origin': '*'
-      });
+        'Vary': 'Origin'
+      };
+      const allow = corsOriginFor(req);
+      if (allow) sseHeaders['Access-Control-Allow-Origin'] = allow;
+      res.writeHead(200, sseHeaders);
       res.write(': connected ' + room.id + ' rev=' + room.coord.rev + '\n\n');
       room.clients.add(res);
       const keepalive = setInterval(() => {
@@ -273,13 +291,13 @@ function createSwarmRelay(opts) {
     }
 
     if (action === 'run' && req.method === 'GET') {
-      return sendJson(res, 200, { ok: true, room: room.id, run: room.run });
+      return sendJson(res, 200, { ok: true, room: room.id, run: room.run }, req);
     }
 
     if (action === 'run' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
-        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Run payload too large' });
+        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Run payload too large' }, req);
         const body = JSON.parse(rawText || '{}');
         room.run = (body.reset || !room.run)
           ? RUN.createRunState(body)
@@ -291,41 +309,41 @@ function createSwarmRelay(opts) {
               updatedAt: Date.now()
             }));
         broadcastSse(room, { schema: RUN.SCHEMA, type: 'run_update', run: room.run, ts: Date.now() });
-        return sendJson(res, 200, { ok: true, room: room.id, run: room.run });
+        return sendJson(res, 200, { ok: true, room: room.id, run: room.run }, req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
     if (action === 'ack' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
-        if (RUN.utf8Bytes(rawText) > 4096) return sendJson(res, 413, { ok: false, error: 'ACK too large' });
-        if (!room.run) return sendJson(res, 404, { ok: false, error: 'No active run to acknowledge' });
+        if (RUN.utf8Bytes(rawText) > 4096) return sendJson(res, 413, { ok: false, error: 'ACK too large' }, req);
+        if (!room.run) return sendJson(res, 404, { ok: false, error: 'No active run to acknowledge' }, req);
         const parsed = RUN.normalizeAck(JSON.parse(rawText || '{}'));
-        if (!parsed.ok) return sendJson(res, 400, parsed);
+        if (!parsed.ok) return sendJson(res, 400, parsed, req);
         if (!parsed.ack.runId) parsed.ack.runId = room.run.runId;
         RUN.applyAckToRun(room.run, parsed.ack);
         broadcastSse(room, { schema: RUN.SCHEMA, type: 'ack_update', ack: parsed.ack, ackSummary: room.run.ackSummary, ts: Date.now() });
-        return sendJson(res, 200, { ok: true, room: room.id, ack: parsed.ack, ackSummary: room.run.ackSummary });
+        return sendJson(res, 200, { ok: true, room: room.id, ack: parsed.ack, ackSummary: room.run.ackSummary }, req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
     if (action === 'watch' && req.method === 'GET') {
       const w = (room.watch && room.watch.expiresAt > Date.now()) ? room.watch : null;
-      return sendJson(res, 200, { ok: true, room: room.id, watch: w });
+      return sendJson(res, 200, { ok: true, room: room.id, watch: w }, req);
     }
 
     if (action === 'watch' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
         if (RUN.utf8Bytes(rawText) > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
-          return sendJson(res, 413, { ok: false, error: 'Watch payload too large' });
+          return sendJson(res, 413, { ok: false, error: 'Watch payload too large' }, req);
         }
         const norm = RUN.normalizeWatchPayload(JSON.parse(rawText || '{}'), waveId);
-        if (!norm.ok) return sendJson(res, 400, norm);
+        if (!norm.ok) return sendJson(res, 400, norm, req);
         room.watch = norm.artifact;
         if (room.run) {
           room.run.watchMeta = {
@@ -345,25 +363,25 @@ function createSwarmRelay(opts) {
           type: 'watch_update',
           watchMeta: { waveId: norm.artifact.waveId, times: norm.artifact.times, metrics: norm.artifact.metrics, sheetBytes: norm.artifact.sheetBytes, ts: norm.artifact.ts }
         });
-        return sendJson(res, 200, { ok: true, room: room.id, waveId: norm.artifact.waveId, sheetBytes: norm.artifact.sheetBytes, expiresAt: norm.artifact.expiresAt });
+        return sendJson(res, 200, { ok: true, room: room.id, waveId: norm.artifact.waveId, sheetBytes: norm.artifact.sheetBytes, expiresAt: norm.artifact.expiresAt }, req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
     if (action === 'critique' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
-        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Critique payload too large' });
+        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Critique payload too large' }, req);
         const body = JSON.parse(rawText || '{}');
         if (!room.run) room.run = RUN.createRunState({ phase: 'critique', invitedAgents: ['S12'] });
         if (body.action && body.findingId) {
           const item = room.run.critiques.find((c) => c.findingId === body.findingId);
-          if (!item) return sendJson(res, 404, { ok: false, error: 'Critique not found' });
+          if (!item) return sendJson(res, 404, { ok: false, error: 'Critique not found' }, req);
           const out = RUN.applyCritiqueAction(item, body.action, room.coord.domainRev[item.domain] || 0);
-          if (!out.ok) return sendJson(res, out.status || 409, { ok: false, reason: out.reason, critique: item });
+          if (!out.ok) return sendJson(res, out.status || 409, { ok: false, reason: out.reason, critique: item }, req);
           broadcastSse(room, { schema: RUN.SCHEMA, type: 'critique_update', critiques: room.run.critiques, ts: Date.now() });
-          return sendJson(res, 200, { ok: true, critique: item });
+          return sendJson(res, 200, { ok: true, critique: item }, req);
         }
         const list = Array.isArray(body.critiques) ? body.critiques : (body.message ? [body] : []);
         const added = list.map((c) => RUN.normalizeCritique(c, room.coord.domainRev)).filter(Boolean);
@@ -378,14 +396,14 @@ function createSwarmRelay(opts) {
         }
         room.run.updatedAt = Date.now();
         broadcastSse(room, { schema: RUN.SCHEMA, type: 'critique_update', critiques: room.run.critiques, run: room.run, ts: Date.now() });
-        return sendJson(res, 200, { ok: true, room: room.id, count: room.run.critiques.length, critiques: room.run.critiques });
+        return sendJson(res, 200, { ok: true, room: room.id, count: room.run.critiques.length, critiques: room.run.critiques }, req);
       } catch (err) {
-        return sendJson(res, 400, { ok: false, error: err.message });
+        return sendJson(res, 400, { ok: false, error: err.message }, req);
       }
     }
 
     if (action === 'replay' && req.method === 'GET') {
-      return sendJson(res, 200, { ok: true, room: room.id, rev: room.coord.rev, domainRev: Object.assign({}, room.coord.domainRev), count: room.events.length, events: room.events });
+      return sendJson(res, 200, { ok: true, room: room.id, rev: room.coord.rev, domainRev: Object.assign({}, room.coord.domainRev), count: room.events.length, events: room.events }, req);
     }
 
     if ((action === 'event' || action === 'events') && req.method === 'POST') {
@@ -394,6 +412,9 @@ function createSwarmRelay(opts) {
         const parsed = JSON.parse(body || '{}');
         if (action === 'events') {
           const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.events) ? parsed.events : []);
+          if (arr.length > 25) {
+            return sendJson(res, 413, { ok: false, error: 'Too many events in one batch (max 25)' }, req);
+          }
           const results = [];
           let accepted = 0;
           let rejected = 0;
@@ -411,10 +432,10 @@ function createSwarmRelay(opts) {
             domainRev: Object.assign({}, room.coord.domainRev),
             clients: room.clients.size,
             results
-          });
+          }, req);
         }
         const out = tryAppendEvent(room, parsed);
-        if (!out.ok) return sendJson(res, out.status || 400, out);
+        if (!out.ok) return sendJson(res, out.status || 400, out, req);
         return sendJson(res, 200, {
           ok: true,
           room: room.id,
@@ -423,13 +444,13 @@ function createSwarmRelay(opts) {
           domainRev: out.domainRev,
           clients: room.clients.size,
           event: out.event
-        });
+        }, req);
       } catch (err) {
-        return sendJson(res, err.message === 'Body too large' ? 413 : 400, { error: err.message });
+        return sendJson(res, err.message === 'Body too large' ? 413 : 400, { error: err.message }, req);
       }
     }
 
-    return sendJson(res, 405, { error: 'Method not allowed' });
+    return sendJson(res, 405, { error: 'Method not allowed' }, req);
   });
 
   return { server, rooms };
