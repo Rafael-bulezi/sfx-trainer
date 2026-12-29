@@ -19,8 +19,10 @@
  * - PresenceRegistry DO tracks active rooms with 20s TTL + alarm cleanup.
  */
 
+import CO from '../swarm-coordination.js';
+
 export const PROJECT_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-export const VALID_AGENTS = new Set(['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'HUMAN']);
+export const VALID_AGENTS = CO.VALID_AGENTS;
 export const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
 export const MAX_EVENTS = 2000;
 export const MAX_EVENT_BODY_BYTES = 16384;
@@ -213,7 +215,50 @@ export class ProjectRoom {
         'expires_at INTEGER NOT NULL)'
       );
       try { sql.exec('ALTER TABLE room_meta ADD COLUMN owner_hash TEXT NOT NULL DEFAULT \'\''); } catch (_) {}
+      sql.exec(
+        'CREATE TABLE IF NOT EXISTS room_coord (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        'coord_json TEXT NOT NULL)'
+      );
     }
+  }
+
+  readCoord() {
+    if (this._coordMem) {
+      this._coordMem.leases = CO.purgeExpiredLeases(this._coordMem.leases, Date.now());
+      return this._coordMem;
+    }
+    const sql = this.state.storage && this.state.storage.sql;
+    if (sql) {
+      this.ensureSql();
+      const rows = sql.exec('SELECT coord_json FROM room_coord WHERE id = 1').toArray();
+      if (rows.length && rows[0].coord_json) {
+        try {
+          this._coordMem = CO.createCoordState(JSON.parse(rows[0].coord_json));
+          return this._coordMem;
+        } catch (_) {}
+      }
+    }
+    this._coordMem = CO.createCoordState();
+    return this._coordMem;
+  }
+
+  saveCoord(coord) {
+    this._coordMem = coord;
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql) return;
+    this.ensureSql();
+    const serialized = JSON.stringify({
+      rev: coord.rev,
+      domainRev: coord.domainRev,
+      leases: CO.purgeExpiredLeases(coord.leases, Date.now()),
+      humanLocks: Array.from(coord.humanLocks)
+    });
+    sql.exec(
+      'INSERT INTO room_coord (id, coord_json) VALUES (1, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET coord_json = excluded.coord_json',
+      serialized
+    );
   }
 
   readMeta() {
@@ -330,7 +375,7 @@ export class ProjectRoom {
       return new Response(JSON.stringify({ ok: true, expiresAt }), { headers: { 'Content-Type': 'application/json' } });
     }
 
-    const match = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke)$/.exec(url.pathname);
+    const match = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke|lease|release|state)$/.exec(url.pathname);
     if (!match) return jsonResp(request, { ok: false, error: 'Not found' }, 404);
     const projectId = decodeURIComponent(match[1]);
     const action = match[2];
@@ -373,11 +418,50 @@ export class ProjectRoom {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    if (action === 'state' && request.method === 'GET') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const coord = this.readCoord();
+      return jsonResp(request, {
+        ok: true,
+        schema: CO.SCHEMA,
+        projectId,
+        rev: coord.rev,
+        domainRev: Object.assign({}, coord.domainRev),
+        activeLeases: coord.leases.slice(),
+        humanLocks: Array.from(coord.humanLocks)
+      });
+    }
+
+    if (action === 'lease' && request.method === 'POST') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      let body = {};
+      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const coord = this.readCoord();
+      const out = CO.acquireLease(coord, body, Date.now());
+      if (!out.ok) return jsonResp(request, out, out.status || 409);
+      this.saveCoord(coord);
+      return jsonResp(request, { projectId, ...out });
+    }
+
+    if (action === 'release' && request.method === 'POST') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      let body = {};
+      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const coord = this.readCoord();
+      const out = CO.releaseLease(coord, { ...body, force: body.force && auth.role === 'owner' });
+      this.saveCoord(coord);
+      return jsonResp(request, { projectId, ...out });
+    }
+
     if (action === 'replay' && request.method === 'GET') {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
       const events = this.readReplay();
-      return jsonResp(request, { ok: true, projectId, count: events.length, events });
+      const coord = this.readCoord();
+      return jsonResp(request, { ok: true, projectId, rev: coord.rev, domainRev: Object.assign({}, coord.domainRev), count: events.length, events });
     }
 
     if ((action === 'event' || action === 'events') && request.method === 'POST') {
@@ -403,29 +487,52 @@ export class ProjectRoom {
       if (rawList.length > 25) {
         return jsonResp(request, { ok: false, error: 'Too many events in one batch (max 25)' }, 413);
       }
+      const coord = this.readCoord();
       let accepted = 0;
       let persisted = 0;
+      let rejected = 0;
+      let lastReject = null;
       let lastEv = null;
       for (const item of rawList) {
         const ev = sanitizeSwarmEvent(item);
         if (!ev) continue;
+        const gate = CO.evaluateEventWrite(coord, { ...ev, domain: item && item.domain }, {
+          baseRev: (item && item.baseRev != null) ? item.baseRev : (parsed && parsed.baseRev),
+          baseDomainRev: (item && item.baseDomainRev != null) ? item.baseDomainRev : (parsed && parsed.baseDomainRev)
+        }, Date.now());
+        if (!gate.ok) {
+          rejected++;
+          lastReject = gate;
+          continue;
+        }
+        const enriched = {
+          ...ev,
+          domain: gate.domain,
+          targetModule: gate.targetModule,
+          rev: gate.rev,
+          domainRev: gate.domainRev
+        };
         if (ev.type !== 'cursor') {
-          this.persistEvent(ev);
+          this.persistEvent(enriched);
           persisted++;
         }
-        this.broadcast(ev);
-        lastEv = ev;
+        this.broadcast(enriched);
+        lastEv = enriched;
         accepted++;
       }
-      if (!accepted) {
-        return jsonResp(request, { ok: false, error: 'No valid swarm events (agent must be S01..S10 or HUMAN)' }, 400);
+      if (!accepted && rejected > 0 && lastReject) {
+        return jsonResp(request, { projectId, ...lastReject }, lastReject.status || 409);
       }
+      if (!accepted) {
+        return jsonResp(request, { ok: false, error: 'No valid swarm events (agent must be S01..S12 or HUMAN)' }, 400);
+      }
+      this.saveCoord(coord);
       // Refresh sliding 24h room expiry on active writes.
       if (meta && meta.writeKeyHash) {
         this.saveMeta(meta.ownerKeyHash || '', meta.writeKeyHash, meta.readKeyHash, meta.isPrivate, Date.now());
       }
       if (lastEv) await this.reportPresence(projectId, lastEv, meta ? meta.isPrivate : false);
-      return jsonResp(request, { ok: true, projectId, accepted, persisted });
+      return jsonResp(request, { ok: true, projectId, accepted, persisted, rejected, rev: coord.rev, domainRev: Object.assign({}, coord.domainRev) });
     }
 
     return jsonResp(request, { ok: false, error: 'Method not allowed' }, 405);

@@ -149,6 +149,6 @@ test('swarm MUTATING_OPS includes grade, lut, transform, camera_kf, voice_fx, fa
     assert.ok(SWARM.MUTATING_OPS.has(op), 'Missing MUTATING_OP: ' + op);
   }
   const demo = SWARM.buildDemoSequence({ durationSec: 12, trackCount: 4 });
-  const s09 = demo.find((e) => e.agent === 'S09' && e.op === 'master');
-  assert.ok(s09 && s09.status.includes('-16 LUFS') && s09.status.includes('-1.5 dBTP'));
+  const s10 = demo.find((e) => e.agent === 'S10' && e.status.includes('-16 LUFS') && e.status.includes('-1.5 dBTP'));
+  assert.ok(s10, 'Expected S10 Voice DSP mastering check in demo sequence');
 });

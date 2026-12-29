@@ -2,7 +2,7 @@
  * SOUNDFIT AI Swarm Cursor Overlay
  * Pure UMD module (zero external deps, Node unit-testable + live browser DOM).
  * Resolves semantic anchors (timeline, word, viewport, lint, inspector) into
- * spring-interpolated specialist cursors (S01..S10) with click ripples, human
+ * spring-interpolated specialist cursors (S01..S12) with click ripples, human
  * override locks, live SSE/WebSocket rooms, and 60fps JSONL replay.
  */
 (function (root, factory) {
@@ -17,22 +17,35 @@
   const SCHEMA = 'soundfit-swarm-event/v1';
 
   const AGENTS = [
-    { id: 'S01', name: 'Director',     color: '#F59E0B', ink: '#1f1200' },
-    { id: 'S02', name: 'Transcriber',  color: '#38BDF8', ink: '#041d2e' },
-    { id: 'S03', name: 'Typographer',  color: '#84CC16', ink: '#102400' },
-    { id: 'S04', name: 'Camera Rig',   color: '#A855F7', ink: '#1e0638' },
-    { id: 'S05', name: 'Motion',       color: '#06B6D4', ink: '#002129' },
-    { id: 'S06', name: 'Props',        color: '#FBBF24', ink: '#261700' },
-    { id: 'S07', name: 'Compositor',   color: '#EC4899', ink: '#2d061b' },
-    { id: 'S08', name: 'SFX Foley',    color: '#10B981', ink: '#002618' },
-    { id: 'S09', name: 'Audio Master', color: '#F97316', ink: '#2c1000' },
-    { id: 'S10', name: 'QA Critic',    color: '#EF4444', ink: '#2c0505' }
+    { id: 'S01', name: 'Director',     color: '#F59E0B', ink: '#1f1200', domain: 'director',    module: null },
+    { id: 'S02', name: 'Transcriber',  color: '#38BDF8', ink: '#041d2e', domain: 'transcript',  module: null },
+    { id: 'S03', name: 'Typographer',  color: '#84CC16', ink: '#102400', domain: 'captions',    module: null },
+    { id: 'S04', name: 'Camera Rig',   color: '#A855F7', ink: '#1e0638', domain: 'camera',      module: 'rig' },
+    { id: 'S05', name: 'Motion',       color: '#06B6D4', ink: '#002129', domain: 'motion',      module: 'motion' },
+    { id: 'S06', name: 'Props',        color: '#FBBF24', ink: '#261700', domain: 'props',       module: null },
+    { id: 'S07', name: 'Compositor',   color: '#EC4899', ink: '#2d061b', domain: 'compositing', module: 'scopes' },
+    { id: 'S08', name: 'Colorist',     color: '#E879F9', ink: '#2b0930', domain: 'color',       module: 'color' },
+    { id: 'S09', name: 'SFX Foley',    color: '#10B981', ink: '#002618', domain: 'sfx',         module: 'sfx' },
+    { id: 'S10', name: 'Voice DSP',    color: '#F97316', ink: '#2c1000', domain: 'dsp',         module: 'audio' },
+    { id: 'S11', name: 'Pacing Cuts',  color: '#14B8A6', ink: '#032622', domain: 'topology',    module: null },
+    { id: 'S12', name: 'QA Critic',    color: '#EF4444', ink: '#2c0505', domain: 'qa',          module: null }
   ];
 
   const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
   const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
   const VALID_SURFACES = new Set(['timeline', 'word', 'viewport', 'lint', 'inspector']);
-  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx', 'set_grade', 'set_lut', 'set_transform', 'camera_kf', 'set_speed', 'set_compositing', 'set_transition', 'set_speed_curve', 'set_caption_style', 'set_ducking', 'add_marker', 'sync_plan']);
+  const MUTATING_OPS = new Set(['add_cue', 'move_cue', 'delete_cue', 'set_gain', 'mute_cue', 'replace_cue', 'swap_cue', 'set_fade', 'set_voice_fx', 'set_dsp', 'set_grade', 'set_lut', 'set_transform', 'set_rig_angle', 'set_rig_curve', 'camera_kf', 'set_speed', 'set_compositing', 'set_transition', 'set_speed_curve', 'set_caption_style', 'set_ducking', 'add_marker', 'split_video', 'trim_video', 'set_video_audio', 'sync_plan']);
+  const OP_MODULE = {
+    set_rig_angle: 'rig', camera_kf: 'rig',
+    set_rig_curve: 'motion', set_transform: 'motion',
+    set_grade: 'color', set_lut: 'color',
+    set_compositing: 'scopes',
+    set_voice_fx: 'audio', set_dsp: 'audio', set_video_audio: 'audio',
+    add_cue: 'sfx', move_cue: 'sfx', replace_cue: 'sfx', swap_cue: 'sfx'
+  };
+  function requiredModuleForOp(op) {
+    return OP_MODULE[String(op || '').trim().toLowerCase()] || null;
+  }
   const PRESENCE_CHANNEL = 'soundfit-swarm-presence';
   const STATUS_TTL_MS = 3800;
   const CURSOR_HOLD_MS = 25000;
@@ -247,18 +260,60 @@
         label: 'Caption · ' + String(p.style || 'editorial')
       };
     }
+    if (op === 'set_rig_angle') {
+      const ang = String(p.angle || '').toUpperCase().replace(/[^A-F]/g, '');
+      return {
+        module: 'rig',
+        selectors: ang ? ['[data-rig-angle="' + ang + '"]', '#edRigAngles', '#edRigStage'] : ['#edRigAngles', '#edRigStage'],
+        label: ang ? ('Angle · ' + ang) : '2.5D Rig'
+      };
+    }
+    if (op === 'set_rig_curve') {
+      const crv = String(p.curve || '').toUpperCase().replace(/[^T1-7]/g, '');
+      return {
+        module: 'motion',
+        selectors: crv ? ['[data-rig-curve="' + crv + '"]', '#edRigCurves', '#edTransformCard'] : ['#edRigCurves', '#edTransformCard'],
+        label: crv ? ('Curve · ' + crv) : 'Motion Curve'
+      };
+    }
     if (op === 'set_transform' || op === 'camera_kf') {
       const sc = p.scale != null ? Number(p.scale) : (p.zoom != null ? Number(p.zoom) : null);
+      const sel = op === 'camera_kf'
+        ? ['#edRigAddKfBtn', '#edRigStage', '#edStageInner']
+        : (p.rotateDeg != null ? ['#edTrRot', '#edTransformCard', '#edStageInner']
+          : (p.panX != null || p.panY != null ? ['#edXyPad', '#edTransformCard', '#edStageInner'] : ['#edTrScale', '#edTransformCard', '#edStageInner']));
       return {
-        selectors: ['#edStageInner', '#edRigAddKfBtn', '#edViewport'],
+        module: op === 'camera_kf' ? 'rig' : 'motion',
+        selectors: sel,
         label: sc ? ('Rig · ' + sc.toFixed(2) + '×') : '2.5D Rig'
       };
     }
+    if (op === 'set_dsp') {
+      const sel = p.hpfHz != null ? ['#edDspHpf', '#edDspCard']
+        : (p.denoise != null ? ['#edDspDnBtn', '#edDspCard']
+          : (p.deesser != null ? ['#edDspDsBtn', '#edDspCard']
+            : (p.multiband != null ? ['#edDspMbBtn', '#edDspCard']
+              : (p.reverb != null ? ['#edDspReverbSel', '#edDspCard'] : ['#edEqCurveSvg', '#edDspCard']))));
+      return { module: 'audio', selectors: sel, label: 'DSP · ' + (p.label || 'Voice chain') };
+    }
     if (op === 'set_voice_fx' || op === 'set_video_audio') {
       return {
-        selectors: [p.voiceFx ? '[data-vfx-pick="' + String(p.voiceFx).replace(/[^a-z0-9-]/gi, '') + '"]' : '', '#edAudioTabs', '#edInspector'].filter(Boolean),
+        module: 'audio',
+        selectors: [p.voiceFx ? '[data-vfx-pick="' + String(p.voiceFx).replace(/[^a-z0-9-]/gi, '') + '"]' : '', '#edDspCard', '#edInspector'].filter(Boolean),
         label: 'Voice · ' + String(p.voiceFx || p.preset || 'FX')
       };
+    }
+    if (op === 'split_video' || op === 'trim_video') {
+      return {
+        selectors: ['#edSplitBtn', '#edSetInBtn', '#edTimelineSlot'],
+        label: op === 'split_video' ? 'Cut · Split' : 'Cut · Trim'
+      };
+    }
+    if (op === 'set_workspace_modules') {
+      return { selectors: ['#edBoxModeBtn', '#edGuidesBar'], label: 'Layout · ' + (p.boxMode === '4' ? '4-Box' : '2-Box') };
+    }
+    if (op === 'qa_check') {
+      return { selectors: ['#edPlayBtn', '#edStageInner'], label: 'QA · Verify' };
     }
     if (op === 'set_transition' || op === 'set_compositing' || op === 'set_ducking') {
       return { selectors: ['#edStageInner', '#edInspector'], label: op.replace('set_', '') };
@@ -418,28 +473,23 @@
     const wordIdx = (frac) => (words.length ? Math.min(words.length - 1, Math.floor(frac * words.length)) : 0);
     const t0 = 0;
     const seq = [
-      { agent: 'S01', type: 'status', ts: t0 + 0,    anchor: { surface: 'viewport', normX: 0.50, normY: 0.22 }, status: 'Briefing 10 specialists for pass 1' },
-      { agent: 'S02', type: 'op',     ts: t0 + 220,  op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.08), time: tAt(0.08) }, status: 'Indexing word onset timings' },
-      { agent: 'S03', type: 'op',     ts: t0 + 480,  op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.22), time: tAt(0.22) }, status: 'Marking kinetic emphasis beat' },
-      { agent: 'S04', type: 'op',     ts: t0 + 680,  op: 'camera_kf', anchor: { surface: 'viewport', normX: 0.50, normY: 0.34 }, status: 'Locking eye-line for punch-in' },
-      { agent: 'S05', type: 'op',     ts: t0 + 920,  op: 'wipe', anchor: { surface: 'viewport', normX: 0.72, normY: 0.55 }, status: 'Scheduling slide reveal curve' },
-      { agent: 'S06', type: 'op',     ts: t0 + 1140, op: 'prop', anchor: { surface: 'viewport', normX: 0.28, normY: 0.62 }, status: 'Placing lower-third badge zone' },
-      { agent: 'S07', type: 'op',     ts: t0 + 1320, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.535 }, status: 'Checking caption band clearance' },
-      { agent: 'S08', type: 'op',     ts: t0 + 1540, op: 'add_cue', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.18), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', file: 'reels/kenney-ui_click1.ogg', t: tAt(0.18), role: 'micro_foley', fader_db: -7.0 }, status: 'Locking micro-foley click' },
-      { agent: 'S09', type: 'op',     ts: t0 + 1760, op: 'set_gain', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.20), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', fader_db: -6.5 }, status: 'Trimming headroom under voice' },
-      { agent: 'S02', type: 'op',     ts: t0 + 1960, op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.45), time: tAt(0.45) }, status: 'Verifying mid-beat pause gap' },
-      { agent: 'S08', type: 'op',     ts: t0 + 2160, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh onset' },
-      { agent: 'S04', type: 'op',     ts: t0 + 2360, op: 'camera_kf', anchor: { surface: 'viewport', normX: 0.48, normY: 0.30 }, status: 'Easing push back to wide' },
-      { agent: 'S10', type: 'op',     ts: t0 + 2580, op: 'flag_lint', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Auditing NO_WHOOSH_ON_TEXT' },
-      { agent: 'S08', type: 'op',     ts: t0 + 2780, op: 'replace_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-2', file: 'reels/kenney-ui_click5.ogg', role: 'micro_foley', fader_db: -7.0 }, status: 'Swapping whoosh to dry click' },
-      { agent: 'S03', type: 'op',     ts: t0 + 2980, op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.68), time: tAt(0.68) }, status: 'Syncing numeric callout word' },
-      { agent: 'S08', type: 'op',     ts: t0 + 3180, op: 'add_cue', clipId: 'demo-cue-3', anchor: { surface: 'timeline', time: tAt(0.68), track: Math.min(2, maxTracks - 1) }, payload: { id: 'demo-cue-3', file: 'bubble-pop.wav', t: tAt(0.68), role: 'impact', fader_db: -5.5 }, status: 'Adding impact accent @ payoff' },
-      { agent: 'S05', type: 'op',     ts: t0 + 3240, op: 'motion', anchor: { surface: 'viewport', normX: 0.62, normY: 0.46 }, status: 'Balancing spring overshoot' },
-      { agent: 'S06', type: 'op',     ts: t0 + 3440, op: 'prop', anchor: { surface: 'timeline', time: tAt(0.75), track: Math.min(3, maxTracks - 1) }, status: 'Timing payoff UI chime slot' },
-      { agent: 'S07', type: 'op',     ts: t0 + 3620, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.72 }, status: 'Confirming 1-2 overlay zone cap' },
-      { agent: 'S09', type: 'op',     ts: t0 + 3820, op: 'master', anchor: { surface: 'inspector', control: 'gain' }, status: 'Checking -16 LUFS / -1.5 dBTP' },
-      { agent: 'S10', type: 'done',   ts: t0 + 4080, op: 'lint_pass', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA pass logged' },
-      { agent: 'S01', type: 'done',   ts: t0 + 4320, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: 'Demo swarm wave complete' }
+      { agent: 'S01', type: 'status', ts: t0 + 0,    anchor: { surface: 'viewport', normX: 0.50, normY: 0.22 }, status: 'Briefing 12 specialists for pass 1' },
+      { agent: 'S11', type: 'op',     ts: t0 + 180,  op: 'split_video', anchor: { surface: 'timeline', time: tAt(0.12), track: 0 }, status: 'Topology barrier: locking hook cuts' },
+      { agent: 'S02', type: 'op',     ts: t0 + 380,  op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.08), time: tAt(0.08) }, status: 'Indexing word onset timings' },
+      { agent: 'S03', type: 'op',     ts: t0 + 580,  op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.22), time: tAt(0.22) }, status: 'Marking kinetic emphasis beat' },
+      { agent: 'S04', type: 'op',     ts: t0 + 760,  op: 'set_rig_angle', payload: { angle: 'E' }, anchor: { surface: 'viewport', normX: 0.50, normY: 0.34 }, status: 'Locking E · Close eye-line' },
+      { agent: 'S05', type: 'op',     ts: t0 + 960,  op: 'set_rig_curve', payload: { curve: 'T7' }, anchor: { surface: 'viewport', normX: 0.72, normY: 0.55 }, status: 'Applying S-Curve drift' },
+      { agent: 'S06', type: 'op',     ts: t0 + 1160, op: 'prop', anchor: { surface: 'viewport', normX: 0.28, normY: 0.62 }, status: 'Placing lower-third badge zone' },
+      { agent: 'S07', type: 'op',     ts: t0 + 1340, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.535 }, status: 'Checking caption band clearance' },
+      { agent: 'S08', type: 'op',     ts: t0 + 1520, op: 'set_grade', payload: { preset: 'cinema' }, status: 'Grading cinema LUT base' },
+      { agent: 'S09', type: 'op',     ts: t0 + 1700, op: 'add_cue', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.18), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', file: 'reels/kenney-ui_click1.ogg', t: tAt(0.18), role: 'micro_foley', fader_db: -7.0 }, status: 'Locking micro-foley click' },
+      { agent: 'S10', type: 'op',     ts: t0 + 1900, op: 'set_dsp', payload: { hpfHz: 95, label: 'HPF 95Hz' }, status: 'Trimming rumble + LUFS target' },
+      { agent: 'S09', type: 'op',     ts: t0 + 2160, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh onset' },
+      { agent: 'S12', type: 'op',     ts: t0 + 2420, op: 'qa_check', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Auditing NO_WHOOSH_ON_TEXT' },
+      { agent: 'S09', type: 'op',     ts: t0 + 2660, op: 'replace_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-2', file: 'reels/kenney-ui_click5.ogg', role: 'micro_foley', fader_db: -7.0 }, status: 'Swapping whoosh to dry click' },
+      { agent: 'S10', type: 'op',     ts: t0 + 2920, op: 'set_gain', clipId: 'demo-cue-1', anchor: { surface: 'inspector', control: 'gain' }, payload: { id: 'demo-cue-1', fader_db: -6.5 }, status: 'Checking -16 LUFS / -1.5 dBTP' },
+      { agent: 'S12', type: 'done',   ts: t0 + 3240, op: 'qa_check', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA gate green' },
+      { agent: 'S01', type: 'done',   ts: t0 + 3500, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: '12-agent swarm wave complete' }
     ];
     return seq.map((e) => normalizeEvent(e));
   }
@@ -622,6 +672,8 @@
 
     function queryLiveTargetRect(selectors) {
       if (!isBrowser() || !Array.isArray(selectors)) return null;
+      const vw = window.innerWidth || 0;
+      const vh = window.innerHeight || 0;
       for (let i = 0; i < selectors.length; i++) {
         const sel = selectors[i];
         if (!sel) continue;
@@ -629,11 +681,28 @@
         try { el = document.querySelector(sel); } catch (_) { el = null; }
         if (!el) continue;
         const r = el.getBoundingClientRect();
-        if (r && r.width > 4 && r.height > 4 && r.bottom > 0 && r.right > 0) {
+        if (!r || r.width <= 4 || r.height <= 4) continue;
+        let left = Math.max(0, r.left), top = Math.max(0, r.top);
+        let right = Math.min(vw, r.right), bottom = Math.min(vh, r.bottom);
+        let anc = el.parentElement;
+        while (anc && anc !== document.body && anc !== document.documentElement) {
+          const cs = window.getComputedStyle ? window.getComputedStyle(anc) : null;
+          if (cs && /(auto|scroll|hidden|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+            const ar = anc.getBoundingClientRect();
+            if (ar.width > 0 && ar.height > 0) {
+              left = Math.max(left, ar.left);
+              top = Math.max(top, ar.top);
+              right = Math.min(right, ar.right);
+              bottom = Math.min(bottom, ar.bottom);
+            }
+          }
+          anc = anc.parentElement;
+        }
+        if (right - left > 4 && bottom - top > 4) {
           return {
-            x: r.left + r.width * 0.5,
-            y: r.top + r.height * 0.5,
-            box: { left: r.left - 3, top: r.top - 3, width: r.width + 6, height: r.height + 6 },
+            x: (left + right) * 0.5,
+            y: (top + bottom) * 0.5,
+            box: { left: left - 3, top: top - 3, width: (right - left) + 6, height: (bottom - top) + 6 },
             inView: true
           };
         }
@@ -654,9 +723,10 @@
     function drawTrails(now) {
       const cv = rt.dom.trailCanvas;
       if (!cv || !isBrowser()) return false;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = Math.max(1, window.innerWidth || 1);
+      const vh = Math.max(1, window.innerHeight || 1);
+      const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(rawDpr, 4096 / Math.max(vw, vh));
       const wantW = Math.round(vw * dpr);
       const wantH = Math.round(vh * dpr);
       if (cv.width !== wantW || cv.height !== wantH) {
@@ -1480,7 +1550,7 @@
       }
       if (rt.dom.feedList) {
         if (!rt.feed.length) {
-          rt.dom.feedList.innerHTML = '<div class="sw-feed-empty">Connect a live room, import swarm_events.jsonl, or run Demo to watch S01–S10 cursors.</div>';
+          rt.dom.feedList.innerHTML = '<div class="sw-feed-empty">Connect a live room, import swarm_events.jsonl, or run Demo to watch S01–S12 cursors.</div>';
         } else {
           rt.dom.feedList.innerHTML = rt.feed.slice(0, 18).map((f) =>
             '<div class="sw-feed-item' + (f.blocked ? ' is-blocked' : '') + '">' +
@@ -1669,10 +1739,10 @@
             'Connect to my live SOUNDFIT room ' + activePair.projectId +
             '. Never echo the bearer token in chat replies or logs. POST swarm events with header "Authorization: Bearer ' + activePair.writeKey +
             '" to ' + activePair.eventEndpoint +
-            ' (agents S01..S10, source:"gemini"). ' +
+            ' (agents S01..S12, source:"gemini"). ' +
             'Step 1: emit {"agent":"S01","source":"gemini","type":"status","op":"bind_source","status":"Bound source clip","payload":{"source":"<raw-filename.mp4>","width":<w>,"height":<h>,"fps":<fps>,"duration":<rawSec>,"bytes":<fileBytes>}}. ' +
             'Step 2: stream progress and MUTATING_OPS (add_cue with exact catalog IDs in cues[].file, set_grade, set_transform with panX/panY as -40..40 percent and rotateDeg, camera_kf, set_caption_style, add_marker). ' +
-            'Step 3: finish with {"agent":"S10","source":"gemini","type":"op","op":"sync_plan","status":"Synced full edit plan","payload":<minified plan.json <=14KB with cuts in source time and groups/cues/videoKeyframes/inserts in edited timeline time; omit groups[].words on long reels>} followed by type:"done".';
+            'Step 3: finish with {"agent":"S12","source":"gemini","type":"op","op":"sync_plan","status":"Synced full edit plan","payload":<minified plan.json <=14KB with cuts in source time and groups/cues/videoKeyframes/inserts in edited timeline time; omit groups[].words on long reels>} followed by type:"done".';
           try {
             await navigator.clipboard.writeText(prompt);
             if (rt.dom.pairInfo) rt.dom.pairInfo.textContent = 'Copied! Paste into Gemini chat or your Python script.';
@@ -1839,6 +1909,7 @@
     sampleBezierArc,
     spreadCursors,
     resolveOpTarget,
+    requiredModuleForOp,
     MUTATING_OPS,
     createController
   }, defaultController);

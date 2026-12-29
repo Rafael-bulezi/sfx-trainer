@@ -601,8 +601,11 @@
     let gl = null;
     let prog = null;
     let vao = null;
+    let vbo = null;
     let videoTex = null;
     let curveTex = null;
+    let idTex = null;
+    let lutSeq = 0;
     let lastVidW = 0;
     let lastVidH = 0;
     let contextLost = false;
@@ -638,6 +641,14 @@
           contextLost = false;
           gl = null;
           prog = null;
+          vao = null;
+          vbo = null;
+          videoTex = null;
+          curveTex = null;
+          idTex = null;
+          uniforms = null;
+          lastVidW = 0;
+          lastVidH = 0;
           lutCache.clear();
           curveSig = '';
           init();
@@ -664,7 +675,7 @@
       const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
       vao = gl.createVertexArray();
       gl.bindVertexArray(vao);
-      const vbo = gl.createBuffer();
+      vbo = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
       gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, 'aPos');
@@ -692,7 +703,7 @@
         0,0,0,255, 255,0,0,255, 0,255,0,255, 255,255,0,255,
         0,0,255,255, 255,0,255,255, 0,255,255,255, 255,255,255,255
       ]);
-      const idTex = gl.createTexture();
+      idTex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_3D, idTex);
       gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -715,6 +726,7 @@
 
     function registerLut(lut) {
       if (!lut || !lut.sha256 || !lut.data) return null;
+      if (lutDataStore.has(lut.sha256)) lutDataStore.delete(lut.sha256);
       lutDataStore.set(lut.sha256, lut);
       if (lutDataStore.size > 8) {
         const oldest = lutDataStore.keys().next().value;
@@ -726,7 +738,7 @@
     function getOrUploadLut(sha256) {
       if (!gl || !sha256) return null;
       const hit = lutCache.get(sha256);
-      if (hit) { hit.lastUsed = Date.now(); return hit; }
+      if (hit) { hit.lastUsed = ++lutSeq; return hit; }
       const lut = lutDataStore.get(sha256);
       if (!lut || lut.size > max3dSize) return null;
       // Evict LRU if exceeding MAX_LUT_CACHE user LUTs
@@ -755,7 +767,7 @@
         for (let i = 0; i < lut.data.length; i++) u8[i] = Math.round(clamp(lut.data[i], 0, 1) * 255);
         gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, u8);
       }
-      const entry = { tex, lut, lastUsed: Date.now() };
+      const entry = { tex, lut, lastUsed: ++lutSeq };
       lutCache.set(sha256, entry);
       return entry;
     }
@@ -848,6 +860,32 @@
       return canvas;
     }
 
+    function dispose() {
+      if (gl) {
+        lutCache.forEach((entry) => {
+          try { if (entry && entry.tex) gl.deleteTexture(entry.tex); } catch (_) {}
+        });
+        try { if (videoTex) gl.deleteTexture(videoTex); } catch (_) {}
+        try { if (curveTex) gl.deleteTexture(curveTex); } catch (_) {}
+        try { if (vbo) gl.deleteBuffer(vbo); } catch (_) {}
+        try { if (vao) gl.deleteVertexArray(vao); } catch (_) {}
+        try { if (prog) gl.deleteProgram(prog); } catch (_) {}
+      }
+      lutCache.clear();
+      videoTex = null;
+      curveTex = null;
+      idTex = null;
+      vbo = null;
+      vao = null;
+      prog = null;
+      uniforms = null;
+      curveSig = '';
+      lastVidW = 0;
+      lastVidH = 0;
+      contextLost = false;
+      gl = null;
+    }
+
     function getStatus() {
       return {
         ready: !!(gl && !contextLost),
@@ -858,7 +896,7 @@
       };
     }
 
-    return { init, registerLut, getLut: (sha) => lutDataStore.get(sha) || null, renderFrame, getStatus };
+    return { init, registerLut, getLut: (sha) => lutDataStore.get(sha) || null, renderFrame, dispose, getStatus };
   }
 
   const defaultEngine = createGlEngine();

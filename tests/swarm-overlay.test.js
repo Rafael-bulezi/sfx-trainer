@@ -10,10 +10,10 @@ const ROOT = path.resolve(__dirname, '..');
 const SWARM = require(path.join(ROOT, 'swarm-overlay.js'));
 const { createSwarmRelay } = require(path.join(ROOT, 'server', 'swarm-relay.js'));
 
-test('swarm-overlay defines 10 specialist agents S01..S10 and resolves semantic anchors cleanly', () => {
-  assert.equal(SWARM.AGENTS.length, 10);
+test('swarm-overlay defines 12 specialist agents S01..S12 and resolves semantic anchors cleanly', () => {
+  assert.equal(SWARM.AGENTS.length, 12);
   const ids = new Set(SWARM.AGENTS.map((a) => a.id));
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 12; i++) {
     assert.ok(ids.has('S' + String(i).padStart(2, '0')));
   }
 
@@ -94,10 +94,10 @@ test('swarm-overlay human override locks block AI mutations and JSONL parser sor
 
   const demo = SWARM.buildDemoSequence({ durationSec: 15, words: [{}, {}, {}], trackCount: 4 });
   assert.ok(demo.length >= 15);
-  assert.equal(new Set(demo.map((e) => e.agent)).size, 10, 'Demo uses all 10 specialists S01..S10');
+  assert.equal(new Set(demo.map((e) => e.agent)).size, 12, 'Demo uses all 12 specialists S01..S12');
 });
 
-test('local swarm-relay accepts 10 concurrent agent POSTs, persists JSONL, and serves /replay', async () => {
+test('local swarm-relay accepts 12 concurrent agent POSTs, persists JSONL, and serves /replay', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swarm-test-'));
   const { server } = createSwarmRelay({ logDir: tmpDir, roomKey: 'room-secret' });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -131,8 +131,8 @@ test('local swarm-relay accepts 10 concurrent agent POSTs, persists JSONL, and s
     );
 
     const replay = await fetch(base + '/api/room/job-x/replay?key=room-secret').then((r) => r.json());
-    assert.equal(replay.count, 10);
-    assert.equal(new Set(replay.events.map((e) => e.agent)).size, 10);
+    assert.equal(replay.count, 12);
+    assert.equal(new Set(replay.events.map((e) => e.agent)).size, 12);
     assert.ok(fs.existsSync(path.join(tmpDir, 'job-x.jsonl')));
 
     // Verify /api/presence reports Gemini source distinctly for the home menu indicator

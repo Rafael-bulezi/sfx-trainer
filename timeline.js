@@ -127,7 +127,7 @@
   const MAX_GAIN_DB = 6;
   const MIN_LANE_H = 36;
   const MAX_LANE_H = 110;
-  const DEFAULT_LANE_H = 52;
+  const DEFAULT_LANE_H = 36;
   const PEAK_OVERVIEW_BINS = 4096;
 
   function buildPeakOverview(channelData) {

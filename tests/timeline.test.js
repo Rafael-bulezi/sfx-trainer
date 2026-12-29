@@ -220,7 +220,7 @@ test('per-clip dB gain handle clamps to -24..+6 dB (0.5 dB steps) and updates ca
 });
 
 test('setLaneHeight clamps between 36 and 110 px and reflects in getState', () => {
-  assert.strictEqual(timeline.getState().laneHeight, 52);
+  assert.strictEqual(timeline.getState().laneHeight, 36);
   assert.strictEqual(timeline.setLaneHeight(88), 88);
   assert.strictEqual(timeline.getState().laneHeight, 88);
   assert.strictEqual(timeline.setLaneHeight(12), 36);
