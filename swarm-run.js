@@ -36,6 +36,46 @@
   const ROSTER = (CO && Array.isArray(CO.ROSTER)) ? CO.ROSTER : [];
   const AGENT_IDS = ROSTER.map((r) => r.id);
 
+  function utf8Bytes(str) {
+    const s = String(str == null ? '' : str);
+    if (typeof Buffer !== 'undefined' && typeof Buffer.byteLength === 'function') return Buffer.byteLength(s, 'utf8');
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s).length;
+    return s.length * 3;
+  }
+
+  function decodeBase64Prefix(b64, maxBytes) {
+    const clean = String(b64 || '').slice(0, Math.ceil((maxBytes + 3) / 3) * 4);
+    try {
+      if (typeof atob === 'function') {
+        const bin = atob(clean);
+        const out = new Uint8Array(Math.min(maxBytes, bin.length));
+        for (let i = 0; i < out.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+      if (typeof Buffer !== 'undefined') {
+        const buf = Buffer.from(clean, 'base64');
+        return new Uint8Array(buf.buffer, buf.byteOffset, Math.min(maxBytes, buf.length));
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function sanitizeWatchMeta(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const metrics = (raw.metrics && typeof raw.metrics === 'object' && !Array.isArray(raw.metrics)) ? raw.metrics : {};
+    if (utf8Bytes(JSON.stringify(metrics)) > MAX_TELEMETRY_BYTES) return null;
+    return {
+      waveId: cleanStr(raw.waveId || 'latest', 64),
+      pass: Math.max(1, Math.min(3, Math.floor(Number(raw.pass) || 1))),
+      cols: Math.max(1, Math.min(6, Math.floor(Number(raw.cols) || 4))),
+      rows: Math.max(1, Math.min(4, Math.floor(Number(raw.rows) || 3))),
+      times: Array.isArray(raw.times) ? raw.times.slice(0, MAX_WATCH_FRAMES).map((n) => Math.max(0, Math.round(Number(n) * 1000) / 1000)).filter((n) => Number.isFinite(n)) : [],
+      metrics,
+      sheetBytes: Math.max(0, Math.min(MAX_WATCH_DATA_URL_BYTES, Math.floor(Number(raw.sheetBytes) || 0))),
+      ts: Number(raw.ts) > 0 ? Number(raw.ts) : Date.now()
+    };
+  }
+
   function cleanStr(v, maxLen) {
     return String(v == null ? '' : v)
       .replace(/[\u0000-\u001f\u007f]/g, ' ')
@@ -112,20 +152,27 @@
         skipped: Math.max(0, Math.floor(Number(src.ackSummary && src.ackSummary.skipped) || 0))
       },
       agents: baseAgents,
-      critiques: Array.isArray(src.critiques) ? src.critiques.slice(0, MAX_CRITIQUES) : [],
-      watchMeta: (src.watchMeta && typeof src.watchMeta === 'object') ? src.watchMeta : null,
+      critiques: Array.isArray(src.critiques)
+        ? src.critiques.map((c) => normalizeCritique(c)).filter(Boolean).slice(0, MAX_CRITIQUES)
+        : [],
+      watchMeta: sanitizeWatchMeta(src.watchMeta),
       createdAt: Number(src.createdAt) || now,
       updatedAt: Number(src.updatedAt) || now
     };
   }
 
-  function normalizeAck(raw) {
+  function normalizeAck(raw, opts) {
     if (!raw || typeof raw !== 'object') return { ok: false, error: 'Invalid ACK body' };
-    const agent = String(raw.agent || '').toUpperCase().trim();
+    const viewerOnly = !!(opts && opts.viewerOnly);
+    const agent = viewerOnly ? 'BROWSER' : String(raw.agent || '').toUpperCase().trim();
     if (!AGENT_IDS.includes(agent) && agent !== 'HUMAN' && agent !== 'BROWSER') {
       return { ok: false, error: 'Invalid agent on ACK' };
     }
     const kind = ACK_KINDS.includes(raw.ackKind) ? raw.ackKind : (raw.blocked ? 'blocked_ack' : (raw.applied ? 'applied_ack' : 'staged_ack'));
+    const clampCnt = (v, fallback) => {
+      const n = Math.max(0, Math.floor(Number(v != null ? v : fallback) || 0));
+      return viewerOnly ? Math.min(1, n) : Math.min(1000, n);
+    };
     return {
       ok: true,
       ack: {
@@ -134,10 +181,10 @@
         agent,
         op: cleanStr(raw.op || '', 48),
         ackKind: kind,
-        applied: Math.max(0, Math.floor(Number(raw.applied) || (kind === 'applied_ack' ? 1 : 0))),
-        staged: Math.max(0, Math.floor(Number(raw.staged) || (kind === 'staged_ack' ? 1 : 0))),
-        blocked: Math.max(0, Math.floor(Number(raw.blocked) || (kind === 'blocked_ack' ? 1 : 0))),
-        skipped: Math.max(0, Math.floor(Number(raw.skipped) || 0)),
+        applied: clampCnt(raw.applied, kind === 'applied_ack' ? 1 : 0),
+        staged: clampCnt(raw.staged, kind === 'staged_ack' ? 1 : 0),
+        blocked: clampCnt(raw.blocked, kind === 'blocked_ack' ? 1 : 0),
+        skipped: clampCnt(raw.skipped, 0),
         reason: cleanStr(raw.reason || '', 120),
         localRev: Number.isFinite(Number(raw.localRev)) ? Math.max(0, Math.floor(Number(raw.localRev))) : 0,
         ts: Number(raw.ts) > 0 ? Number(raw.ts) : Date.now()
@@ -147,6 +194,9 @@
 
   function applyAckToRun(runState, ack) {
     if (!runState || !ack) return runState;
+    if (ack.runId && runState.runId && ack.runId !== runState.runId) {
+      return runState;
+    }
     runState.ackSummary.staged += ack.staged;
     runState.ackSummary.applied += ack.applied;
     runState.ackSummary.blocked += ack.blocked;
@@ -165,7 +215,7 @@
       } else if (ack.applied > 0) {
         slot.status = 'done';
         slot.task = 'Applied ' + slot.applied + (slot.blocked ? (' · ' + slot.blocked + ' held') : '');
-      } else if (ack.staged > 0) {
+      } else if (ack.staged > 0 && slot.status !== 'done' && slot.status !== 'blocked') {
         slot.status = 'queued';
         slot.task = 'Staged ' + slot.staged + ' for review';
       }
@@ -178,17 +228,35 @@
     if (!raw || typeof raw !== 'object') return { ok: false, error: 'Invalid watch payload' };
     const sheetDataUrl = raw.sheetDataUrl ? String(raw.sheetDataUrl) : '';
     if (sheetDataUrl) {
-      const validMime = /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(sheetDataUrl);
-      if (!validMime) {
+      const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(sheetDataUrl);
+      if (!m) {
         return { ok: false, error: 'sheetDataUrl must be base64 webp or jpeg (no PNG bloat)' };
       }
-      if (sheetDataUrl.length > MAX_WATCH_DATA_URL_BYTES) {
+      if (m[2].length % 4 !== 0) {
+        return { ok: false, error: 'sheetDataUrl base64 length invalid' };
+      }
+      if (utf8Bytes(sheetDataUrl) > MAX_WATCH_DATA_URL_BYTES) {
         return { ok: false, error: 'sheetDataUrl exceeds 160 KB cap' };
+      }
+      const head = decodeBase64Prefix(m[2], 12);
+      if (!head || head.length < 3) {
+        return { ok: false, error: 'sheetDataUrl image header truncated' };
+      }
+      if (m[1] === 'webp') {
+        const isRiff = head.length >= 12 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
+        const isMinimalRiff = head.length >= 4 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46;
+        if (!isRiff && !(head.length < 12 && isMinimalRiff)) {
+          return { ok: false, error: 'sheetDataUrl WebP magic bytes invalid' };
+        }
+      } else {
+        if (!(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) {
+          return { ok: false, error: 'sheetDataUrl JPEG magic bytes invalid' };
+        }
       }
     }
     const metricsRaw = (raw.metrics && typeof raw.metrics === 'object' && !Array.isArray(raw.metrics)) ? raw.metrics : {};
     const metricsJson = JSON.stringify(metricsRaw);
-    if (metricsJson.length > MAX_TELEMETRY_BYTES) {
+    if (utf8Bytes(metricsJson) > MAX_TELEMETRY_BYTES) {
       return { ok: false, error: 'Watch telemetry exceeds 4 KB cap' };
     }
     const times = Array.isArray(raw.times)
@@ -225,9 +293,12 @@
       ? Math.max(0, Math.floor(Number(raw.expectedDomainRev)))
       : (domainRevMap && Number.isFinite(Number(domainRevMap[domain])) ? Math.max(0, Math.floor(Number(domainRevMap[domain]))) : 0);
     const findingId = cleanStr(raw.findingId || raw.id || ('f_' + Math.random().toString(36).slice(2, 8)), 64);
-    const suggestedOp = (raw.suggestedOp && typeof raw.suggestedOp === 'object' && !Array.isArray(raw.suggestedOp))
+    let suggestedOp = (raw.suggestedOp && typeof raw.suggestedOp === 'object' && !Array.isArray(raw.suggestedOp))
       ? raw.suggestedOp
       : null;
+    if (suggestedOp && utf8Bytes(JSON.stringify(suggestedOp)) > 2048) {
+      suggestedOp = null;
+    }
     return {
       findingId,
       runId: cleanStr(raw.runId || '', 64),
@@ -391,6 +462,8 @@
     normalizeAck,
     applyAckToRun,
     normalizeWatchPayload,
+    sanitizeWatchMeta,
+    utf8Bytes,
     normalizeCritique,
     applyCritiqueAction,
     planWatchTimes,

@@ -83,13 +83,13 @@ function createSwarmRelay(opts) {
     }
   }
 
-  function tryAppendEvent(room, raw, opts) {
+  function tryAppendEvent(room, raw, opts, isOwner) {
     const ev = normalizeEvent(raw);
     if (!ev) return { ok: false, status: 400, reason: 'Invalid swarm event' };
     const gate = CO.evaluateEventWrite(room.coord, Object.assign({}, ev, { domain: raw.domain }), {
       baseRev: raw.baseRev != null ? raw.baseRev : (opts && opts.baseRev),
       baseDomainRev: raw.baseDomainRev != null ? raw.baseDomainRev : (opts && opts.baseDomainRev)
-    }, Date.now());
+    }, Date.now(), { isOwner: isOwner !== false });
     if (!gate.ok) return gate;
     const enriched = Object.assign({}, ev, {
       domain: gate.domain,
@@ -237,7 +237,7 @@ function createSwarmRelay(opts) {
     if (action === 'lease' && req.method === 'POST') {
       try {
         const parsed = JSON.parse((await readBody(req)) || '{}');
-        const out = CO.acquireLease(room.coord, parsed, Date.now());
+        const out = CO.acquireLease(room.coord, parsed, Date.now(), { isOwner: true });
         if (!out.ok) return sendJson(res, out.status || 409, out);
         return sendJson(res, 200, Object.assign({ room: room.id }, out));
       } catch (err) {
@@ -248,7 +248,7 @@ function createSwarmRelay(opts) {
     if (action === 'release' && req.method === 'POST') {
       try {
         const parsed = JSON.parse((await readBody(req)) || '{}');
-        const out = CO.releaseLease(room.coord, parsed);
+        const out = CO.releaseLease(room.coord, parsed, { isOwner: true });
         return sendJson(res, 200, Object.assign({ room: room.id }, out));
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
@@ -278,7 +278,9 @@ function createSwarmRelay(opts) {
 
     if (action === 'run' && req.method === 'POST') {
       try {
-        const body = JSON.parse((await readBody(req)) || '{}');
+        const rawText = await readBody(req);
+        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Run payload too large' });
+        const body = JSON.parse(rawText || '{}');
         room.run = (body.reset || !room.run)
           ? RUN.createRunState(body)
           : RUN.createRunState(Object.assign({}, room.run, body, {
@@ -298,10 +300,11 @@ function createSwarmRelay(opts) {
     if (action === 'ack' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
-        if (rawText.length > 4096) return sendJson(res, 413, { ok: false, error: 'ACK too large' });
+        if (RUN.utf8Bytes(rawText) > 4096) return sendJson(res, 413, { ok: false, error: 'ACK too large' });
+        if (!room.run) return sendJson(res, 404, { ok: false, error: 'No active run to acknowledge' });
         const parsed = RUN.normalizeAck(JSON.parse(rawText || '{}'));
         if (!parsed.ok) return sendJson(res, 400, parsed);
-        if (!room.run) room.run = RUN.createRunState({ runId: parsed.ack.runId || ('run_' + Date.now().toString(36)), phase: 'place' });
+        if (!parsed.ack.runId) parsed.ack.runId = room.run.runId;
         RUN.applyAckToRun(room.run, parsed.ack);
         broadcastSse(room, { schema: RUN.SCHEMA, type: 'ack_update', ack: parsed.ack, ackSummary: room.run.ackSummary, ts: Date.now() });
         return sendJson(res, 200, { ok: true, room: room.id, ack: parsed.ack, ackSummary: room.run.ackSummary });
@@ -318,7 +321,7 @@ function createSwarmRelay(opts) {
     if (action === 'watch' && req.method === 'POST') {
       try {
         const rawText = await readBody(req);
-        if (rawText.length > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
+        if (RUN.utf8Bytes(rawText) > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
           return sendJson(res, 413, { ok: false, error: 'Watch payload too large' });
         }
         const norm = RUN.normalizeWatchPayload(JSON.parse(rawText || '{}'), waveId);
@@ -350,14 +353,17 @@ function createSwarmRelay(opts) {
 
     if (action === 'critique' && req.method === 'POST') {
       try {
-        const body = JSON.parse((await readBody(req)) || '{}');
+        const rawText = await readBody(req);
+        if (RUN.utf8Bytes(rawText) > 32768) return sendJson(res, 413, { ok: false, error: 'Critique payload too large' });
+        const body = JSON.parse(rawText || '{}');
         if (!room.run) room.run = RUN.createRunState({ phase: 'critique', invitedAgents: ['S12'] });
         if (body.action && body.findingId) {
           const item = room.run.critiques.find((c) => c.findingId === body.findingId);
           if (!item) return sendJson(res, 404, { ok: false, error: 'Critique not found' });
           const out = RUN.applyCritiqueAction(item, body.action, room.coord.domainRev[item.domain] || 0);
+          if (!out.ok) return sendJson(res, out.status || 409, { ok: false, reason: out.reason, critique: item });
           broadcastSse(room, { schema: RUN.SCHEMA, type: 'critique_update', critiques: room.run.critiques, ts: Date.now() });
-          return sendJson(res, out.status || 200, { ok: out.ok, reason: out.reason, critique: item });
+          return sendJson(res, 200, { ok: true, critique: item });
         }
         const list = Array.isArray(body.critiques) ? body.critiques : (body.message ? [body] : []);
         const added = list.map((c) => RUN.normalizeCritique(c, room.coord.domainRev)).filter(Boolean);

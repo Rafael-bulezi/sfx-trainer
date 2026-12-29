@@ -249,16 +249,109 @@
     return pts.map((p) => ({ ox: Math.round(p.ox * 10) / 10, oy: Math.round(p.oy * 10) / 10 }));
   }
 
+  function computeSliderThumbPoint(rect, min, max, value) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) return null;
+    const lo = Number.isFinite(Number(min)) ? Number(min) : 0;
+    const hi = Number.isFinite(Number(max)) ? Number(max) : 1;
+    const v = Number.isFinite(Number(value)) ? Number(value) : lo;
+    const frac = hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) : 0;
+    return {
+      x: rect.left + frac * rect.width,
+      y: rect.top + rect.height * 0.5,
+      frac
+    };
+  }
+
+  function isValidSheetDataUrl(url) {
+    if (!url || typeof url !== 'string' || url.length > 160000) return false;
+    const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(url);
+    return !!(m && m[2].length % 4 === 0);
+  }
+
+  function buildControlGesture(ev) {
+    if (!ev || typeof ev !== 'object') return null;
+    const op = String(ev.op || '').toLowerCase();
+    const p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : {};
+    if (op === 'set_grade' || op === 'set_lut') {
+      const map = [
+        ['contrast', 'edGrCt'],
+        ['brightness', 'edGrBr'],
+        ['saturate', 'edGrSa'],
+        ['sepia', 'edGrWa'],
+        ['warm', 'edGrWa'],
+        ['exposure', 'edGrExp'],
+        ['temp', 'edGrTemp'],
+        ['tint', 'edGrTint'],
+        ['vibrance', 'edGrVib'],
+        ['shadows', 'edGrShad'],
+        ['highlights', 'edGrHigh'],
+        ['vignette', 'edGrVig'],
+        ['grain', 'edGrGrain']
+      ];
+      for (let i = 0; i < map.length; i++) {
+        const key = map[i][0];
+        if (p[key] != null && Number.isFinite(Number(p[key]))) {
+          return { kind: 'slider', inputId: map[i][1], value: Number(p[key]), label: key };
+        }
+      }
+      return null;
+    }
+    if (op === 'set_dsp') {
+      if (p.hpfHz != null && Number.isFinite(Number(p.hpfHz))) {
+        return { kind: 'slider', inputId: 'edDspHpf', value: Number(p.hpfHz), label: 'HPF' };
+      }
+      if (p.denoise && typeof p.denoise === 'object' && Number.isFinite(Number(p.denoise.mix))) {
+        return { kind: 'slider', inputId: 'edDspDnMix', value: Number(p.denoise.mix), label: 'Denoise' };
+      }
+      if (p.reverb && typeof p.reverb === 'object' && Number.isFinite(Number(p.reverb.mix))) {
+        return { kind: 'slider', inputId: 'edDspReverbMix', value: Number(p.reverb.mix), label: 'Reverb' };
+      }
+      if (Array.isArray(p.eq)) {
+        for (let i = 0; i < Math.min(4, p.eq.length); i++) {
+          if (Number.isFinite(Number(p.eq[i]))) {
+            return { kind: 'slider', inputId: 'edDspEq' + i, value: Number(p.eq[i]), label: 'EQ' + (i + 1) };
+          }
+        }
+      }
+      return null;
+    }
+    if (op === 'set_transform') {
+      if (p.panX != null || p.panY != null) {
+        return {
+          kind: 'xy',
+          panX: Number.isFinite(Number(p.panX)) ? clamp(Number(p.panX), -40, 40) : 0,
+          panY: Number.isFinite(Number(p.panY)) ? clamp(Number(p.panY), -40, 40) : 0,
+          label: 'XY Pan'
+        };
+      }
+      if (p.rotateDeg != null && Number.isFinite(Number(p.rotateDeg))) {
+        return { kind: 'slider', inputId: 'edTrRot', value: Number(p.rotateDeg), label: 'Rotate' };
+      }
+      if (p.scale != null || p.zoom != null) {
+        const sc = Number(p.scale != null ? p.scale : p.zoom);
+        if (Number.isFinite(sc)) return { kind: 'slider', inputId: 'edTrScale', value: sc, label: 'Scale' };
+      }
+    }
+    return null;
+  }
+
   function resolveOpTarget(ev) {
     if (!ev || typeof ev !== 'object') return null;
     const op = String(ev.op || '').toLowerCase();
     const p = (ev.payload && typeof ev.payload === 'object') ? ev.payload : {};
     const shortFile = (f) => String(f || '').split(/[\\/]/).pop().replace(/\.(wav|mp3|ogg|m4a|flac|webm)$/i, '').slice(0, 22);
+    const gesture = buildControlGesture(ev);
     if (op === 'set_grade' || op === 'set_lut') {
       const preset = String(p.preset || p.lut || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const ctrlSels = (gesture && gesture.inputId)
+        ? ['[data-dial-for="' + gesture.inputId + '"] .ed-scrub-rail', '[data-fader-for="' + gesture.inputId + '"] .ed-fader-track', '#' + gesture.inputId]
+        : [];
+      const fallbackSels = preset ? ['[data-ed-lut="' + preset + '"]', '#edGradePresets', '#edLeftDock'] : ['#edGradePresets', '#edLeftDock'];
       return {
-        selectors: preset ? ['[data-ed-lut="' + preset + '"]', '#edGradePresets', '#edLeftDock'] : ['#edGradePresets', '#edLeftDock'],
-        label: preset ? ('Grade · ' + preset) : 'Color Grade'
+        module: 'color',
+        gesture,
+        selectors: ctrlSels.concat(fallbackSels),
+        label: gesture ? ('Slide · ' + gesture.label) : (preset ? ('Grade · ' + preset) : 'Color Grade')
       };
     }
     if (op === 'set_speed' || op === 'set_speed_curve') {
@@ -292,23 +385,29 @@
     }
     if (op === 'set_transform' || op === 'camera_kf') {
       const sc = p.scale != null ? Number(p.scale) : (p.zoom != null ? Number(p.zoom) : null);
+      const ctrlSels = (gesture && gesture.inputId)
+        ? ['[data-dial-for="' + gesture.inputId + '"] .ed-scrub-rail', '[data-fader-for="' + gesture.inputId + '"] .ed-fader-track', '#' + gesture.inputId]
+        : [];
       const sel = op === 'camera_kf'
         ? ['#edRigAddKfBtn', '#edRigStage', '#edStageInner']
-        : (p.rotateDeg != null ? ['#edTrRot', '#edTransformCard', '#edStageInner']
-          : (p.panX != null || p.panY != null ? ['#edXyPad', '#edTransformCard', '#edStageInner'] : ['#edTrScale', '#edTransformCard', '#edStageInner']));
+        : ctrlSels.concat(p.panX != null || p.panY != null ? ['#edXyPad', '#edTransformCard', '#edStageInner'] : ['#edTransformCard', '#edStageInner']);
       return {
         module: op === 'camera_kf' ? 'rig' : 'motion',
+        gesture: op === 'camera_kf' ? null : gesture,
         selectors: sel,
-        label: sc ? ('Rig · ' + sc.toFixed(2) + '×') : '2.5D Rig'
+        label: gesture ? ('Drag · ' + gesture.label) : (sc ? ('Rig · ' + sc.toFixed(2) + '×') : '2.5D Rig')
       };
     }
     if (op === 'set_dsp') {
-      const sel = p.hpfHz != null ? ['#edDspHpf', '#edDspCard']
+      const ctrlSels = (gesture && gesture.inputId)
+        ? ['[data-dial-for="' + gesture.inputId + '"] .ed-scrub-rail', '[data-fader-for="' + gesture.inputId + '"] .ed-fader-track', '#' + gesture.inputId]
+        : [];
+      const sel = ctrlSels.concat(p.hpfHz != null ? ['#edDspHpf', '#edDspCard']
         : (p.denoise != null ? ['#edDspDnBtn', '#edDspCard']
           : (p.deesser != null ? ['#edDspDsBtn', '#edDspCard']
             : (p.multiband != null ? ['#edDspMbBtn', '#edDspCard']
-              : (p.reverb != null ? ['#edDspReverbSel', '#edDspCard'] : ['#edEqCurveSvg', '#edDspCard']))));
-      return { module: 'audio', selectors: sel, label: 'DSP · ' + (p.label || 'Voice chain') };
+              : (p.reverb != null ? ['#edDspReverbSel', '#edDspCard'] : ['#edEqCurveSvg', '#edDspCard'])))));
+      return { module: 'audio', gesture, selectors: sel, label: 'DSP · ' + (p.label || (gesture && gesture.label) || 'Voice chain') };
     }
     if (op === 'set_voice_fx' || op === 'set_video_audio') {
       return {
@@ -461,8 +560,13 @@
   }
 
   function shouldBlockOp(ev, locksMap) {
-    if (!ev || ev.agent === 'HUMAN' || ev.type !== 'op') return { blocked: false, reason: '' };
+    if (!ev || ev.type !== 'op') return { blocked: false, reason: '' };
+    if (ev.agent === 'HUMAN' && ev._trustedHuman === true) return { blocked: false, reason: '' };
     if (!MUTATING_OPS.has(ev.op)) return { blocked: false, reason: '' };
+    if (ev.op === 'sync_plan' && locksMap) {
+      const lockCount = locksMap instanceof Map ? locksMap.size : Object.keys(locksMap).length;
+      if (lockCount > 0) return { blocked: true, reason: 'Human override lock active — sync_plan blocked' };
+    }
     const cid = ev.clipId || (ev.payload && ev.payload.id) || '';
     if (!cid || !locksMap) return { blocked: false, reason: '' };
     const lock = locksMap instanceof Map ? locksMap.get(cid) : locksMap[cid];
@@ -593,14 +697,17 @@
       if (!rt.roomUrl || !rt.projectId || typeof fetch !== 'function' || !ev) return;
       const isApplied = !!(ackRes && ackRes.applied);
       const isBlocked = !!(ackRes && ackRes.blocked);
+      const isFailed = !isApplied && !isBlocked && !!(ackRes && ackRes.reason && ackRes.reason !== 'staged');
+      const isReadToken = typeof rt.roomKey === 'string' && rt.roomKey.startsWith('sfv_');
       const body = {
         runId: rt.runId || '',
-        agent: ev.agent || 'BROWSER',
+        agent: isReadToken ? 'BROWSER' : (ev.agent || 'BROWSER'),
         op: ev.op || ev.type || '',
         ackKind: isBlocked ? 'blocked_ack' : (isApplied ? 'applied_ack' : 'staged_ack'),
         applied: isApplied ? 1 : 0,
-        staged: (!isApplied && !isBlocked) ? 1 : 0,
+        staged: (!isApplied && !isBlocked && !isFailed) ? 1 : 0,
         blocked: isBlocked ? 1 : 0,
+        skipped: isFailed ? 1 : 0,
         reason: (ackRes && ackRes.reason) || ''
       };
       const hdrs = { 'Content-Type': 'application/json' };
@@ -763,7 +870,128 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function findVisibleControlTrack(inputId) {
+      if (!isBrowser() || !inputId) return null;
+      const input = document.getElementById(inputId);
+      if (!input) return null;
+      const candidates = [
+        document.querySelector('[data-dial-for="' + inputId + '"] .ed-scrub-rail'),
+        document.querySelector('[data-fader-for="' + inputId + '"] .ed-fader-track'),
+        input
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) return { el, input, rect: r };
+      }
+      return null;
+    }
+
+    function scrollTargetIntoView(el, c) {
+      if (!isBrowser() || !el || typeof el.scrollIntoView !== 'function') return;
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        if (c && c.el) {
+          c.el.classList.add('is-scrolling');
+          c.scrollUntil = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 280;
+        }
+      } catch (_) {}
+    }
+
+    function beginControlGesture(c, job, now) {
+      if (!job || !job.gesture) return false;
+      const g = job.gesture;
+      if (g.kind === 'slider') {
+        const hit = findVisibleControlTrack(g.inputId);
+        if (!hit) return false;
+        const min = Number(hit.input.min !== '' ? hit.input.min : 0);
+        const max = Number(hit.input.max !== '' ? hit.input.max : 1);
+        const startVal = Number.isFinite(Number(hit.input.value)) ? Number(hit.input.value) : min;
+        const targetVal = clamp(g.value, min, max);
+        scrollTargetIntoView(hit.el, c);
+        const liveRect = hit.el.getBoundingClientRect();
+        const pStart = computeSliderThumbPoint(liveRect, min, max, startVal);
+        if (pStart) { c.x = pStart.x; c.y = pStart.y; c.tx = pStart.x; c.ty = pStart.y; }
+        job.phase = 'dragging';
+        job.dragStart = now;
+        job.dragDur = 420;
+        job.dragMeta = { kind: 'slider', input: hit.input, trackEl: hit.el, min, max, startVal, targetVal };
+        if (c.el) c.el.classList.add('is-grabbing');
+        return true;
+      }
+      if (g.kind === 'xy') {
+        const pad = document.getElementById('edXyPad');
+        const tx = document.getElementById('edTrX');
+        const ty = document.getElementById('edTrY');
+        if (!pad || !tx || !ty) return false;
+        const r = pad.getBoundingClientRect();
+        if (!(r.width > 8 && r.height > 8)) return false;
+        scrollTargetIntoView(pad, c);
+        const sx = Number(tx.value) || 0;
+        const sy = Number(ty.value) || 0;
+        job.phase = 'dragging';
+        job.dragStart = now;
+        job.dragDur = 440;
+        job.dragMeta = { kind: 'xy', pad, tx, ty, sx, sy, ex: g.panX, ey: g.panY };
+        if (c.el) c.el.classList.add('is-grabbing');
+        return true;
+      }
+      return false;
+    }
+
+    function stepControlGesture(c, job, now) {
+      const dm = job.dragMeta;
+      if (!dm) return true;
+      const u = clamp((now - job.dragStart) / Math.max(1, job.dragDur), 0, 1);
+      const e = quinticInOut(u);
+      if (dm.kind === 'slider') {
+        const val = dm.startVal + (dm.targetVal - dm.startVal) * e;
+        const step = Number(dm.input.step || 0.01);
+        const fixed = step >= 1 ? Math.round(val) : Number(val.toFixed(3));
+        dm.input.value = String(fixed);
+        try { dm.input.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+        const r = dm.trackEl.getBoundingClientRect();
+        const pt = computeSliderThumbPoint(r, dm.min, dm.max, fixed);
+        if (pt) {
+          c.x = pt.x; c.y = pt.y; c.tx = pt.x; c.ty = pt.y;
+          c.trail.push({ x: c.x, y: c.y, t: now });
+          if (c.trail.length > 18) c.trail.shift();
+          c.boxEl.classList.remove('hidden');
+          c.boxEl.style.left = Math.round(r.left - 3) + 'px';
+          c.boxEl.style.top = Math.round(r.top - 5) + 'px';
+          c.boxEl.style.width = Math.round(r.width + 6) + 'px';
+          c.boxEl.style.height = Math.round(r.height + 10) + 'px';
+        }
+        return u >= 1;
+      }
+      if (dm.kind === 'xy') {
+        const cx = Math.round(dm.sx + (dm.ex - dm.sx) * e);
+        const cy = Math.round(dm.sy + (dm.ey - dm.sy) * e);
+        dm.tx.value = String(cx);
+        dm.ty.value = String(cy);
+        try {
+          dm.tx.dispatchEvent(new Event('input', { bubbles: true }));
+          dm.ty.dispatchEvent(new Event('input', { bubbles: true }));
+        } catch (_) {}
+        const r = dm.pad.getBoundingClientRect();
+        const px = r.left + clamp(0.5 + (cx / 40) * 0.44, 0.06, 0.94) * r.width;
+        const py = r.top + clamp(0.5 + (cy / 40) * 0.44, 0.06, 0.94) * r.height;
+        c.x = px; c.y = py; c.tx = px; c.ty = py;
+        c.trail.push({ x: c.x, y: c.y, t: now });
+        if (c.trail.length > 18) c.trail.shift();
+        c.boxEl.classList.remove('hidden');
+        c.boxEl.style.left = Math.round(r.left) + 'px';
+        c.boxEl.style.top = Math.round(r.top) + 'px';
+        c.boxEl.style.width = Math.round(r.width) + 'px';
+        c.boxEl.style.height = Math.round(r.height) + 'px';
+        return u >= 1;
+      }
+      return true;
     }
 
     function collectLayout() {
@@ -998,8 +1226,35 @@
               c.hoverUntil = job.commitAt + 40;
               c.el.classList.add('is-hovering');
             }
-            if (now >= job.commitAt) {
+            if (job.phase === 'dragging') {
+              const rcDrag = shouldBlockOp(job.ev, rt.locks);
+              const plDrag = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && job.ev.op !== 'seek';
+              if (rcDrag.blocked || plDrag) {
+                c.el.classList.remove('is-grabbing');
+                const holdReason = plDrag ? 'project_qa_locked' : rcDrag.reason;
+                c.busyJob = null;
+                updateCrewFromEvent(job.ev, holdReason, { blocked: true });
+                postAck(job.ev, { blocked: true, reason: holdReason });
+                pushFeed(job.ev, 'HELD · ' + holdReason, true);
+              } else if (stepControlGesture(c, job, now)) {
+                c.el.classList.remove('is-grabbing');
+                job.phase = 'commit';
+                job.commitAt = now;
+              }
+            }
+            if (job.phase !== 'dragging' && now >= job.commitAt) {
+              if (job.phase !== 'commit' && job.gesture && job.ev && job.ev.type === 'op') {
+                const rcPre = shouldBlockOp(job.ev, rt.locks);
+                const plPre = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && job.ev.op !== 'seek';
+                if (!rcPre.blocked && !plPre && beginControlGesture(c, job, now)) {
+                  c.el.classList.remove('is-hovering');
+                  if (c.ghostEl) c.ghostEl.classList.add('hidden');
+                  activeArr.push(c);
+                  return;
+                }
+              }
               c.el.classList.remove('is-hovering');
+              c.el.classList.remove('is-grabbing');
               if (c.ghostEl) c.ghostEl.classList.add('hidden');
               c.rippleUntil = now + 480;
               c.boxUntil = now + 900;
@@ -1105,6 +1360,7 @@
             }
           }
           if (now >= c.hoverUntil) c.el.classList.remove('is-hovering');
+          if (c.scrollUntil && now >= c.scrollUntil) { c.el.classList.remove('is-scrolling'); c.scrollUntil = 0; }
           activeArr.push(c);
         });
 
@@ -1158,7 +1414,21 @@
     }
 
     function applyTimelineOp(ev) {
-      if (!rt.applyOps || !isBrowser() || !window.SFX_TIMELINE) return { applied: false };
+      if (!rt.applyOps || !isBrowser()) return { applied: false };
+      if (ev.op === 'seek' && window.SFX_TIMELINE && ev.anchor && ev.anchor.time != null) {
+        window.SFX_TIMELINE.seek(ev.anchor.time);
+        return { applied: true, action: 'seek' };
+      }
+      // Route all mutating ops through SFX_AGENT_API.executeRawOp (locks + QA guard + undo snapshot) when wired.
+      if (typeof rt.opts.onExecuteOp === 'function') {
+        try {
+          const out = rt.opts.onExecuteOp(ev);
+          if (out && typeof out === 'object' && out.reason !== 'unsupported-op') return out;
+        } catch (err) {
+          return { applied: false, reason: err && err.message ? err.message : 'exec_failed' };
+        }
+      }
+      if (!window.SFX_TIMELINE) return { applied: false, reason: 'timeline-missing' };
       const tl = window.SFX_TIMELINE;
       const st = tl.getState ? tl.getState() : { clips: [] };
       const clips = st.clips || [];
@@ -1406,6 +1676,7 @@
             const job = {
               ev,
               resolvePt,
+              gesture: opMeta && opMeta.gesture ? opMeta.gesture : null,
               ghostLabel: (opMeta && opMeta.label) || ev.status || ev.op,
               isClipGhost: !!(opMeta && opMeta.isClipGhost),
               phase: 'approach',
@@ -1546,7 +1817,7 @@
         c.arc = null;
         c.busyJob = null;
         if (Array.isArray(c.queue)) c.queue.length = 0;
-        if (c.el) { c.el.style.opacity = '0'; c.el.classList.remove('is-hovering'); }
+        if (c.el) { c.el.style.opacity = '0'; c.el.classList.remove('is-hovering', 'is-grabbing', 'is-scrolling'); }
         if (c.boxEl) c.boxEl.classList.add('hidden');
         if (c.ghostEl) c.ghostEl.classList.add('hidden');
       });
@@ -1700,6 +1971,7 @@
       if (!clipId) return;
       const ev = {
         agent: 'HUMAN',
+        _trustedHuman: true,
         name: 'You',
         type: action === 'unlock' ? 'unlock' : 'lock',
         clipId: String(clipId),
@@ -1708,11 +1980,14 @@
       };
       ingestEvent(ev);
       if (rt.roomUrl && rt.projectId && typeof fetch === 'function') {
-        const qp = rt.roomKey ? ('?key=' + encodeURIComponent(rt.roomKey)) : '';
-        fetch(rt.roomUrl + '/api/room/' + encodeURIComponent(rt.projectId) + '/event' + qp, {
+        const httpBase = rt.roomUrl.replace(/^ws/i, 'http');
+        const ownerToken = (rt.ownerWriteKey || (!String(rt.roomKey || '').startsWith('sfv_') ? rt.roomKey : ''));
+        if (!ownerToken) return;
+        const wireEv = { agent: 'HUMAN', name: 'You', type: ev.type, clipId: ev.clipId, status: ev.status, ts: ev.ts };
+        fetch(httpBase + '/api/room/' + encodeURIComponent(rt.projectId) + '/event', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(ev)
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ownerToken },
+          body: JSON.stringify(wireEv)
         }).catch(() => {});
       }
     }
@@ -1722,7 +1997,7 @@
     function clearLocks() { rt.locks.clear(); renderPanel(); }
     function setApplyOps(flag) {
       rt.applyOps = !!flag;
-      if (rt.applyOps && rt.latestSyncPlan && typeof rt.opts.onSyncPlan === 'function') {
+      if (rt.applyOps && rt.locks.size === 0 && rt.latestSyncPlan && typeof rt.opts.onSyncPlan === 'function') {
         try { rt.opts.onSyncPlan(rt.latestSyncPlan, null, { autoApply: true }); } catch (_) {}
       }
       renderPanel();
@@ -1924,7 +2199,7 @@
           const steps = Array.isArray(st.steps) ? st.steps : [];
           const history = Array.isArray(st.history) ? st.history : [];
           const dt = rt.detailTab === 'scores' ? 'scores' : 'thinking';
-          const statusLbl = st.status === 'working' ? 'Active' : (st.status === 'done' ? 'Done' : (st.status === 'blocked' ? 'Held' : 'Resting'));
+          const statusLbl = st.status === 'working' ? 'Active' : (st.status === 'done' ? 'Done' : (st.status === 'blocked' ? 'Held' : (st.status === 'error' ? 'Error' : 'Resting')));
           rt.dom.crewDetail.classList.remove('hidden');
 
           // Domain-scoped real Watch metrics (never invent unmeasured numbers)
@@ -2015,7 +2290,7 @@
                 '<div class="sw-sec-label"><span>Pass history</span><span>' + history.length + '</span></div>' +
                 (history.length
                   ? history.map((h) =>
-                      '<div class="sw-hist-row"><strong>Pass ' + h.pass + ' · ' + escapeHtml(h.stage) + '</strong><span>' + escapeHtml(h.summary) + '</span><small>' + h.applied + ' applied · ' + h.staged + ' staged · ' + h.blocked + ' held</small></div>'
+                      '<div class="sw-hist-row"><strong>Pass ' + (Number(h.pass) || 1) + ' · ' + escapeHtml(h.stage) + '</strong><span>' + escapeHtml(h.summary) + '</span><small>' + (Number(h.applied) || 0) + ' applied · ' + (Number(h.staged) || 0) + ' staged · ' + (Number(h.blocked) || 0) + ' held</small></div>'
                     ).join('')
                   : '<div class="sw-feed-empty">Completed pass summaries appear here once this crew member finishes a wave.</div>') +
               '</div>';
@@ -2049,7 +2324,7 @@
           const rows = Math.max(1, Number(w.rows) || 3);
           const times = Array.isArray(w.times) ? w.times.slice(0, cols * rows) : [];
           let gridHtml = '';
-          if (w.sheetDataUrl && times.length) {
+          if (w.sheetDataUrl && isValidSheetDataUrl(w.sheetDataUrl) && times.length) {
             gridHtml = '<div class="sw-frame-grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' +
               times.map((t, idx) => {
                 const col = idx % cols;
@@ -2313,7 +2588,11 @@
 
       const PAIR_KEY = 'soundfit-swarm-pair-v1';
       let activePair = savedPair;
+      const syncPairTokens = () => {
+        rt.ownerWriteKey = (activePair && activePair.projectId === rt.projectId) ? (activePair.ownerKey || activePair.writeKey || '') : '';
+      };
       const syncPairUi = () => {
+        syncPairTokens();
         const hasPair = !!(activePair && activePair.projectId && activePair.writeKey);
         if (rt.dom.copyPromptBtn) rt.dom.copyPromptBtn.disabled = !hasPair;
         if (rt.dom.revokeBtn) rt.dom.revokeBtn.disabled = !hasPair;
@@ -2511,16 +2790,25 @@
               rt.watchData = res;
               if (Array.isArray(res.critiques)) rt.critiques = res.critiques;
               if (rt.crewState.S12) {
+                const crits = Array.isArray(res.critiques) ? res.critiques : [];
                 rt.crewState.S12.status = 'done';
-                rt.crewState.S12.task = (res.critiques && res.critiques.length) ? (res.critiques.length + ' finding(s)') : 'All checks green';
+                rt.crewState.S12.task = crits.length ? (crits.length + ' finding(s)') : 'All checks green';
+                const nowTs = Date.now();
+                const s12Steps = Array.isArray(rt.crewState.S12.steps) ? rt.crewState.S12.steps.slice() : [];
+                s12Steps.push({ id: 'S12_watch_' + nowTs, kind: 'check', status: 'done', title: rt.crewState.S12.task, detail: 'Sampled ' + ((res.times && res.times.length) || 0) + ' key frames and checked flashes, contrast, safe zone, drift, and SFX pile-ups.', tool: 'watch_latest', timeSec: null, ts: nowTs });
+                rt.crewState.S12.steps = s12Steps.slice(-30);
+                const s12Hist = Array.isArray(rt.crewState.S12.history) ? rt.crewState.S12.history.slice() : [];
+                s12Hist.unshift({ pass: rt.runPass, stage: 'Critique', summary: rt.crewState.S12.task, applied: crits.length, staged: 0, blocked: 0, ts: nowTs });
+                rt.crewState.S12.history = s12Hist.slice(0, 10);
               }
-              if (rt.roomUrl && rt.projectId && typeof fetch === 'function') {
-                const hdrs = { 'Content-Type': 'application/json' };
-                if (rt.roomKey) hdrs.Authorization = 'Bearer ' + rt.roomKey;
+              const watchToken = (activePair && activePair.projectId === rt.projectId && (activePair.writeKey || activePair.ownerKey))
+                ? (activePair.writeKey || activePair.ownerKey)
+                : (!String(rt.roomKey || '').startsWith('sfv_') ? rt.roomKey : '');
+              if (rt.roomUrl && rt.projectId && watchToken && typeof fetch === 'function') {
                 const httpBase = rt.roomUrl.replace(/^ws/i, 'http');
                 fetch(httpBase + '/api/room/' + encodeURIComponent(rt.projectId) + '/watch/latest', {
                   method: 'POST',
-                  headers: hdrs,
+                  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + watchToken },
                   body: JSON.stringify({
                     runId: rt.runId || '',
                     pass: rt.runPass,
@@ -2652,6 +2940,7 @@
       getBoundSource: () => rt.boundSource,
       getLatestPlan: () => rt.latestSyncPlan,
       applyLatestPlan: () => {
+        if (rt.locks.size > 0) return false;
         if (rt.latestSyncPlan && typeof rt.opts.onSyncPlan === 'function') {
           return rt.opts.onSyncPlan(rt.latestSyncPlan, null, { autoApply: true });
         }
@@ -2681,6 +2970,9 @@
     sampleBezierArc,
     spreadCursors,
     resolveOpTarget,
+    buildControlGesture,
+    computeSliderThumbPoint,
+    isValidSheetDataUrl,
     requiredModuleForOp,
     MUTATING_OPS,
     createController

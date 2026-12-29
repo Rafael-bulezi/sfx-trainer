@@ -265,7 +265,22 @@
     function executeRawOp(opObj) {
       const h = requireHost();
       if (!opObj || typeof h.executeOp !== 'function') return { applied: false, reason: 'no-executeOp-handler' };
-      return h.executeOp(opObj);
+      const gate = isOpBlocked(opObj, true);
+      if (gate.blocked) return { applied: false, blocked: true, reason: gate.reason };
+      const opName = String(opObj.op || '');
+      const trackUndo = opName !== 'seek' && opName !== 'lock_clip' && opName !== 'unlock_clip' && opName !== 'sync_plan';
+      const beforeSnap = (trackUndo && typeof h.captureSnapshot === 'function') ? deepClone(h.captureSnapshot()) : null;
+      let res;
+      if (typeof h.withAgentGuard === 'function') h.withAgentGuard(() => { res = h.executeOp(opObj); });
+      else res = h.executeOp(opObj);
+      if (trackUndo && res && res.applied && beforeSnap && typeof h.captureSnapshot === 'function') {
+        const afterSnap = deepClone(h.captureSnapshot());
+        undoStack.push({ before: beforeSnap, after: afterSnap, agent: String(opObj.agent || 'SWARM'), source: String(opObj.source || 'live'), opsCount: 1, ts: Date.now() });
+        if (undoStack.length > MAX_BATCHES) undoStack.shift();
+        redoStack.length = 0;
+        if (typeof h.recordBatchUndo === 'function') h.recordBatchUndo('agent-op');
+      }
+      return res || { applied: false, reason: 'empty-result' };
     }
 
     const api = {

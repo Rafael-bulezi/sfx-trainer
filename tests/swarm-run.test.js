@@ -46,7 +46,7 @@ test('ACK split, watch artifact bounds, deterministic signals, and stale critiqu
   assert.equal(pngBad.ok, false);
   const bigBad = RUN.normalizeWatchPayload({ sheetDataUrl: 'data:image/webp;base64,' + 'A'.repeat(170000) }, 'w1');
   assert.equal(bigBad.ok, false);
-  const webpOk = RUN.normalizeWatchPayload({ sheetDataUrl: 'data:image/webp;base64,UklGRg==', times: [0.1, 1.5], metrics: { maxTimingDriftMs: 12 } }, 'w1');
+  const webpOk = RUN.normalizeWatchPayload({ sheetDataUrl: 'data:image/webp;base64,UklGRgAAAABXRUJQ', times: [0.1, 1.5], metrics: { maxTimingDriftMs: 12 } }, 'w1');
   assert.equal(webpOk.ok, true);
 
   // Deterministic Watch signals -> Vera findings
@@ -178,17 +178,31 @@ test('ProjectRoom exposes /run, /ack, /watch/latest (read role allowed), and /cr
   }));
   assert.equal(runOk.status, 200);
 
-  const ackReadOk = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/ack', {
+  const ackSpoofDenied = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/ack', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + readKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ agent: 'S03', op: 'set_caption_style', ackKind: 'applied_ack', applied: 1 })
   }));
-  assert.equal(ackReadOk.status, 200, 'readKey viewer may report ACKs');
+  assert.equal(ackSpoofDenied.status, 403, 'readKey cannot spoof agent ACKs');
 
-  const watchReadOk = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/watch/latest', {
+  const ackBrowserOk = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/ack', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + readKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ times: [0.5, 1.5], metrics: { safeZoneOk: true }, sheetDataUrl: 'data:image/webp;base64,UklGRg==' })
+    body: JSON.stringify({ agent: 'BROWSER', op: 'set_caption_style', ackKind: 'applied_ack', applied: 1 })
   }));
-  assert.equal(watchReadOk.status, 200, 'readKey viewer may post watch_latest');
+  assert.equal(ackBrowserOk.status, 200, 'readKey viewer may report bounded BROWSER ACKs on active run');
+
+  const watchReadDenied = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/watch/latest', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + readKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ times: [0.5, 1.5], metrics: { safeZoneOk: true }, sheetDataUrl: 'data:image/webp;base64,UklGRgAAAABXRUJQ' })
+  }));
+  assert.equal(watchReadDenied.status, 401, 'readKey cannot overwrite watch_latest');
+
+  const watchWriteOk = await room.fetch(new Request('https://w.dev/api/room/rm_1234567890abcdef/watch/latest', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + writeKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ times: [0.5, 1.5], metrics: { safeZoneOk: true }, sheetDataUrl: 'data:image/webp;base64,UklGRgAAAABXRUJQ' })
+  }));
+  assert.equal(watchWriteOk.status, 200, 'writeKey may post valid WebP watch_latest');
 });

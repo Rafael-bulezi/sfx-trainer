@@ -6026,6 +6026,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 .sw-ghost-chip.is-clip{padding:5px 10px;border-radius:6px;background:color-mix(in srgb,var(--sw-color,#58CC02) 26%,rgba(10,14,12,.9));}
 .sw-cursor.is-hovering .sw-arrow{transform:scale(0.86);transition:transform 90ms ease;}
+.sw-cursor.is-grabbing .sw-arrow{transform:scale(0.80) rotate(-6deg);filter:drop-shadow(0 0 8px var(--sw-color,#58CC02));transition:transform 90ms ease;}
+.sw-cursor.is-scrolling::after{content:"";position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;border:2px dashed var(--sw-color,#58CC02);opacity:.78;animation:swScrollPulse 500ms linear infinite;}
+@keyframes swScrollPulse{from{transform:rotate(0deg) scale(.92);}to{transform:rotate(360deg) scale(1.06);}}
 .sw-cursor{
   position:absolute;top:0;left:0;will-change:transform,opacity;opacity:0;
   pointer-events:none;transition:opacity 180ms ease;
@@ -6781,7 +6784,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     background:var(--ed-chrome);border-top:1px solid var(--line-strong);
   }
   #editorScreen .sw-dock{top:auto;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:8px;right:8px;align-items:stretch;}
-  #editorScreen .sw-panel{width:100%;max-height:58dvh;overflow-y:auto;}
+  #editorScreen .sw-panel{width:100%;max-width:none;max-height:58dvh;overflow-y:auto;}
   .ed-mob-tab{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted);
@@ -6833,14 +6836,17 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen[data-ed-mobile-tab="rig"] #edTimelineSlot,
   #editorScreen[data-ed-mobile-tab="rig"] #edInspSfxBody{display:none !important;}
   #editorScreen[data-ed-mobile-tab="rig"] .ed-viewport{height:min(36dvh,300px) !important;}
-  #editorScreen[data-ed-mobile-tab="rig"] #edInspVideoBody{display:flex !important;flex-direction:column;gap:8px;}
+  #editorScreen[data-ed-mobile-tab="rig"] #edInspVideoBody{display:flex !important;flex-direction:column;gap:8px;min-height:0;}
   #editorScreen[data-ed-mobile-tab="rig"] #edInspVideoBody > :not(#edRigCard):not(#edTransformCard){display:none !important;}
-  #editorScreen[data-ed-mobile-tab="rig"] #edRigCard{display:flex !important;flex-direction:column;gap:8px;padding:9px;}
-  #editorScreen[data-ed-mobile-tab="rig"] #edTransformCard{display:flex !important;flex-direction:column;gap:7px;padding:9px;}
-  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curves{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
-  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curve-btn{padding:5px 1px 4px;}
-  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curve-btn svg{width:24px;height:16px;}
-  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-angle-btn{height:32px;}
+  #editorScreen[data-ed-mobile-tab="rig"] #edRigCard{display:flex !important;flex-direction:column;gap:6px;padding:8px;flex:0 0 auto !important;height:min(38dvh,320px) !important;max-height:340px !important;overflow:hidden !important;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-split{flex:1 1 0;min-height:0;overflow:hidden;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-left-col{flex:0 0 72px;width:72px;min-height:0;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-stage-wrap{min-height:0;padding:4px;overflow:hidden;}
+  #editorScreen[data-ed-mobile-tab="rig"] #edTransformCard{display:flex !important;flex-direction:column;gap:7px;padding:9px;flex:0 0 auto;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curves{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curve-btn{padding:5px 2px 4px;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-curve-btn svg{width:20px;height:14px;}
+  #editorScreen[data-ed-mobile-tab="rig"] .ed-rig-angle-btn{height:auto !important;}
 
   /* TAB 3: AUDIO (22dvh live preview + House/Rensei Audio library) */
   #editorScreen[data-ed-mobile-tab="audio"] .ed-inspector,
@@ -7381,11 +7387,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
   #editorScreen.is-portrait-stage[data-stage-side="left"] #edGuidesBar,
   #editorScreen.is-portrait-stage[data-stage-side="right"] #edGuidesBar{
-    flex-wrap:wrap !important;height:auto !important;min-height:28px;padding:3px 5px !important;gap:3px !important;overflow:visible !important;
+    flex-wrap:wrap !important;height:auto !important;min-height:42px !important;max-height:none !important;
+    padding:6px 8px !important;gap:5px !important;align-items:center !important;justify-content:center !important;
+    overflow:visible !important;
   }
   #editorScreen.is-portrait-stage[data-stage-side="left"] #edGuidesBar .ed-guide-btn,
   #editorScreen.is-portrait-stage[data-stage-side="right"] #edGuidesBar .ed-guide-btn{
-    padding:0 5px !important;font-size:9px !important;height:21px !important;
+    padding:0 9px !important;font-size:10.5px !important;height:27px !important;border-radius:8px !important;
   }
   #editorScreen.is-portrait-stage[data-stage-side="left"][data-ed-page] .ed-left-dock:not(.hidden),
   #editorScreen.is-portrait-stage[data-stage-side="left"][data-ed-page="audio"] #edSfxCol{
@@ -7629,7 +7637,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .ed-studio-expand-btn{background:#121822;border-color:rgba(255,255,255,.14);color:#cbd5e1;}
 .ed-studio-expand-btn:hover{border-color:#58CC02;color:var(--ink);}
 #edStudioDeckBackdrop{
-  position:fixed;inset:0;z-index:268;background:rgba(4,7,11,.72);backdrop-filter:blur(5px);
+  position:fixed;inset:0;z-index:290;background:rgba(4,7,11,.72);backdrop-filter:blur(5px);
   display:flex;align-items:center;justify-content:center;padding:18px;
 }
 #edStudioDeckBackdrop.hidden{display:none !important;}
@@ -7781,7 +7789,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   }
 }
 @media (min-width:901px) and (max-width:1180px){
-  #editorScreen #edGuidesBar .ed-guide-btn{padding:0 4px !important;font-size:8.5px !important;}
+  #editorScreen #edGuidesBar .ed-guide-btn{padding:0 7px !important;font-size:10px !important;height:26px !important;}
   #editorScreen .ed-vlib-btn{max-width:185px !important;}
   #editorScreen .ed-stage-col .ed-tc-dim{display:none !important;}
 }
@@ -7932,6 +7940,45 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 /* 5b. Alignment fixes & Gallery upgrades (empty stage, 36px ribbon, dB meter, Style Spy, Swarm telemetry) */
 #editorScreen .ed-viewport:has(#edEmpty:not(.hidden)) #edStageInner{visibility:hidden !important;pointer-events:none !important;}
 #editorScreen .ed-viewport:has(#edEmpty:not(.hidden)) .ed-mob-guides-pill{display:none !important;}
+/* Morphing SOUNDFIT logo -> Back button (desktop + mobile) */
+#editorScreen .ed-brand-back{
+  position:relative;display:inline-flex;align-items:center;gap:8px;height:34px;
+  padding:0 10px 0 4px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  transition:background .16s ease,border-color .16s ease;
+}
+#editorScreen .ed-brand-back:hover,
+#editorScreen .ed-brand-back:focus-visible{
+  background:var(--surface-2);border-color:var(--line-strong);outline:none;
+}
+#editorScreen .ed-brand-mark{
+  position:relative;width:28px;height:28px;display:grid;place-items:center;flex:none;
+}
+#editorScreen .ed-brand-logo,
+#editorScreen .ed-brand-arrow{
+  position:absolute;inset:0;width:28px;height:28px;border-radius:8px;
+  display:grid;place-items:center;transition:opacity .18s ease,transform .2s ease;
+}
+#editorScreen .ed-brand-arrow{
+  background:var(--green,#58CC02);color:#0f2800;opacity:0;transform:translateX(4px) scale(.86);
+}
+#editorScreen .ed-brand-back:hover .ed-brand-logo,
+#editorScreen .ed-brand-back:focus-visible .ed-brand-logo{opacity:0;transform:translateX(-4px) scale(.86);}
+#editorScreen .ed-brand-back:hover .ed-brand-arrow,
+#editorScreen .ed-brand-back:focus-visible .ed-brand-arrow{opacity:1;transform:translateX(0) scale(1);}
+#editorScreen .ed-brand-words{position:relative;display:inline-grid;align-items:center;height:18px;font:900 13px/1 var(--body);letter-spacing:.02em;}
+#editorScreen .ed-brand-w-main,
+#editorScreen .ed-brand-w-back{grid-area:1/1;transition:opacity .16s ease,transform .18s ease;white-space:nowrap;}
+#editorScreen .ed-brand-w-back{opacity:0;transform:translateY(4px);color:var(--ink);}
+#editorScreen .ed-brand-back:hover .ed-brand-w-main,
+#editorScreen .ed-brand-back:focus-visible .ed-brand-w-main{opacity:0;transform:translateY(-4px);}
+#editorScreen .ed-brand-back:hover .ed-brand-w-back,
+#editorScreen .ed-brand-back:focus-visible .ed-brand-w-back{opacity:1;transform:translateY(0);}
+@media (max-width:640px){
+  #editorScreen .ed-brand-back{gap:6px;padding:0 6px 0 2px;height:32px;}
+  #editorScreen .ed-brand-mark,#editorScreen .ed-brand-logo,#editorScreen .ed-brand-arrow{width:26px;height:26px;}
+  #editorScreen .ed-brand-words{font-size:11.5px;}
+}
 @media (min-width:901px){
   #editorScreen .ed-left-dock,
   #editorScreen #edInspector{padding-top:0 !important;}
@@ -7941,14 +7988,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     border:0 !important;border-bottom:1px solid var(--ed-hair,rgba(15,23,42,.1)) !important;
     background:var(--ed-chrome) !important;align-items:center !important;box-sizing:border-box !important;
   }
+  /* Spacious Monitor Controls Bar */
   #editorScreen #edGuidesBar{
-    height:36px !important;min-height:36px !important;max-height:36px !important;
-    padding:0 4px !important;margin:0 !important;gap:2px !important;
-    align-items:center !important;justify-content:safe center !important;
-    flex-wrap:nowrap !important;overflow-x:auto !important;scrollbar-width:none !important;
+    min-height:42px !important;height:auto !important;max-height:none !important;
+    padding:6px 10px !important;margin:0 !important;gap:5px !important;
+    align-items:center !important;justify-content:center !important;
+    flex-wrap:wrap !important;overflow:visible !important;
     border-bottom:1px solid var(--ed-hair,rgba(15,23,42,.1)) !important;box-sizing:border-box !important;
   }
-  #editorScreen #edGuidesBar .ed-guide-btn{padding:0 5.5px !important;font-size:9px !important;}
+  #editorScreen #edGuidesBar .ed-guide-btn{
+    height:27px !important;padding:0 10px !important;font-size:10.5px !important;
+    font-weight:750 !important;border-radius:8px !important;white-space:nowrap !important;
+  }
+  #editorScreen #edGuidesBar .ed-guide-btn svg{width:15px !important;height:12px !important;}
+  #editorScreen #edGuidesBar .ed-guide-row-group{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;}
   #editorScreen #edInspector .ed-insp-head{
     height:36px !important;min-height:36px !important;max-height:36px !important;
     margin:0 -8px !important;padding:0 10px !important;display:flex !important;align-items:center !important;
@@ -7966,17 +8019,75 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-spy-note{margin:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font:600 10.5px/1.35 var(--body);color:var(--ink-soft);}
 .ed-spy-url-row{display:flex;gap:6px;align-items:center;}
 .ed-spy-url-input{flex:1 1 auto;min-width:0;height:30px;padding:0 9px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:600 11px/1 var(--mono);}
-.ed-spy-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+/* Style Spy Blueprints — Live Before / After Visual Demo */
+#edStyleSpyModal .ed-shortcuts-shell{width:min(730px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:14px 16px;gap:10px;}
+.ed-spy-preview{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;
+  padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);
+}
+[data-theme="dark"] .ed-spy-preview{background:#14181F;border-color:rgba(255,255,255,.08);}
+.ed-spy-ba{display:grid;grid-template-columns:repeat(2,96px);gap:8px;}
+.ed-spy-frame{
+  position:relative;width:96px;aspect-ratio:9 / 16;border-radius:10px;overflow:hidden;
+  background:#0d1015;border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 16px rgba(0,0,0,.32);
+}
+.ed-spy-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.ed-spy-frame-ov{position:absolute;inset:0;pointer-events:none;}
+.ed-spy-frame-lbl{
+  position:absolute;left:5px;top:5px;padding:2px 5px;border-radius:5px;
+  background:rgba(10,12,16,.72);color:#fff;font:700 8px/1 var(--mono);backdrop-filter:blur(4px);
+}
+.ed-spy-cap-demo{
+  position:absolute;left:6px;right:6px;transform:translateY(-50%);text-align:center;
+  pointer-events:none;line-height:1.15;z-index:2;
+}
+.ed-spy-cap-demo.is-editorial-serif{
+  font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:700;font-size:10px;color:#fff;
+  text-shadow:0 2px 6px rgba(0,0,0,.92);
+}
+.ed-spy-cap-demo.is-bold-capcut{
+  font-family:var(--body);font-weight:900;font-size:9px;text-transform:uppercase;color:#fff;
+  text-shadow:0 1.5px 0 rgba(0,0,0,.95),0 3px 8px rgba(0,0,0,.85);letter-spacing:.02em;
+}
+.ed-spy-cap-demo.is-minimal-pill{
+  font-family:var(--body);font-weight:700;font-size:8.5px;color:#fff;
+  background:rgba(10,12,16,.78);padding:3px 6px;border-radius:999px;display:inline-block;
+  left:50%;right:auto;transform:translate(-50%,-50%);white-space:nowrap;
+}
+.ed-spy-info{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.ed-spy-info h3{margin:0;font:800 15px/1.15 var(--body);color:var(--ink);}
+.ed-spy-info p{margin:0;font:500 11.5px/1.35 var(--body);color:var(--muted);}
+.ed-spy-specs{display:flex;flex-wrap:wrap;gap:6px;}
+.ed-spy-spec{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);font:650 10px/1 var(--body);color:var(--ink-soft);
+}
+.ed-spy-spec i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.ed-spy-apply-row{display:flex;align-items:center;gap:8px;margin-top:2px;}
+.ed-spy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
 .ed-spy-card{
-  display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:10px;text-align:left;cursor:pointer;
-  border:1.5px solid var(--line-strong);background:var(--surface-2);color:var(--ink);transition:border-color .12s ease,transform .1s ease;
+  display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:12px;text-align:left;cursor:pointer;
+  border:1.5px solid var(--line-strong);background:var(--surface-2);color:var(--ink);
+  transition:border-color .14s ease,transform .12s ease,box-shadow .14s ease;min-width:0;
 }
 .ed-spy-card:hover{border-color:var(--green);transform:translateY(-1px);}
-.ed-spy-card.is-active{border-color:#84CC16;box-shadow:0 0 0 2px rgba(204,252,22,.32);}
-.ed-spy-swatch{height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.16);position:relative;overflow:hidden;}
-.ed-spy-swatch i{position:absolute;right:6px;bottom:4px;font:900 9px/1 var(--mono);font-style:normal;padding:2px 5px;border-radius:4px;background:rgba(0,0,0,.62);}
-.ed-spy-card b{font:800 11.5px/1.1 var(--body);}
-#edStyleSpyModal .ed-shortcuts-shell{width:min(510px,100%);}
+.ed-spy-card.is-active{border-color:#58CC02;box-shadow:0 0 0 2px rgba(88,204,2,.28);}
+.ed-spy-thumb{
+  position:relative;width:100%;aspect-ratio:9 / 10;max-height:142px;border-radius:8px;overflow:hidden;
+  background:#0d1015;border:1px solid rgba(255,255,255,.1);
+}
+.ed-spy-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.ed-spy-thumb i{
+  position:absolute;right:5px;top:5px;font:800 8px/1 var(--mono);font-style:normal;
+  padding:2px 4px;border-radius:4px;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+}
+.ed-spy-card b{font:800 11.5px/1.1 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ed-spy-card small{font:550 9.5px/1.2 var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media (max-width:640px){
+  .ed-spy-preview{grid-template-columns:1fr;}
+  .ed-spy-ba{justify-content:center;}
+  .ed-spy-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 .ed-spy-match-btn{
   flex:none;height:30px;padding:0 13px;border-radius:9px;cursor:pointer;
   border:2px solid var(--green-deep,#3F8F00);border-bottom-width:3px;
@@ -8084,8 +8195,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen[data-ed-page="qa"] .ed-qa-lock-row{padding:5px 8px !important;border:1px solid var(--ed-hair) !important;}
   #editorScreen[data-ed-page="qa"] .ed-qa-export-cta{height:30px !important;border-radius:8px !important;}
   #editorScreen[data-ed-page="qa"] .ed-lint-list{max-height:54px !important;overflow-y:auto;}
+}
 
-  /* 9. 2.5D Rig: cohesive 2-lane vertical layout — wide Angles | clean 9:16 Video + vertical curve timeline + bottom bar */
+  /* 9. 2.5D Rig: cohesive 2-lane vertical layout (shared across desktop & mobile 390px) */
   #editorScreen[data-ed-page="rig"] #edRigCard,
   #editorScreen[data-ed-mobile-tab="rig"] #edRigCard,
   #editorScreen .ed-mod-slot #edRigCard{
@@ -8335,8 +8447,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   @media (max-width:1180px){
     .ed-rig-left-col{flex:0 0 78px;width:78px;}
     .ed-rig-vtimeline{flex:0 0 40px;width:40px;}
-    #editorScreen #edGuidesBar{gap:3px !important;padding:3px 5px !important;flex-wrap:wrap !important;overflow:visible !important;height:auto !important;min-height:26px;}
-    #editorScreen #edGuidesBar .ed-guide-btn{padding:0 5px !important;font-size:9px !important;height:21px !important;}
     #editorScreen #edTransformCard .ed-rig-curves{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
     #editorScreen .ed-rig-curve-btn svg{display:none !important;}
   }
@@ -8348,7 +8458,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     .ed-rig-left-col{flex:0 0 70px;width:70px;}
     #editorScreen #edTransformCard .ed-rig-curves{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
   }
-}
 </style>
 </head>
 <body>
@@ -9054,11 +9163,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <main id="editorScreen" class="screen editor hidden" tabindex="-1" data-ed-page="edit" data-left-tab="adjust">
   <header class="ed-top">
     <div class="ed-top-left">
-      <button id="edCloseBtn" class="ed-back" type="button" aria-label="Back to home" title="Back to home"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <span class="ed-brand">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#58CC02"/><circle cx="11" cy="16" r="3" fill="#123000"/><circle cx="21" cy="16" r="3" fill="#123000"/><path d="M11 22c2 2 8 2 10 0" stroke="#123000" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-        <span>SOUNDFIT</span>
-      </span>
+      <button id="edCloseBtn" class="ed-brand-back" type="button" aria-label="Back to home" title="Back to home">
+        <span class="ed-brand-mark" aria-hidden="true">
+          <svg class="ed-brand-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#58CC02"/><circle cx="11" cy="16" r="3" fill="#123000"/><circle cx="21" cy="16" r="3" fill="#123000"/><path d="M11 22c2 2 8 2 10 0" stroke="#123000" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <span class="ed-brand-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+        </span>
+        <span class="ed-brand-words">
+          <span class="ed-brand-w-main">SOUNDFIT</span>
+          <span class="ed-brand-w-back">Back</span>
+        </span>
+      </button>
       <span class="ed-badge">SFX Studio</span>
     </div>
 
@@ -9188,16 +9302,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     <aside id="edLeftDock" class="ed-left-dock hidden" aria-label="Mode tools"></aside>
     <div class="ed-stage-col">
       <div id="edGuidesBar" class="ed-guides-bar" role="toolbar" aria-label="Monitor guides">
-        <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
-        <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
-        <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
-        <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
-        <button id="edFullHeightBtn" class="ed-guide-btn" type="button" aria-pressed="false" data-agent-id="ed-full-height-toggle" title="Toggle full-height portrait stage (auto for 9:16)">Full H</button>
-        <button id="edStageSideBtn" class="ed-guide-btn" type="button" aria-label="Stage position: Center (click to dock 9:16 full-height Left or Right)" title="Dock 9:16 video full-height: Center → Left → Right"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.6"/><rect x="5.5" y="1.5" width="5" height="9" fill="currentColor" stroke="none"/></svg></button>
-        <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
-        <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
-        <button id="edBoxModeBtn" class="ed-guide-btn" type="button" aria-pressed="false" data-agent-id="ed-box-mode-toggle" title="Switch workspace layout between 2 boxes and 4 modular boxes">2|4</button>
-        <button id="edStyleSpyBtn" class="ed-guide-btn ed-style-spy-btn" type="button" aria-haspopup="dialog" aria-controls="edStyleSpyModal" data-agent-id="ed-style-spy-btn" title="Style Spy — apply reference visual blueprint">Style Spy</button>
+        <span class="ed-guide-row-group">
+          <button id="edGuideSafeBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle Reels/TikTok 9:16 safe zone">Safe</button>
+          <button id="edGuideGridBtn" class="ed-guide-btn" type="button" aria-pressed="false" title="Toggle rule-of-thirds and eye-line grid">Grid</button>
+          <button id="edGuideCapsBtn" class="ed-guide-btn is-on" type="button" aria-pressed="true" title="Toggle live captions and inserts preview">Caps</button>
+          <button id="edAspectBtn" class="ed-guide-btn" type="button" title="Cycle monitor framing ratio">Orig</button>
+          <button id="edFullHeightBtn" class="ed-guide-btn" type="button" aria-pressed="false" data-agent-id="ed-full-height-toggle" title="Toggle full-height portrait stage (auto for 9:16)">Full H</button>
+        </span>
+        <span class="ed-guide-row-group">
+          <button id="edStageSideBtn" class="ed-guide-btn" type="button" aria-label="Stage position: Center (click to dock 9:16 full-height Left or Right)" title="Dock 9:16 video full-height: Center → Left → Right"><svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="1.6"/><rect x="5.5" y="1.5" width="5" height="9" fill="currentColor" stroke="none"/></svg></button>
+          <button id="edTlCompactBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edTimelineSlot" data-agent-id="ed-tl-toggle" title="Toggle compact timeline dock">Dock</button>
+          <button id="edInspTopBtn" class="ed-guide-btn" type="button" aria-expanded="true" aria-controls="edInspector" data-agent-id="ed-insp-toggle" title="Toggle Inspector drawer">Insp</button>
+          <button id="edBoxModeBtn" class="ed-guide-btn" type="button" aria-pressed="false" data-agent-id="ed-box-mode-toggle" title="Switch workspace layout between 2 boxes and 4 modular boxes">2|4</button>
+          <button id="edStyleSpyBtn" class="ed-guide-btn ed-style-spy-btn" type="button" aria-haspopup="dialog" aria-controls="edStyleSpyModal" data-agent-id="ed-style-spy-btn" title="Style Spy — preview &amp; apply reference look">Style Spy</button>
+        </span>
       </div>
       <div id="edAgentSourceBanner" class="ed-agent-src-banner hidden" role="status" aria-live="polite">
         <span id="edAgentSourceMeta" class="ed-agent-src-meta">Agent editing…</span>
@@ -9976,7 +10094,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       <h2 id="edStyleSpyTitle">Style Spy Blueprints</h2>
       <button id="edStyleSpyCloseBtn" class="ed-kbd-btn" type="button" aria-label="Close Style Spy">×</button>
     </div>
-    <p class="ed-spy-note">Blueprint mode applies a deterministic grade, accent ink, caption band, and type preset in 1 click. URL paste picks the closest house blueprint honestly — frame-level mining requires the local PC Bridge (127.0.0.1:8793).</p>
+    <p class="ed-spy-note">Pick a blueprint below to preview its real color grade, accent ink, caption font, and vertical band on your frame before applying.</p>
+    <div id="edStyleSpyPreview" class="ed-spy-preview"></div>
     <div class="ed-spy-url-row">
       <input id="edStyleSpyUrlInput" class="ed-spy-url-input" type="url" placeholder="Paste reference URL (e.g. youtube.com / vox.com / reel link)" autocomplete="off">
       <button id="edStyleSpyMatchBtn" class="ed-spy-match-btn" type="button">Match</button>
@@ -10100,12 +10219,12 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="video-editor.js?v=20261228b"></script>
 <script src="scene-engine.js?v=20261228g"></script>
 <script src="pipeline-bridge.js?v=20261228e"></script>
-<script src="swarm-coordination.js?v=20261229b"></script>
-<script src="swarm-run.js?v=20261229b"></script>
-<script src="swarm-overlay.js?v=20261229g"></script>
+<script src="swarm-coordination.js?v=20261229c"></script>
+<script src="swarm-run.js?v=20261229c"></script>
+<script src="swarm-overlay.js?v=20261229h"></script>
 <script src="voice-dsp.js?v=20261227k"></script>
 <script src="timeline.js?v=20261228a"></script>
-<script src="agent-api.js?v=20261229c"></script>
+<script src="agent-api.js?v=20261229d"></script>
 
 <script>
 (() => {
@@ -19946,6 +20065,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       toast('Project is QA-locked — unlock to apply synced plan.', 2000);
       return false;
     }
+    if (window.SFX_SWARM && typeof window.SFX_SWARM.getLocks === 'function' && window.SFX_SWARM.getLocks().size > 0) {
+      toast('Human override lock active — unlock clips before applying synced plan.', 2200);
+      return false;
+    }
     const autoApply = !!(opts && opts.autoApply);
     if (plan.source && !edBoundSource) edBoundSource = { source: String(plan.source) };
     const realDur = (edVideo && Number.isFinite(edVideo.duration) && edVideo.duration > 0.1) ? edVideo.duration : 0;
@@ -22406,7 +22529,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         if ((ev.op === 'set_grade' || ev.op === 'set_lut') && edSession) {
           const base = VED && VED.normalizeGrade ? VED.normalizeGrade(edSession.videoGrade) : Object.assign({}, ED_GRADE_LUTS.clean);
           const preset = p.preset || (typeof p.lut === 'string' && ED_GRADE_LUTS[p.lut] ? p.lut : '');
-          const cleanP = (typeof p.lut === 'string') ? Object.assign({}, p, { lut: base.lut || null }) : p;
+          const cleanP = Object.assign({}, p);
+          if (typeof cleanP.lut === 'string') cleanP.lut = base.lut || null;
+          if (cleanP.warm != null && cleanP.sepia == null) cleanP.sepia = Number(cleanP.warm);
           const next = (preset && ED_GRADE_LUTS[preset]) ? Object.assign({}, base, ED_GRADE_LUTS[preset], cleanP, { preset }) : Object.assign({}, base, cleanP);
           edSession.videoGrade = VED && VED.normalizeGrade ? VED.normalizeGrade(next) : next;
           edApplyVideoVisuals();
@@ -22783,6 +22908,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const defVal = Number(inp.defaultValue !== '' ? inp.defaultValue : min);
     const fader = document.createElement('div');
     fader.className = 'ed-fader' + (cls ? ' ' + cls : '');
+    fader.dataset.faderFor = inputId;
     fader.tabIndex = 0;
     fader.setAttribute('role', 'slider');
     fader.setAttribute('aria-label', label);
@@ -23173,6 +23299,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const zeroPct = isBipolar ? ((0 - min) / (max - min)) * 100 : 0;
     const wrap = document.createElement('div');
     wrap.className = 'ed-scrub-pill' + (cfg.cls ? ' ' + cfg.cls : '');
+    wrap.dataset.dialFor = cfg.inputId;
     wrap.title = cfg.label + ' — drag track or label, use −/+, click value to type, double-click to reset';
     const iconSvg = ED_DIAL_ICONS[cfg.label] || '';
     wrap.innerHTML =
@@ -24018,8 +24145,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const critiques = (RUN && RUN.evaluateWatchSignals) ? RUN.evaluateWatchSignals(metrics, {}) : [];
       return { ok: true, cols, rows, times, metrics, sheetDataUrl, sheetBytes: sheetDataUrl.length, critiques };
     } finally {
-      try { edVideo.currentTime = prevT; } catch (_) {}
-      if (wasPlaying && typeof edPlay === 'function') { try { edPlay(); } catch (_) {} }
+      if (edSession && edSession.source.id === sessId) {
+        try { edVideo.currentTime = prevT; } catch (_) {}
+        if (wasPlaying && typeof edPlay === 'function') { try { edPlay(); } catch (_) {} }
+      }
       edSheetBusy = false;
     }
   }
@@ -24069,8 +24198,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
         }
         if (meta) meta.textContent = count + ' frames @ ' + (count / dur).toFixed(1) + ' fps · ' + canvas.width + '×' + canvas.height + ' (0 B disk)';
       } finally {
-        try { edVideo.currentTime = prevT; } catch (_) {}
-        if (wasPlaying && typeof edPlay === 'function') { try { edPlay(); } catch (_) {} }
+        if (edSession && edSession.source.id === sessId) {
+          try { edVideo.currentTime = prevT; } catch (_) {}
+          if (wasPlaying && typeof edPlay === 'function') { try { edPlay(); } catch (_) {} }
+        }
         edSheetBusy = false;
         edBuildSheetBtn.disabled = false;
       }
@@ -24282,10 +24413,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   // ---- Style Spy blueprints (URL-only blueprint mode; honest about PC Bridge frame mining) ----
   const ED_STYLE_SPY_BLUEPRINTS = [
-    { id: 'vox-noir', label: 'Vox Noir', desc: 'Dark editorial · #CCFC16 ink', preset: 'vox-noir', emphasisInk: '#CCFC16', captionBandY: 0.22, capStyle: 'editorial-serif', swatch: 'linear-gradient(135deg,#0A0D0A 0%,#1E2A12 58%,#CCFC16 100%)', tag: 'VOX' },
-    { id: 'doc-print', label: 'Doc Print', desc: 'Warm newsprint · amber ink', preset: 'doc-print', emphasisInk: '#F59E0B', captionBandY: 0.72, capStyle: 'editorial-serif', swatch: 'linear-gradient(135deg,#334155 0%,#94a3b8 55%,#F59E0B 100%)', tag: 'DOC' },
-    { id: 'aslani-maroon', label: 'Aslani Maroon', desc: 'High contrast · warm cinema', preset: 'cinema', emphasisInk: '#FF4D6D', captionBandY: 0.68, capStyle: 'bold-capcut', swatch: 'linear-gradient(135deg,#3A0CA3 0%,#6B0F1A 55%,#FF4D6D 100%)', tag: 'ASL' },
-    { id: 'clean-editorial', label: 'Clean Editorial', desc: 'Crisp studio · lime pop', preset: 'clean', emphasisInk: '#58CC02', captionBandY: 0.74, capStyle: 'minimal-pill', swatch: 'linear-gradient(135deg,#e2e8f0 0%,#94a3b8 58%,#58CC02 100%)', tag: 'CLN' }
+    { id: 'vox-noir', label: 'Vox Noir', desc: 'Moody dark editorial documentary look with lime-volt emphasis words placed high.', preset: 'vox-noir', gradeLabel: 'Vox Noir', capLabel: 'Editorial Serif', emphasisInk: '#CCFC16', captionBandY: 0.22, capStyle: 'editorial-serif', filterCss: 'brightness(0.88) contrast(1.26) saturate(0.82) sepia(0.06)', overlayCss: 'radial-gradient(circle,transparent 46%,rgba(0,0,0,.58) 100%)', sampleLead: 'WHY THIS', sampleEm: 'WORKS', tag: 'VOX' },
+    { id: 'doc-print', label: 'Doc Print', desc: 'Desaturated newsprint warmth with serif captions anchored low for archival clarity.', preset: 'doc-print', gradeLabel: 'Doc Print', capLabel: 'Editorial Serif', emphasisInk: '#F59E0B', captionBandY: 0.72, capStyle: 'editorial-serif', filterCss: 'brightness(1.01) contrast(1.1) saturate(0.45) sepia(0.14)', overlayCss: 'none', sampleLead: 'ARCHIVE', sampleEm: 'REPORT', tag: 'DOC' },
+    { id: 'aslani-maroon', label: 'Aslani Maroon', desc: 'Warm high-contrast cinema grade with bold pop captions and crimson-pink emphasis.', preset: 'cinema', gradeLabel: 'Cinema', capLabel: 'Bold CapCut', emphasisInk: '#FF4D6D', captionBandY: 0.68, capStyle: 'bold-capcut', filterCss: 'brightness(0.95) contrast(1.15) saturate(0.88) sepia(0.18) hue-rotate(-6deg)', overlayCss: 'radial-gradient(circle,transparent 55%,rgba(12,35,44,.32) 100%)', sampleLead: 'STOP', sampleEm: 'SCROLLING', tag: 'ASL' },
+    { id: 'clean-editorial', label: 'Clean Editorial', desc: 'True-to-camera clean studio tone with a crisp rounded pill caption low in frame.', preset: 'clean', gradeLabel: 'Clean', capLabel: 'Minimal Pill', emphasisInk: '#58CC02', captionBandY: 0.74, capStyle: 'minimal-pill', filterCss: 'none', overlayCss: 'none', sampleLead: 'Key idea', sampleEm: 'here', tag: 'CLN' }
   ];
   // ---- Expandable Studio Deck Popover (Sheet 3B LUT-First & Sheet 4B Advanced Audio) ----
   const edStudioDeckBackdrop = document.getElementById('edStudioDeckBackdrop');
@@ -24334,17 +24465,33 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   if (edDspDeckBtn) edDspDeckBtn.addEventListener('click', () => edOpenStudioDeck('edDspCard', edDspDeckBtn));
   if (edStudioDeckBackdrop) edStudioDeckBackdrop.addEventListener('click', (e) => { if (e.target === edStudioDeckBackdrop) edCloseStudioDeck(); });
 
-  let edActiveSpyId = '';
+  let edActiveSpyId = 'aslani-maroon';
+  let edSpyPreviewId = 'aslani-maroon';
+  let edSpyFrameSrc = 'assets/rig-sample-9x16.jpg';
   let edPendingStyleBlueprint = null;
   let edSpyLastFocus = null;
   const edStyleSpyBtn = document.getElementById('edStyleSpyBtn');
   const edMobStyleSpyBtn = document.getElementById('edMobStyleSpyBtn');
   const edStyleSpyModal = document.getElementById('edStyleSpyModal');
   const edStyleSpyCloseBtn = document.getElementById('edStyleSpyCloseBtn');
+  const edStyleSpyPreview = document.getElementById('edStyleSpyPreview');
   const edStyleSpyGrid = document.getElementById('edStyleSpyGrid');
   const edStyleSpyUrlInput = document.getElementById('edStyleSpyUrlInput');
   const edStyleSpyMatchBtn = document.getElementById('edStyleSpyMatchBtn');
   const edStyleSpyStatus = document.getElementById('edStyleSpyStatus');
+  function edCaptureSpyFrame() {
+    try {
+      if (edVideo && edVideo.videoWidth > 0 && edVideo.videoHeight > 0) {
+        const cv = document.createElement('canvas');
+        const tw = 216, th = Math.max(120, Math.min(384, Math.round(tw * (edVideo.videoHeight / edVideo.videoWidth))));
+        cv.width = tw; cv.height = th;
+        cv.getContext('2d').drawImage(edVideo, 0, 0, tw, th);
+        const url = cv.toDataURL('image/jpeg', 0.8);
+        if (url && url.startsWith('data:image/')) return url;
+      }
+    } catch (_) {}
+    return 'assets/rig-sample-9x16.jpg';
+  }
   function edCloseStyleSpy() {
     if (edStyleSpyModal) edStyleSpyModal.classList.add('hidden');
     if (edSpyLastFocus && typeof edSpyLastFocus.focus === 'function') {
@@ -24355,17 +24502,60 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edOpenStyleSpy() {
     if (!edStyleSpyModal) return;
     edSpyLastFocus = document.activeElement;
+    edSpyFrameSrc = edCaptureSpyFrame();
+    edSpyPreviewId = edActiveSpyId || ED_STYLE_SPY_BLUEPRINTS[2].id;
+    edRenderStyleSpyPreview();
     edRenderStyleSpyGrid();
     edStyleSpyModal.classList.remove('hidden');
     if (edStyleSpyUrlInput) edStyleSpyUrlInput.focus();
   }
+  function edRenderStyleSpyPreview() {
+    if (!edStyleSpyPreview) return;
+    const bp = ED_STYLE_SPY_BLUEPRINTS.find(x => x.id === edSpyPreviewId) || ED_STYLE_SPY_BLUEPRINTS[0];
+    const capHtml = esc(bp.sampleLead) + ' <span style="color:' + esc(bp.emphasisInk) + '">' + esc(bp.sampleEm) + '</span>';
+    const isApplied = edActiveSpyId === bp.id;
+    edStyleSpyPreview.innerHTML =
+      '<div class="ed-spy-ba">' +
+        '<div class="ed-spy-frame">' +
+          '<img src="' + esc(edSpyFrameSrc) + '" alt="Original ungraded frame">' +
+          '<span class="ed-spy-frame-lbl">Before</span>' +
+        '</div>' +
+        '<div class="ed-spy-frame">' +
+          '<img src="' + esc(edSpyFrameSrc) + '" alt="Preview with ' + esc(bp.label) + '" style="filter:' + esc(bp.filterCss) + '">' +
+          '<span class="ed-spy-frame-ov" style="background:' + esc(bp.overlayCss) + '"></span>' +
+          '<span class="ed-spy-cap-demo is-' + esc(bp.capStyle) + '" style="top:' + Math.round(bp.captionBandY * 100) + '%">' + capHtml + '</span>' +
+          '<span class="ed-spy-frame-lbl">After</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ed-spy-info">' +
+        '<h3>' + esc(bp.label) + '</h3>' +
+        '<p>' + esc(bp.desc) + '</p>' +
+        '<div class="ed-spy-specs">' +
+          '<span class="ed-spy-spec">Grade: <b>' + esc(bp.gradeLabel) + '</b></span>' +
+          '<span class="ed-spy-spec"><i style="background:' + esc(bp.emphasisInk) + '"></i>Accent: <b>' + esc(bp.emphasisInk) + '</b></span>' +
+          '<span class="ed-spy-spec">Type: <b>' + esc(bp.capLabel) + '</b></span>' +
+          '<span class="ed-spy-spec">Band Y: <b>' + Math.round(bp.captionBandY * 100) + '%</b></span>' +
+        '</div>' +
+        '<div class="ed-spy-apply-row">' +
+          '<button type="button" id="edStyleSpyApplyBtn" class="ed-spy-match-btn">' + (isApplied ? 'Apply Again' : ('Apply ' + esc(bp.label))) + '</button>' +
+          '<span style="font:500 10.5px/1.2 var(--body);color:var(--muted);">' + (edSession ? 'Updates grade, captions &amp; ink immediately.' : 'Queues look for the next video you load.') + '</span>' +
+        '</div>' +
+      '</div>';
+    const applyBtn = document.getElementById('edStyleSpyApplyBtn');
+    if (applyBtn) applyBtn.addEventListener('click', () => edApplyStyleBlueprint(bp, 'Applied'));
+  }
   function edRenderStyleSpyGrid() {
     if (!edStyleSpyGrid) return;
     edStyleSpyGrid.innerHTML = ED_STYLE_SPY_BLUEPRINTS.map(bp =>
-      '<button type="button" class="ed-spy-card' + (edActiveSpyId === bp.id ? ' is-active' : '') + '" aria-pressed="' + String(edActiveSpyId === bp.id) + '" data-spy-id="' + esc(bp.id) + '">' +
-        '<div class="ed-spy-swatch" style="background:' + esc(bp.swatch) + '"><i style="color:' + esc(bp.emphasisInk) + '">' + esc(bp.tag) + '</i></div>' +
+      '<button type="button" class="ed-spy-card' + (edSpyPreviewId === bp.id ? ' is-active' : '') + '" aria-pressed="' + String(edSpyPreviewId === bp.id) + '" data-spy-id="' + esc(bp.id) + '">' +
+        '<div class="ed-spy-thumb">' +
+          '<img src="' + esc(edSpyFrameSrc) + '" alt="" style="filter:' + esc(bp.filterCss) + '">' +
+          '<span class="ed-spy-frame-ov" style="background:' + esc(bp.overlayCss) + '"></span>' +
+          '<span class="ed-spy-cap-demo is-' + esc(bp.capStyle) + '" style="top:' + Math.round(bp.captionBandY * 100) + '%;font-size:8px">' + esc(bp.sampleLead) + ' <span style="color:' + esc(bp.emphasisInk) + '">' + esc(bp.sampleEm) + '</span></span>' +
+          '<i style="color:' + esc(bp.emphasisInk) + '">' + esc(bp.tag) + '</i>' +
+        '</div>' +
         '<b>' + esc(bp.label) + '</b>' +
-        '<small>' + esc(bp.preset) + ' · Y ' + Math.round(bp.captionBandY * 100) + '% · ' + esc(bp.capStyle) + '</small>' +
+        '<small>' + esc(bp.gradeLabel) + ' · ' + esc(bp.capLabel) + ' · ' + Math.round(bp.captionBandY * 100) + '%</small>' +
       '</button>'
     ).join('');
   }
@@ -24400,6 +24590,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edPipelineProject.emphasisInk = bp.emphasisInk;
       edPipelineProject.captionBandY = bp.captionBandY;
     }
+    edRenderStyleSpyPreview();
     edRenderStyleSpyGrid();
     if (edStyleSpyStatus) {
       edStyleSpyStatus.classList.remove('hidden');
@@ -24438,6 +24629,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const c = e.target.closest('[data-spy-id]');
     if (!c) return;
     const bp = ED_STYLE_SPY_BLUEPRINTS.find(x => x.id === c.dataset.spyId);
+    if (!bp) return;
+    edSpyPreviewId = bp.id;
+    edRenderStyleSpyPreview();
+    edRenderStyleSpyGrid();
+  });
+  if (edStyleSpyGrid) edStyleSpyGrid.addEventListener('dblclick', (e) => {
+    const c = e.target.closest('[data-spy-id]');
+    if (!c) return;
+    const bp = ED_STYLE_SPY_BLUEPRINTS.find(x => x.id === c.dataset.spyId);
     if (bp) edApplyStyleBlueprint(bp, 'Selected');
   });
   function edRunStyleSpyMatch() {
@@ -24450,7 +24650,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       }
       return;
     }
-    edApplyStyleBlueprint(res.bp, 'URL blueprint match');
+    edSpyPreviewId = res.bp.id;
+    edRenderStyleSpyPreview();
+    edRenderStyleSpyGrid();
+    if (edStyleSpyStatus) {
+      edStyleSpyStatus.classList.remove('hidden');
+      edStyleSpyStatus.textContent = 'Matched → ' + res.bp.label + '. Preview above, click Apply to update video.';
+    }
   }
   if (edStyleSpyMatchBtn) edStyleSpyMatchBtn.addEventListener('click', edRunStyleSpyMatch);
   if (edStyleSpyUrlInput) edStyleSpyUrlInput.addEventListener('keydown', (e) => {

@@ -75,8 +75,8 @@ test('per-domain revisions prevent parallel 409 storms and enforce 423 human loc
   assert.equal(staleColor.status, 409);
   assert.equal(staleColor.reason, 'stale_domain_revision');
 
-  // Human lock returns 423
-  CO.evaluateEventWrite(st, { agent: 'HUMAN', type: 'lock', clipId: 'cue-7', domain: 'sfx' }, {}, 1000);
+  // Human lock returns 423 (requires owner privilege)
+  CO.evaluateEventWrite(st, { agent: 'HUMAN', type: 'lock', clipId: 'cue-7', domain: 'sfx' }, {}, 1000, { isOwner: true });
   const locked = CO.evaluateEventWrite(st, { agent: 'S09', type: 'op', op: 'move_cue', clipId: 'cue-7', domain: 'sfx' }, {}, 1000);
   assert.equal(locked.ok, false);
   assert.equal(locked.status, 423);

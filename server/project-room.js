@@ -513,7 +513,7 @@ export class ProjectRoom {
       let body = {};
       try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
       const coord = this.readCoord();
-      const out = CO.acquireLease(coord, body, Date.now());
+      const out = CO.acquireLease(coord, body, Date.now(), { isOwner: auth.role === 'owner' });
       if (!out.ok) return jsonResp(request, out, out.status || 409);
       this.saveCoord(coord);
       return jsonResp(request, { projectId, ...out });
@@ -525,7 +525,8 @@ export class ProjectRoom {
       let body = {};
       try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
       const coord = this.readCoord();
-      const out = CO.releaseLease(coord, { ...body, force: body.force && auth.role === 'owner' });
+      const out = CO.releaseLease(coord, body, { isOwner: auth.role === 'owner' });
+      if (!out.ok) return jsonResp(request, out, out.status || 403);
       this.saveCoord(coord);
       return jsonResp(request, { projectId, ...out });
     }
@@ -540,8 +541,12 @@ export class ProjectRoom {
     if (action === 'run' && request.method === 'POST') {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > 32768) return jsonResp(request, { ok: false, error: 'Run payload too large (max 32 KB)' }, 413);
+      const rawText = await request.text();
+      if (RUN.utf8Bytes(rawText) > 32768) return jsonResp(request, { ok: false, error: 'Run payload too large (max 32 KB)' }, 413);
       let body = {};
-      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      try { body = JSON.parse(rawText || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
       const existing = this.readRun();
       const merged = (body.reset || !existing)
         ? RUN.createRunState(body)
@@ -560,16 +565,27 @@ export class ProjectRoom {
     }
 
     if (action === 'ack' && request.method === 'POST') {
-      // Allow read-role browser viewer to report playback ACKs without exposing writeKey.
+      // Read-role browser viewers may ONLY report bounded viewer ACKs ('BROWSER', {0,1} counters) on an active run.
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > 4096) return jsonResp(request, { ok: false, error: 'ACK too large' }, 413);
       const rawText = await request.text();
-      if (rawText.length > 4096) return jsonResp(request, { ok: false, error: 'ACK too large' }, 413);
+      if (RUN.utf8Bytes(rawText) > 4096) return jsonResp(request, { ok: false, error: 'ACK too large' }, 413);
       let body = {};
       try { body = JSON.parse(rawText || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
-      const parsed = RUN.normalizeAck(body);
+      const runState = this.readRun();
+      if (!runState) return jsonResp(request, { ok: false, error: 'No active run to acknowledge' }, 404);
+      const isViewer = auth.role === 'read';
+      if (isViewer && body.agent && String(body.agent).toUpperCase().trim() !== 'BROWSER') {
+        return jsonResp(request, { ok: false, error: 'readKey may only post BROWSER ACKs' }, 403);
+      }
+      const parsed = RUN.normalizeAck(body, { viewerOnly: isViewer });
       if (!parsed.ok) return jsonResp(request, { ok: false, error: parsed.error }, 400);
-      const runState = this.readRun() || RUN.createRunState({ runId: parsed.ack.runId || ('run_' + Date.now().toString(36)), phase: 'place' });
+      if (isViewer && parsed.ack.runId && parsed.ack.runId !== runState.runId) {
+        return jsonResp(request, { ok: false, error: 'Stale runId on viewer ACK' }, 409);
+      }
+      if (!parsed.ack.runId) parsed.ack.runId = runState.runId;
       RUN.applyAckToRun(runState, parsed.ack);
       this.saveRun(runState);
       this.broadcast({ schema: RUN.SCHEMA, type: 'ack_update', ack: parsed.ack, ackSummary: runState.ackSummary, ts: Date.now() });
@@ -583,11 +599,14 @@ export class ProjectRoom {
     }
 
     if (action === 'watch' && request.method === 'POST') {
-      // Browser viewer posts single overwriting watch_latest frame sheet (<= 160 KB webp/jpeg).
-      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      // Strictly require write/owner role so read-only viewers cannot spoof Vera frame sheets or telemetry.
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const maxWatchBytes = RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048;
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > maxWatchBytes) return jsonResp(request, { ok: false, error: 'Watch payload too large' }, 413);
       const rawText = await request.text();
-      if (rawText.length > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
+      if (RUN.utf8Bytes(rawText) > maxWatchBytes) {
         return jsonResp(request, { ok: false, error: 'Watch payload too large' }, 413);
       }
       let body = {};
@@ -621,17 +640,24 @@ export class ProjectRoom {
     if (action === 'critique' && request.method === 'POST') {
       const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
       if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const cl = Number(request.headers.get('Content-Length') || 0);
+      if (cl && cl > 32768) return jsonResp(request, { ok: false, error: 'Critique payload too large (max 32 KB)' }, 413);
+      const rawText = await request.text();
+      if (RUN.utf8Bytes(rawText) > 32768) return jsonResp(request, { ok: false, error: 'Critique payload too large (max 32 KB)' }, 413);
       let body = {};
-      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      try { body = JSON.parse(rawText || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
       const coord = this.readCoord();
       const runState = this.readRun() || RUN.createRunState({ phase: 'critique', invitedAgents: ['S12'] });
       if (body.action && body.findingId) {
         const item = runState.critiques.find((c) => c.findingId === body.findingId);
         if (!item) return jsonResp(request, { ok: false, error: 'Critique not found' }, 404);
         const res = RUN.applyCritiqueAction(item, body.action, coord.domainRev[item.domain] || 0);
+        if (!res.ok) {
+          return jsonResp(request, { ok: false, reason: res.reason, critique: item }, res.status || 409);
+        }
         this.saveRun(runState);
         this.broadcast({ schema: RUN.SCHEMA, type: 'critique_update', critiques: runState.critiques, ts: Date.now() });
-        return jsonResp(request, { ok: res.ok, reason: res.reason, critique: item }, res.status || 200);
+        return jsonResp(request, { ok: true, critique: item }, 200);
       }
       const list = Array.isArray(body.critiques) ? body.critiques : (body.message ? [body] : []);
       const added = list.map((c) => RUN.normalizeCritique(c, coord.domainRev)).filter(Boolean);
@@ -666,7 +692,7 @@ export class ProjectRoom {
         return jsonResp(request, { ok: false, error: 'Payload too large (max 48 KB for sync_plan)' }, 413);
       }
       const rawText = await request.text();
-      if (rawText.length > MAX_SYNC_PLAN_BODY_BYTES) {
+      if (RUN.utf8Bytes(rawText) > MAX_SYNC_PLAN_BODY_BYTES) {
         return jsonResp(request, { ok: false, error: 'Payload too large (max 48 KB for sync_plan)' }, 413);
       }
       let parsed;
@@ -675,7 +701,7 @@ export class ProjectRoom {
       }
       const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.events) ? parsed.events : [parsed]);
       const isSyncPlanOnly = rawList.length > 0 && rawList.every((item) => item && typeof item === 'object' && item.op === 'sync_plan');
-      if (rawText.length > MAX_EVENT_BODY_BYTES && !isSyncPlanOnly) {
+      if (RUN.utf8Bytes(rawText) > MAX_EVENT_BODY_BYTES && !isSyncPlanOnly) {
         return jsonResp(request, { ok: false, error: 'Payload too large (max 16 KB)' }, 413);
       }
       if (rawList.length > 25) {
@@ -693,7 +719,7 @@ export class ProjectRoom {
         const gate = CO.evaluateEventWrite(coord, { ...ev, domain: item && item.domain }, {
           baseRev: (item && item.baseRev != null) ? item.baseRev : (parsed && parsed.baseRev),
           baseDomainRev: (item && item.baseDomainRev != null) ? item.baseDomainRev : (parsed && parsed.baseDomainRev)
-        }, Date.now());
+        }, Date.now(), { isOwner: auth.role === 'owner' });
         if (!gate.ok) {
           rejected++;
           lastReject = gate;

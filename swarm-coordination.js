@@ -219,17 +219,22 @@
     };
   }
 
-  function acquireLease(coordState, req, now) {
+  function acquireLease(coordState, req, now, authOpts) {
     const t = Number.isFinite(Number(now)) ? Number(now) : Date.now();
     coordState.leases = purgeExpiredLeases(coordState.leases, t);
     const agent = String(req && req.agent || '').toUpperCase().trim();
+    const isOwner = !!(authOpts && authOpts.isOwner === true);
+    const isPrivilegedHuman = agent === 'HUMAN' && isOwner;
+    if (agent === 'HUMAN' && !isPrivilegedHuman) {
+      return { ok: false, status: 403, reason: 'human_role_requires_owner' };
+    }
     const domain = String(req && req.domain || '').toLowerCase().trim();
     if (!VALID_AGENTS.has(agent)) return { ok: false, status: 400, reason: 'invalid_agent' };
     if (!VALID_DOMAINS.has(domain)) return { ok: false, status: 400, reason: 'invalid_domain' };
     const clipId = normClipScope(req.clipId);
     const ttlMs = clampTtl(req.ttlMs);
 
-    if (agent !== 'HUMAN' && (coordState.humanLocks.has(clipId) || coordState.humanLocks.has('domain:' + domain))) {
+    if (!isPrivilegedHuman && (coordState.humanLocks.has(clipId) || coordState.humanLocks.has('domain:' + domain))) {
       return { ok: false, status: 423, locked: true, reason: 'human_lock_active', domain, clipId };
     }
 
@@ -263,9 +268,13 @@
     return { ok: true, status: 200, lease, rev: coordState.rev, domainRev: Object.assign({}, coordState.domainRev) };
   }
 
-  function releaseLease(coordState, req) {
+  function releaseLease(coordState, req, authOpts) {
     const agent = String(req && req.agent || '').toUpperCase().trim();
-    const force = !!(req && (req.force || agent === 'HUMAN'));
+    const isOwner = !!(authOpts && authOpts.isOwner === true);
+    if (agent === 'HUMAN' && !isOwner) {
+      return { ok: false, status: 403, reason: 'human_role_requires_owner', released: 0, remaining: coordState.leases.length };
+    }
+    const force = !!(req && req.force && isOwner) || (agent === 'HUMAN' && isOwner);
     const domain = req && req.domain ? String(req.domain).toLowerCase().trim() : '';
     const clipId = req && req.clipId != null ? normClipScope(req.clipId) : '';
     const before = coordState.leases.length;
@@ -278,28 +287,38 @@
     return { ok: true, released: before - coordState.leases.length, remaining: coordState.leases.length };
   }
 
-  function evaluateEventWrite(coordState, ev, opts, now) {
+  function evaluateEventWrite(coordState, ev, opts, now, authOpts) {
     const t = Number.isFinite(Number(now)) ? Number(now) : Date.now();
     coordState.leases = purgeExpiredLeases(coordState.leases, t);
     const options = opts || {};
     const type = String(ev && ev.type || 'status').toLowerCase();
     const agent = String(ev && ev.agent || '').toUpperCase();
+    const isOwner = authOpts && typeof authOpts.isOwner === 'boolean' ? authOpts.isOwner : false;
+    const isPrivilegedHuman = agent === 'HUMAN' && isOwner;
+    if (agent === 'HUMAN' && !isPrivilegedHuman && (type === 'lock' || type === 'unlock' || type === 'op')) {
+      return { ok: false, status: 403, reason: 'human_role_requires_owner' };
+    }
     const op = String(ev && ev.op || '').trim();
-    const domain = VALID_DOMAINS.has(String(ev && ev.domain || '').toLowerCase())
-      ? String(ev.domain).toLowerCase()
-      : domainForOp(op, agent);
+    const opKey = op.toLowerCase();
+    const knownOpDomain = Object.prototype.hasOwnProperty.call(OP_DOMAIN, opKey) ? OP_DOMAIN[opKey] : '';
+    const requestedDomain = String(ev && ev.domain || '').toLowerCase().trim();
+    const domain = knownOpDomain || (VALID_DOMAINS.has(requestedDomain) ? requestedDomain : domainForOp(op, agent));
     const clipId = normClipScope(ev && ev.clipId);
     const mutating = type === 'op' && isMutatingOp(op);
 
-    // Handle explicit human lock / unlock events
-    if (type === 'lock' && agent === 'HUMAN') {
+    if (mutating && (READ_ONLY_DOMAINS.has(domain) || (requestedDomain && READ_ONLY_DOMAINS.has(requestedDomain) && !READ_ONLY_DOMAINS.has(knownOpDomain)))) {
+      return { ok: false, status: 403, reason: 'read_only_domain_forbidden', domain };
+    }
+
+    // Handle explicit human lock / unlock events (owner role strictly required)
+    if (type === 'lock' && isPrivilegedHuman) {
       const key = (ev.clipId && clipId !== '*') ? clipId : ('domain:' + domain);
       coordState.humanLocks.add(key);
       coordState.rev++;
       coordState.domainRev[domain] = (coordState.domainRev[domain] || 0) + 1;
       return { ok: true, domain, mutating: true, rev: coordState.rev, domainRev: coordState.domainRev[domain] };
     }
-    if (type === 'unlock' && agent === 'HUMAN') {
+    if (type === 'unlock' && isPrivilegedHuman) {
       const key = (ev.clipId && clipId !== '*') ? clipId : ('domain:' + domain);
       coordState.humanLocks.delete(key);
       coordState.rev++;
@@ -307,7 +326,7 @@
       return { ok: true, domain, mutating: true, rev: coordState.rev, domainRev: coordState.domainRev[domain] };
     }
 
-    if (mutating && agent !== 'HUMAN') {
+    if (mutating && !isPrivilegedHuman) {
       if (coordState.humanLocks.has(clipId) || coordState.humanLocks.has('domain:' + domain)) {
         return { ok: false, status: 423, locked: true, reason: 'human_lock_active', domain, clipId };
       }
@@ -394,14 +413,31 @@
     }
 
     // Add implicit barrier edges: topology -> dependent domains, all writers -> qa
+    // Skip implicit edge when target is already a transitive ancestor of source (prevents cycle deadlock e.g. S11 -> S02).
+    const dependsOn = (fromId, targetId, seen) => {
+      if (fromId === targetId) return true;
+      const vis = seen || new Set();
+      if (vis.has(fromId)) return false;
+      vis.add(fromId);
+      const node = byId.get(fromId);
+      if (!node) return false;
+      for (const d of node.deps) {
+        if (dependsOn(d, targetId, vis)) return true;
+      }
+      return false;
+    };
     const topoIds = norm.filter((t) => t.domain === 'topology').map((t) => t.id);
     const writerIds = norm.filter((t) => !READ_ONLY_DOMAINS.has(t.domain)).map((t) => t.id);
     for (const t of norm) {
       if (TOPOLOGY_DEPENDENT_DOMAINS.has(t.domain)) {
-        for (const tid of topoIds) if (tid !== t.id && !t.deps.includes(tid)) t.deps.push(tid);
+        for (const tid of topoIds) {
+          if (tid !== t.id && !t.deps.includes(tid) && !dependsOn(tid, t.id)) t.deps.push(tid);
+        }
       }
       if (READ_ONLY_DOMAINS.has(t.domain)) {
-        for (const wid of writerIds) if (wid !== t.id && !t.deps.includes(wid)) t.deps.push(wid);
+        for (const wid of writerIds) {
+          if (wid !== t.id && !t.deps.includes(wid) && !dependsOn(wid, t.id)) t.deps.push(wid);
+        }
       }
     }
 
