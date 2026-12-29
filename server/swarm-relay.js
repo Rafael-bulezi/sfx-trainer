@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { normalizeEvent } = require(path.join(__dirname, '..', 'swarm-overlay.js'));
 const CO = require(path.join(__dirname, '..', 'swarm-coordination.js'));
+const RUN = require(path.join(__dirname, '..', 'swarm-run.js'));
 
 const LOG_DIR = path.join(__dirname, '.swarm-logs');
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -67,7 +68,9 @@ function createSwarmRelay(opts) {
         id: rid,
         events: events.slice(-MAX_ROOM_EVENTS),
         clients: new Set(),
-        coord: CO.createCoordState({ rev: maxRev, domainRev })
+        coord: CO.createCoordState({ rev: maxRev, domainRev }),
+        run: null,
+        watch: null
       });
     }
     return rooms.get(rid);
@@ -195,23 +198,27 @@ function createSwarmRelay(opts) {
       return sendJson(res, 200, buildPresence());
     }
 
-    const m = /^\/api\/room\/([^/]+)\/(event|events|stream|replay|lease|release|state)$/.exec(urlObj.pathname);
+    const wMatch = /^\/api\/room\/([^/]+)\/watch\/([^/]+)$/.exec(urlObj.pathname);
+    const m = wMatch ? null : /^\/api\/room\/([^/]+)\/(event|events|stream|replay|lease|release|state|run|ack|critique)$/.exec(urlObj.pathname);
     const dMatch = req.method === 'DELETE' ? /^\/api\/room\/([^/]+)$/.exec(urlObj.pathname) : null;
-    if (!m && !dMatch) return sendJson(res, 404, { error: 'Not found' });
+    if (!m && !wMatch && !dMatch) return sendJson(res, 404, { error: 'Not found' });
     if (!checkAuth(req, urlObj)) return sendJson(res, 401, { error: 'Unauthorized room key' });
 
     if (dMatch) {
       const room = getRoom(decodeURIComponent(dMatch[1]));
       room.events = [];
       room.coord = CO.createCoordState();
+      room.run = null;
+      room.watch = null;
       if (persist) {
         try { fs.unlinkSync(path.join(logDir, room.id + '.jsonl')); } catch (_) {}
       }
       return sendJson(res, 200, { ok: true, room: room.id, cleared: true });
     }
 
-    const room = getRoom(decodeURIComponent(m[1]));
-    const action = m[2];
+    const room = getRoom(decodeURIComponent(wMatch ? wMatch[1] : m[1]));
+    const action = wMatch ? 'watch' : m[2];
+    const waveId = wMatch ? decodeURIComponent(wMatch[2]) : '';
 
     if (action === 'state' && req.method === 'GET') {
       room.coord.leases = CO.purgeExpiredLeases(room.coord.leases, Date.now());
@@ -263,6 +270,112 @@ function createSwarmRelay(opts) {
       if (typeof keepalive.unref === 'function') keepalive.unref();
       req.on('close', () => { clearInterval(keepalive); room.clients.delete(res); });
       return;
+    }
+
+    if (action === 'run' && req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, room: room.id, run: room.run });
+    }
+
+    if (action === 'run' && req.method === 'POST') {
+      try {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        room.run = (body.reset || !room.run)
+          ? RUN.createRunState(body)
+          : RUN.createRunState(Object.assign({}, room.run, body, {
+              agents: Object.assign({}, room.run.agents, body.agents || {}),
+              ackSummary: room.run.ackSummary,
+              critiques: Array.isArray(body.critiques) ? body.critiques : room.run.critiques,
+              watchMeta: body.watchMeta !== undefined ? body.watchMeta : room.run.watchMeta,
+              updatedAt: Date.now()
+            }));
+        broadcastSse(room, { schema: RUN.SCHEMA, type: 'run_update', run: room.run, ts: Date.now() });
+        return sendJson(res, 200, { ok: true, room: room.id, run: room.run });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'ack' && req.method === 'POST') {
+      try {
+        const rawText = await readBody(req);
+        if (rawText.length > 4096) return sendJson(res, 413, { ok: false, error: 'ACK too large' });
+        const parsed = RUN.normalizeAck(JSON.parse(rawText || '{}'));
+        if (!parsed.ok) return sendJson(res, 400, parsed);
+        if (!room.run) room.run = RUN.createRunState({ runId: parsed.ack.runId || ('run_' + Date.now().toString(36)), phase: 'place' });
+        RUN.applyAckToRun(room.run, parsed.ack);
+        broadcastSse(room, { schema: RUN.SCHEMA, type: 'ack_update', ack: parsed.ack, ackSummary: room.run.ackSummary, ts: Date.now() });
+        return sendJson(res, 200, { ok: true, room: room.id, ack: parsed.ack, ackSummary: room.run.ackSummary });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'watch' && req.method === 'GET') {
+      const w = (room.watch && room.watch.expiresAt > Date.now()) ? room.watch : null;
+      return sendJson(res, 200, { ok: true, room: room.id, watch: w });
+    }
+
+    if (action === 'watch' && req.method === 'POST') {
+      try {
+        const rawText = await readBody(req);
+        if (rawText.length > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
+          return sendJson(res, 413, { ok: false, error: 'Watch payload too large' });
+        }
+        const norm = RUN.normalizeWatchPayload(JSON.parse(rawText || '{}'), waveId);
+        if (!norm.ok) return sendJson(res, 400, norm);
+        room.watch = norm.artifact;
+        if (room.run) {
+          room.run.watchMeta = {
+            waveId: norm.artifact.waveId,
+            pass: norm.artifact.pass,
+            cols: norm.artifact.cols,
+            rows: norm.artifact.rows,
+            times: norm.artifact.times,
+            metrics: norm.artifact.metrics,
+            sheetBytes: norm.artifact.sheetBytes,
+            ts: norm.artifact.ts
+          };
+          room.run.updatedAt = Date.now();
+        }
+        broadcastSse(room, {
+          schema: RUN.SCHEMA,
+          type: 'watch_update',
+          watchMeta: { waveId: norm.artifact.waveId, times: norm.artifact.times, metrics: norm.artifact.metrics, sheetBytes: norm.artifact.sheetBytes, ts: norm.artifact.ts }
+        });
+        return sendJson(res, 200, { ok: true, room: room.id, waveId: norm.artifact.waveId, sheetBytes: norm.artifact.sheetBytes, expiresAt: norm.artifact.expiresAt });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'critique' && req.method === 'POST') {
+      try {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (!room.run) room.run = RUN.createRunState({ phase: 'critique', invitedAgents: ['S12'] });
+        if (body.action && body.findingId) {
+          const item = room.run.critiques.find((c) => c.findingId === body.findingId);
+          if (!item) return sendJson(res, 404, { ok: false, error: 'Critique not found' });
+          const out = RUN.applyCritiqueAction(item, body.action, room.coord.domainRev[item.domain] || 0);
+          broadcastSse(room, { schema: RUN.SCHEMA, type: 'critique_update', critiques: room.run.critiques, ts: Date.now() });
+          return sendJson(res, out.status || 200, { ok: out.ok, reason: out.reason, critique: item });
+        }
+        const list = Array.isArray(body.critiques) ? body.critiques : (body.message ? [body] : []);
+        const added = list.map((c) => RUN.normalizeCritique(c, room.coord.domainRev)).filter(Boolean);
+        room.run.critiques = (body.replace ? added : added.concat(room.run.critiques)).slice(0, RUN.MAX_CRITIQUES);
+        room.run.phase = 'review';
+        room.run.activeStage = 'critique';
+        if (room.run.agents.S12) {
+          room.run.agents.S12.invited = true;
+          room.run.agents.S12.status = 'done';
+          room.run.agents.S12.task = added.length ? (added.length + ' finding(s)') : 'All checks green';
+          room.run.agents.S12.updatedAt = Date.now();
+        }
+        room.run.updatedAt = Date.now();
+        broadcastSse(room, { schema: RUN.SCHEMA, type: 'critique_update', critiques: room.run.critiques, run: room.run, ts: Date.now() });
+        return sendJson(res, 200, { ok: true, room: room.id, count: room.run.critiques.length, critiques: room.run.critiques });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
     }
 
     if (action === 'replay' && req.method === 'GET') {

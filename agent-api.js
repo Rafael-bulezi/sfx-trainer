@@ -253,6 +253,21 @@
       redoStack.length = 0;
     }
 
+    async function captureWatchSheet(opts) {
+      const h = requireHost();
+      if (typeof h.captureWatchSheet !== 'function') {
+        return { ok: false, error: 'captureWatchSheet not implemented by host' };
+      }
+      const res = await h.captureWatchSheet(opts || {});
+      return Object.assign({ schema: SCHEMA }, res || {});
+    }
+
+    function executeRawOp(opObj) {
+      const h = requireHost();
+      if (!opObj || typeof h.executeOp !== 'function') return { applied: false, reason: 'no-executeOp-handler' };
+      return h.executeOp(opObj);
+    }
+
     const api = {
       SCHEMA,
       MUTATING_OPS: DEFAULT_MUTATING_OPS,
@@ -261,9 +276,11 @@
       setView,
       loadPipeline,
       applyOps,
+      executeRawOp,
       undoBatch,
       redoBatch,
       resetHistory,
+      captureWatchSheet,
       runLint,
       exportBundle
     };

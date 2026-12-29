@@ -362,7 +362,7 @@ async function handle(request, env) {
       headers: { ...roomCorsHeaders(request), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
     });
   }
-  const roomMatch = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke|lease|release|state)$/.exec(url.pathname);
+  const roomMatch = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke|lease|release|state|run|ack|critique|watch\/[^/]+)$/.exec(url.pathname);
   if (roomMatch) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: roomCorsHeaders(request) });
     const origin = request.headers.get('Origin') || '';

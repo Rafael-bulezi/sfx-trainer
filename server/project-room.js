@@ -20,6 +20,7 @@
  */
 
 import CO from '../swarm-coordination.js';
+import RUN from '../swarm-run.js';
 
 export const PROJECT_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 export const VALID_AGENTS = CO.VALID_AGENTS;
@@ -220,7 +221,78 @@ export class ProjectRoom {
         'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
         'coord_json TEXT NOT NULL)'
       );
+      sql.exec(
+        'CREATE TABLE IF NOT EXISTS room_runs (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        'run_json TEXT NOT NULL)'
+      );
+      sql.exec(
+        'CREATE TABLE IF NOT EXISTS room_watch (' +
+        'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+        'watch_json TEXT NOT NULL, ' +
+        'expires_at INTEGER NOT NULL)'
+      );
     }
+  }
+
+  readRun() {
+    if (this._runMem) return this._runMem;
+    const sql = this.state.storage && this.state.storage.sql;
+    if (sql) {
+      this.ensureSql();
+      const rows = sql.exec('SELECT run_json FROM room_runs WHERE id = 1').toArray();
+      if (rows.length && rows[0].run_json) {
+        try {
+          this._runMem = RUN.createRunState(JSON.parse(rows[0].run_json));
+          return this._runMem;
+        } catch (_) {}
+      }
+    }
+    this._runMem = null;
+    return null;
+  }
+
+  saveRun(runState) {
+    this._runMem = runState;
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql || !runState) return;
+    this.ensureSql();
+    sql.exec(
+      'INSERT INTO room_runs (id, run_json) VALUES (1, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET run_json = excluded.run_json',
+      JSON.stringify(runState)
+    );
+  }
+
+  readWatch() {
+    const now = Date.now();
+    if (this._watchMem && this._watchMem.expiresAt > now) return this._watchMem;
+    const sql = this.state.storage && this.state.storage.sql;
+    if (sql) {
+      this.ensureSql();
+      const rows = sql.exec('SELECT watch_json, expires_at FROM room_watch WHERE id = 1').toArray();
+      if (rows.length && rows[0].watch_json && Number(rows[0].expires_at) > now) {
+        try {
+          this._watchMem = JSON.parse(rows[0].watch_json);
+          return this._watchMem;
+        } catch (_) {}
+      }
+    }
+    this._watchMem = null;
+    return null;
+  }
+
+  saveWatch(artifact) {
+    this._watchMem = artifact;
+    const sql = this.state.storage && this.state.storage.sql;
+    if (!sql || !artifact) return;
+    this.ensureSql();
+    sql.exec(
+      'INSERT INTO room_watch (id, watch_json, expires_at) VALUES (1, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET watch_json = excluded.watch_json, expires_at = excluded.expires_at',
+      JSON.stringify(artifact),
+      Number(artifact.expiresAt) || (Date.now() + RUN.WATCH_TTL_MS)
+    );
   }
 
   readCoord() {
@@ -375,10 +447,12 @@ export class ProjectRoom {
       return new Response(JSON.stringify({ ok: true, expiresAt }), { headers: { 'Content-Type': 'application/json' } });
     }
 
-    const match = /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke|lease|release|state)$/.exec(url.pathname);
-    if (!match) return jsonResp(request, { ok: false, error: 'Not found' }, 404);
-    const projectId = decodeURIComponent(match[1]);
-    const action = match[2];
+    const watchMatch = /^\/api\/room\/([^/]+)\/watch\/([^/]+)$/.exec(url.pathname);
+    const match = watchMatch ? null : /^\/api\/room\/([^/]+)\/(ws|replay|event|events|revoke|lease|release|state|run|ack|critique)$/.exec(url.pathname);
+    if (!match && !watchMatch) return jsonResp(request, { ok: false, error: 'Not found' }, 404);
+    const projectId = decodeURIComponent(watchMatch ? watchMatch[1] : match[1]);
+    const action = watchMatch ? 'watch' : match[2];
+    const waveId = watchMatch ? decodeURIComponent(watchMatch[2]) : '';
     if (!PROJECT_ID_RE.test(projectId)) {
       return jsonResp(request, { ok: false, error: 'Invalid projectId' }, 400);
     }
@@ -454,6 +528,126 @@ export class ProjectRoom {
       const out = CO.releaseLease(coord, { ...body, force: body.force && auth.role === 'owner' });
       this.saveCoord(coord);
       return jsonResp(request, { projectId, ...out });
+    }
+
+    if (action === 'run' && request.method === 'GET') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const runState = this.readRun();
+      return jsonResp(request, { ok: true, projectId, run: runState });
+    }
+
+    if (action === 'run' && request.method === 'POST') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      let body = {};
+      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const existing = this.readRun();
+      const merged = (body.reset || !existing)
+        ? RUN.createRunState(body)
+        : RUN.createRunState({
+            ...existing,
+            ...body,
+            agents: { ...existing.agents, ...(body.agents || {}) },
+            ackSummary: existing.ackSummary,
+            critiques: Array.isArray(body.critiques) ? body.critiques : existing.critiques,
+            watchMeta: body.watchMeta !== undefined ? body.watchMeta : existing.watchMeta,
+            updatedAt: Date.now()
+          });
+      this.saveRun(merged);
+      this.broadcast({ schema: RUN.SCHEMA, type: 'run_update', run: merged, ts: Date.now() });
+      return jsonResp(request, { ok: true, projectId, run: merged });
+    }
+
+    if (action === 'ack' && request.method === 'POST') {
+      // Allow read-role browser viewer to report playback ACKs without exposing writeKey.
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const rawText = await request.text();
+      if (rawText.length > 4096) return jsonResp(request, { ok: false, error: 'ACK too large' }, 413);
+      let body = {};
+      try { body = JSON.parse(rawText || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const parsed = RUN.normalizeAck(body);
+      if (!parsed.ok) return jsonResp(request, { ok: false, error: parsed.error }, 400);
+      const runState = this.readRun() || RUN.createRunState({ runId: parsed.ack.runId || ('run_' + Date.now().toString(36)), phase: 'place' });
+      RUN.applyAckToRun(runState, parsed.ack);
+      this.saveRun(runState);
+      this.broadcast({ schema: RUN.SCHEMA, type: 'ack_update', ack: parsed.ack, ackSummary: runState.ackSummary, ts: Date.now() });
+      return jsonResp(request, { ok: true, projectId, ack: parsed.ack, ackSummary: runState.ackSummary });
+    }
+
+    if (action === 'watch' && request.method === 'GET') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      return jsonResp(request, { ok: true, projectId, watch: this.readWatch() });
+    }
+
+    if (action === 'watch' && request.method === 'POST') {
+      // Browser viewer posts single overwriting watch_latest frame sheet (<= 160 KB webp/jpeg).
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'read', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      const rawText = await request.text();
+      if (rawText.length > RUN.MAX_WATCH_DATA_URL_BYTES + RUN.MAX_TELEMETRY_BYTES + 2048) {
+        return jsonResp(request, { ok: false, error: 'Watch payload too large' }, 413);
+      }
+      let body = {};
+      try { body = JSON.parse(rawText || '{}'); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const norm = RUN.normalizeWatchPayload(body, waveId);
+      if (!norm.ok) return jsonResp(request, { ok: false, error: norm.error }, 400);
+      this.saveWatch(norm.artifact);
+      const runState = this.readRun();
+      if (runState) {
+        runState.watchMeta = {
+          waveId: norm.artifact.waveId,
+          pass: norm.artifact.pass,
+          cols: norm.artifact.cols,
+          rows: norm.artifact.rows,
+          times: norm.artifact.times,
+          metrics: norm.artifact.metrics,
+          sheetBytes: norm.artifact.sheetBytes,
+          ts: norm.artifact.ts
+        };
+        runState.updatedAt = Date.now();
+        this.saveRun(runState);
+      }
+      this.broadcast({
+        schema: RUN.SCHEMA,
+        type: 'watch_update',
+        watchMeta: { waveId: norm.artifact.waveId, times: norm.artifact.times, metrics: norm.artifact.metrics, sheetBytes: norm.artifact.sheetBytes, ts: norm.artifact.ts }
+      });
+      return jsonResp(request, { ok: true, projectId, waveId: norm.artifact.waveId, sheetBytes: norm.artifact.sheetBytes, expiresAt: norm.artifact.expiresAt });
+    }
+
+    if (action === 'critique' && request.method === 'POST') {
+      const auth = await checkSwarmRoomAuth(request, this.env, meta, 'write', false);
+      if (!auth.ok) return jsonResp(request, { ok: false, error: auth.error }, auth.status);
+      let body = {};
+      try { body = await request.json(); } catch (_) { return jsonResp(request, { ok: false, error: 'Invalid JSON' }, 400); }
+      const coord = this.readCoord();
+      const runState = this.readRun() || RUN.createRunState({ phase: 'critique', invitedAgents: ['S12'] });
+      if (body.action && body.findingId) {
+        const item = runState.critiques.find((c) => c.findingId === body.findingId);
+        if (!item) return jsonResp(request, { ok: false, error: 'Critique not found' }, 404);
+        const res = RUN.applyCritiqueAction(item, body.action, coord.domainRev[item.domain] || 0);
+        this.saveRun(runState);
+        this.broadcast({ schema: RUN.SCHEMA, type: 'critique_update', critiques: runState.critiques, ts: Date.now() });
+        return jsonResp(request, { ok: res.ok, reason: res.reason, critique: item }, res.status || 200);
+      }
+      const list = Array.isArray(body.critiques) ? body.critiques : (body.message ? [body] : []);
+      const added = list.map((c) => RUN.normalizeCritique(c, coord.domainRev)).filter(Boolean);
+      runState.critiques = (body.replace ? added : added.concat(runState.critiques)).slice(0, RUN.MAX_CRITIQUES);
+      if (runState.agents.S12) {
+        runState.agents.S12.invited = true;
+        runState.agents.S12.status = 'done';
+        runState.agents.S12.task = added.length ? (added.length + ' finding(s)') : 'All checks green';
+        runState.agents.S12.updatedAt = Date.now();
+      }
+      runState.phase = 'review';
+      runState.activeStage = 'critique';
+      runState.updatedAt = Date.now();
+      this.saveRun(runState);
+      this.broadcast({ schema: RUN.SCHEMA, type: 'critique_update', critiques: runState.critiques, run: runState, ts: Date.now() });
+      return jsonResp(request, { ok: true, projectId, count: runState.critiques.length, critiques: runState.critiques });
     }
 
     if (action === 'replay' && request.method === 'GET') {

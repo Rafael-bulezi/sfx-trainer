@@ -16,20 +16,33 @@
 
   const SCHEMA = 'soundfit-swarm-event/v1';
 
-  const AGENTS = [
-    { id: 'S01', name: 'Director',     color: '#F59E0B', ink: '#1f1200', domain: 'director',    module: null },
-    { id: 'S02', name: 'Transcriber',  color: '#38BDF8', ink: '#041d2e', domain: 'transcript',  module: null },
-    { id: 'S03', name: 'Typographer',  color: '#84CC16', ink: '#102400', domain: 'captions',    module: null },
-    { id: 'S04', name: 'Camera Rig',   color: '#A855F7', ink: '#1e0638', domain: 'camera',      module: 'rig' },
-    { id: 'S05', name: 'Motion',       color: '#06B6D4', ink: '#002129', domain: 'motion',      module: 'motion' },
-    { id: 'S06', name: 'Props',        color: '#FBBF24', ink: '#261700', domain: 'props',       module: null },
-    { id: 'S07', name: 'Compositor',   color: '#EC4899', ink: '#2d061b', domain: 'compositing', module: 'scopes' },
-    { id: 'S08', name: 'Colorist',     color: '#E879F9', ink: '#2b0930', domain: 'color',       module: 'color' },
-    { id: 'S09', name: 'SFX Foley',    color: '#10B981', ink: '#002618', domain: 'sfx',         module: 'sfx' },
-    { id: 'S10', name: 'Voice DSP',    color: '#F97316', ink: '#2c1000', domain: 'dsp',         module: 'audio' },
-    { id: 'S11', name: 'Pacing Cuts',  color: '#14B8A6', ink: '#032622', domain: 'topology',    module: null },
-    { id: 'S12', name: 'QA Critic',    color: '#EF4444', ink: '#2c0505', domain: 'qa',          module: null }
+  const STAGES = [
+    { id: 'plan',     label: 'Plan',       short: 'Plan' },
+    { id: 'prep',     label: 'Cut & Time', short: 'Prep' },
+    { id: 'place',    label: 'Build',      short: 'Build' },
+    { id: 'polish',   label: 'Polish',     short: 'Polish' },
+    { id: 'critique', label: 'Critique',   short: 'Critique' }
   ];
+
+  const AGENTS = [
+    { id: 'S01', name: 'Mila',   shortRole: 'Director',       stage: 'plan',     color: '#F59E0B', ink: '#1f1200', domain: 'director',    module: null,     brief: 'Plans the brief, invites only needed crew & sets wave order.' },
+    { id: 'S02', name: 'Theo',   shortRole: 'Transcript',     stage: 'prep',     color: '#38BDF8', ink: '#041d2e', domain: 'transcript',  module: null,     brief: 'Times speech words and locks rhythm beats.' },
+    { id: 'S03', name: 'Nico',   shortRole: 'Typographer',    stage: 'place',    color: '#84CC16', ink: '#102400', domain: 'captions',    module: null,     brief: 'Styles captions, emphasis & kinetic typography.' },
+    { id: 'S04', name: 'Juno',   shortRole: 'Camera Rig',     stage: 'place',    color: '#A855F7', ink: '#1e0638', domain: 'camera',      module: 'rig',    brief: 'Sets framing angles & camera keyframes.' },
+    { id: 'S05', name: 'Kael',   shortRole: 'Motion',         stage: 'place',    color: '#06B6D4', ink: '#002129', domain: 'motion',      module: 'motion', brief: 'Drives T1-T7 curves, pan & speed ramps.' },
+    { id: 'S06', name: 'Sophie', shortRole: 'Designer',       stage: 'place',    color: '#FBBF24', ink: '#261700', domain: 'props',       module: null,     brief: 'Places props, lower-thirds & visual cards.' },
+    { id: 'S07', name: 'Iris',   shortRole: 'Compositor',     stage: 'polish',   color: '#EC4899', ink: '#2d061b', domain: 'compositing', module: 'scopes', brief: 'Balances masks, blends & safe transitions.' },
+    { id: 'S08', name: 'Dante',  shortRole: 'Colorist',       stage: 'polish',   color: '#E879F9', ink: '#2b0930', domain: 'color',       module: 'color',  brief: 'Applies LUTs, exposure & color grade.' },
+    { id: 'S09', name: 'Star',   shortRole: 'Sound Designer', stage: 'place',    color: '#10B981', ink: '#002618', domain: 'sfx',         module: 'sfx',    brief: 'Places SFX hits, beds & smooth fades.' },
+    { id: 'S10', name: 'Bram',   shortRole: 'Voice DSP',      stage: 'polish',   color: '#F97316', ink: '#2c1000', domain: 'dsp',         module: 'audio',  brief: 'Shapes EQ, denoise, reverb & LUFS target.' },
+    { id: 'S11', name: 'Otto',   shortRole: 'Pacing Cuts',    stage: 'prep',     color: '#14B8A6', ink: '#032622', domain: 'topology',    module: null,     brief: 'Locks cuts & trims before downstream edits.' },
+    { id: 'S12', name: 'Vera',   shortRole: 'Critic',         stage: 'critique', color: '#EF4444', ink: '#2c0505', domain: 'qa',          module: null,     brief: 'Watches frame sheet & audio signals during Critique.' }
+  ];
+
+  function stageLabel(stageId) {
+    const f = STAGES.find((s) => s.id === stageId);
+    return f ? f.label : 'Build';
+  }
 
   const AGENT_MAP = new Map(AGENTS.map((a) => [a.id, a]));
   const VALID_TYPES = new Set(['op', 'cursor', 'lock', 'unlock', 'status', 'done']);
@@ -131,6 +144,7 @@
       payload,
       clipId,
       status: String(raw.status || '').slice(0, 120),
+      thought: raw.thought ? String(raw.thought).slice(0, 260) : '',
       ts
     };
   }
@@ -473,23 +487,23 @@
     const wordIdx = (frac) => (words.length ? Math.min(words.length - 1, Math.floor(frac * words.length)) : 0);
     const t0 = 0;
     const seq = [
-      { agent: 'S01', type: 'status', ts: t0 + 0,    anchor: { surface: 'viewport', normX: 0.50, normY: 0.22 }, status: 'Briefing 12 specialists for pass 1' },
-      { agent: 'S11', type: 'op',     ts: t0 + 180,  op: 'split_video', anchor: { surface: 'timeline', time: tAt(0.12), track: 0 }, status: 'Topology barrier: locking hook cuts' },
-      { agent: 'S02', type: 'op',     ts: t0 + 380,  op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.08), time: tAt(0.08) }, status: 'Indexing word onset timings' },
-      { agent: 'S03', type: 'op',     ts: t0 + 580,  op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.22), time: tAt(0.22) }, status: 'Marking kinetic emphasis beat' },
-      { agent: 'S04', type: 'op',     ts: t0 + 760,  op: 'set_rig_angle', payload: { angle: 'E' }, anchor: { surface: 'viewport', normX: 0.50, normY: 0.34 }, status: 'Locking E · Close eye-line' },
-      { agent: 'S05', type: 'op',     ts: t0 + 960,  op: 'set_rig_curve', payload: { curve: 'T7' }, anchor: { surface: 'viewport', normX: 0.72, normY: 0.55 }, status: 'Applying S-Curve drift' },
-      { agent: 'S06', type: 'op',     ts: t0 + 1160, op: 'prop', anchor: { surface: 'viewport', normX: 0.28, normY: 0.62 }, status: 'Placing lower-third badge zone' },
-      { agent: 'S07', type: 'op',     ts: t0 + 1340, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.535 }, status: 'Checking caption band clearance' },
-      { agent: 'S08', type: 'op',     ts: t0 + 1520, op: 'set_grade', payload: { preset: 'cinema' }, status: 'Grading cinema LUT base' },
-      { agent: 'S09', type: 'op',     ts: t0 + 1700, op: 'add_cue', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.18), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', file: 'reels/kenney-ui_click1.ogg', t: tAt(0.18), role: 'micro_foley', fader_db: -7.0 }, status: 'Locking micro-foley click' },
-      { agent: 'S10', type: 'op',     ts: t0 + 1900, op: 'set_dsp', payload: { hpfHz: 95, label: 'HPF 95Hz' }, status: 'Trimming rumble + LUFS target' },
-      { agent: 'S09', type: 'op',     ts: t0 + 2160, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh onset' },
-      { agent: 'S12', type: 'op',     ts: t0 + 2420, op: 'qa_check', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Auditing NO_WHOOSH_ON_TEXT' },
-      { agent: 'S09', type: 'op',     ts: t0 + 2660, op: 'replace_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-2', file: 'reels/kenney-ui_click5.ogg', role: 'micro_foley', fader_db: -7.0 }, status: 'Swapping whoosh to dry click' },
-      { agent: 'S10', type: 'op',     ts: t0 + 2920, op: 'set_gain', clipId: 'demo-cue-1', anchor: { surface: 'inspector', control: 'gain' }, payload: { id: 'demo-cue-1', fader_db: -6.5 }, status: 'Checking -16 LUFS / -1.5 dBTP' },
-      { agent: 'S12', type: 'done',   ts: t0 + 3240, op: 'qa_check', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA gate green' },
-      { agent: 'S01', type: 'done',   ts: t0 + 3500, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: '12-agent swarm wave complete' }
+      { agent: 'S01', type: 'status', ts: t0 + 0,    anchor: { surface: 'viewport', normX: 0.50, normY: 0.22 }, status: 'Scoping brief & stage order', thought: 'Short vertical talking-head edit. Inviting only the crew needed for cuts, captions, rig, design, sound, polish, and final critique.' },
+      { agent: 'S11', type: 'op',     ts: t0 + 360,  op: 'split_video', anchor: { surface: 'timeline', time: tAt(0.12), track: 0 }, status: 'Locking hook cuts first', thought: 'Splitting source segments first as a barrier so caption and SFX timestamps stay locked underneath downstream crew.' },
+      { agent: 'S02', type: 'op',     ts: t0 + 700,  op: 'index_words', anchor: { surface: 'word', wordIndex: wordIdx(0.08), time: tAt(0.08) }, status: 'Indexing word timings', thought: 'Mapping speech onset anchors across the opening hook so Nico and Star snap cleanly to real syllables.' },
+      { agent: 'S03', type: 'op',     ts: t0 + 1120, op: 'emphasis', anchor: { surface: 'word', wordIndex: wordIdx(0.22), time: tAt(0.22) }, status: 'Styling kinetic caption hook', thought: 'Keeping the hook caption bold with dark backing plate so contrast stays well above 4.5:1 over bright backgrounds.' },
+      { agent: 'S04', type: 'op',     ts: t0 + 1380, op: 'set_rig_angle', payload: { angle: 'E' }, anchor: { surface: 'viewport', normX: 0.50, normY: 0.34 }, status: 'Locking E · Close eye-line', thought: 'Switching to Angle E close crop to punch attention during the opening statement while keeping eye-line steady.' },
+      { agent: 'S05', type: 'op',     ts: t0 + 1620, op: 'set_rig_curve', payload: { curve: 'T7' }, anchor: { surface: 'viewport', normX: 0.72, normY: 0.55 }, status: 'Applying S-Curve drift', thought: 'Choosing T7 ease-in-out drift so motion eases softly rather than snapping linearly on frame boundaries.' },
+      { agent: 'S06', type: 'op',     ts: t0 + 1860, op: 'prop', anchor: { surface: 'viewport', normX: 0.28, normY: 0.62 }, status: 'Placing lower-third badge', thought: 'Positioning the badge inside the safe-zone lower third so vertical platform buttons never cover it.' },
+      { agent: 'S09', type: 'op',     ts: t0 + 2100, op: 'add_cue', clipId: 'demo-cue-1', anchor: { surface: 'timeline', time: tAt(0.18), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-1', file: 'reels/kenney-ui_click1.ogg', t: tAt(0.18), role: 'micro_foley', fader_db: -7.0 }, status: 'Placing micro-foley click', thought: 'Adding a dry subtle click at -7 dB right on the hook emphasis beat to keep speech intelligible.' },
+      { agent: 'S09', type: 'op',     ts: t0 + 2360, op: 'add_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: 0 }, payload: { id: 'demo-cue-2', file: 'hf-whoosh.wav', t: tAt(0.42), role: 'movement', fader_db: -12.0 }, status: 'Aligning slide whoosh', thought: 'Trying a soft whoosh at -12 dB under the transition; Vera will verify it does not sit on static text.' },
+      { agent: 'S07', type: 'op',     ts: t0 + 2780, op: 'compose', anchor: { surface: 'viewport', normX: 0.50, normY: 0.535 }, status: 'Checking caption band clearance', thought: 'Verifying captions, lower-third badge, and speaker face all have clean vertical separation.' },
+      { agent: 'S08', type: 'op',     ts: t0 + 3020, op: 'set_grade', payload: { preset: 'cinema' }, status: 'Grading cinema LUT base', thought: 'Applying subtle cinema base LUT to lift midtone skin separation without crushing shadow detail.' },
+      { agent: 'S10', type: 'op',     ts: t0 + 3280, op: 'set_dsp', payload: { hpfHz: 95, label: 'HPF 95Hz' }, status: 'Tuning HPF + LUFS target', thought: 'High-passing below 95 Hz removes laptop desk rumble before limiting toward broadcast target.' },
+      { agent: 'S12', type: 'op',     ts: t0 + 3720, op: 'qa_check', anchor: { surface: 'lint', rule: 'NO_WHOOSH_ON_TEXT', time: tAt(0.42) }, status: 'Watching frames & checking whoosh', thought: 'Flagged whoosh landing on static text at 42% mark. Routing targeted swap back to Star.' },
+      { agent: 'S09', type: 'op',     ts: t0 + 4080, op: 'replace_cue', clipId: 'demo-cue-2', anchor: { surface: 'timeline', time: tAt(0.42), track: Math.min(1, maxTracks - 1) }, payload: { id: 'demo-cue-2', file: 'reels/kenney-ui_click5.ogg', role: 'micro_foley', fader_db: -7.0 }, status: 'Swapping whoosh to dry click', thought: 'Following Vera critique: swapped the movement whoosh for a tight dry click so audio matches static text.' },
+      { agent: 'S10', type: 'op',     ts: t0 + 4360, op: 'set_gain', clipId: 'demo-cue-1', anchor: { surface: 'inspector', control: 'gain' }, payload: { id: 'demo-cue-1', fader_db: -6.5 }, status: 'Checking -16 LUFS / -1.5 dBTP', thought: 'Confirming overall voice and foley headroom stays cleanly under -1.5 dBTP true peak.' },
+      { agent: 'S12', type: 'done',   ts: t0 + 4700, op: 'qa_check', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, status: 'QA gate green · ready to review', thought: 'Re-checked timing drift, flashes, safe zone, and whoosh rule — all checks clear for human sign-off.' },
+      { agent: 'S01', type: 'done',   ts: t0 + 4940, anchor: { surface: 'viewport', normX: 0.50, normY: 0.18 }, status: 'Wave complete · review ready', thought: 'All active stages completed cleanly within pass 1. Handing timeline back to you.' }
     ];
     return seq.map((e) => normalizeEvent(e));
   }
@@ -522,8 +536,205 @@
       applyingAgentOp: false,
       boundSource: null,
       latestSyncPlan: null,
+      activeTab: 'crew',
+      selectedAgent: '',
+      detailTab: 'thinking',
+      expandedSteps: new Set(),
+      activeStage: 'plan',
+      runPass: 1,
+      runMaxPasses: 2,
+      runGoal: '',
+      runId: '',
+      crewState: {},
+      critiques: [],
+      watchData: null,
       dom: {}
     };
+
+    function formatPayloadChip(ev) {
+      if (!ev || !ev.op) return '';
+      const p = ev.payload || {};
+      const parts = [ev.op];
+      if (p.file) parts.push(String(p.file).split(/[\\/]/).pop());
+      if (p.preset) parts.push(String(p.preset));
+      if (p.angle) parts.push('Angle ' + p.angle);
+      if (p.curve) parts.push('Curve ' + p.curve);
+      if (p.hpfHz != null) parts.push(p.hpfHz + ' Hz');
+      if (p.t != null && Number.isFinite(Number(p.t))) parts.push('@ ' + Number(p.t).toFixed(2) + 's');
+      if (p.fader_db != null && Number.isFinite(Number(p.fader_db))) parts.push(Number(p.fader_db).toFixed(1) + ' dB');
+      if (ev.anchor && ev.anchor.rule) parts.push(String(ev.anchor.rule));
+      return parts.join(' · ');
+    }
+
+    function resetCrewState() {
+      const next = {};
+      AGENTS.forEach((a) => {
+        next[a.id] = {
+          status: 'standby',
+          task: a.stage === 'critique' ? 'Standby · wakes in Critique' : ('Standby · ' + stageLabel(a.stage)),
+          staged: 0,
+          applied: 0,
+          blocked: 0,
+          skipped: 0,
+          ops: [],
+          steps: [],
+          history: [],
+          updatedAt: 0
+        };
+      });
+      rt.crewState = next;
+      rt.expandedSteps.clear();
+      rt.activeStage = 'plan';
+      rt.runPass = 1;
+    }
+    resetCrewState();
+
+    function postAck(ev, ackRes) {
+      if (!rt.roomUrl || !rt.projectId || typeof fetch !== 'function' || !ev) return;
+      const isApplied = !!(ackRes && ackRes.applied);
+      const isBlocked = !!(ackRes && ackRes.blocked);
+      const body = {
+        runId: rt.runId || '',
+        agent: ev.agent || 'BROWSER',
+        op: ev.op || ev.type || '',
+        ackKind: isBlocked ? 'blocked_ack' : (isApplied ? 'applied_ack' : 'staged_ack'),
+        applied: isApplied ? 1 : 0,
+        staged: (!isApplied && !isBlocked) ? 1 : 0,
+        blocked: isBlocked ? 1 : 0,
+        reason: (ackRes && ackRes.reason) || ''
+      };
+      const hdrs = { 'Content-Type': 'application/json' };
+      if (rt.roomKey) hdrs.Authorization = 'Bearer ' + rt.roomKey;
+      const httpBase = rt.roomUrl.replace(/^ws/i, 'http');
+      fetch(httpBase + '/api/room/' + encodeURIComponent(rt.projectId) + '/ack', {
+        method: 'POST',
+        headers: hdrs,
+        body: JSON.stringify(body)
+      }).catch(() => {});
+    }
+
+    function applyRunEnvelope(msg) {
+      if (!msg || typeof msg !== 'object') return false;
+      if (msg.type === 'run_update' && msg.run) {
+        const r = msg.run;
+        rt.runId = r.runId || rt.runId;
+        rt.runGoal = r.goal || rt.runGoal;
+        rt.runPass = r.pass || rt.runPass;
+        rt.runMaxPasses = r.maxPasses || rt.runMaxPasses;
+        if (r.activeStage) rt.activeStage = r.activeStage;
+        if (Array.isArray(r.critiques)) rt.critiques = r.critiques;
+        if (r.agents && typeof r.agents === 'object') {
+          AGENTS.forEach((a) => {
+            const ra = r.agents[a.id];
+            if (!ra) return;
+            const cur = rt.crewState[a.id] || { ops: [], steps: [], history: [] };
+            rt.crewState[a.id] = Object.assign({}, cur, {
+              status: ra.status || cur.status,
+              task: ra.task || cur.task,
+              staged: ra.staged || 0,
+              applied: ra.applied || 0,
+              blocked: ra.blocked || 0,
+              skipped: ra.skipped || 0,
+              steps: Array.isArray(ra.steps) ? ra.steps.slice(-30) : (cur.steps || []),
+              history: Array.isArray(ra.history) ? ra.history.slice(-12) : (cur.history || []),
+              updatedAt: ra.updatedAt || Date.now()
+            });
+          });
+        }
+        renderPanel();
+        return true;
+      }
+      if (msg.type === 'critique_update' && Array.isArray(msg.critiques)) {
+        rt.critiques = msg.critiques;
+        if (msg.run) return applyRunEnvelope({ type: 'run_update', run: msg.run });
+        renderPanel();
+        return true;
+      }
+      if (msg.type === 'watch_update' && msg.watchMeta) {
+        rt.watchData = Object.assign({}, rt.watchData || {}, msg.watchMeta);
+        if (rt.roomUrl && rt.projectId && typeof fetch === 'function') {
+          const hdrs = rt.roomKey ? { Authorization: 'Bearer ' + rt.roomKey } : {};
+          const httpBase = rt.roomUrl.replace(/^ws/i, 'http');
+          fetch(httpBase + '/api/room/' + encodeURIComponent(rt.projectId) + '/watch/latest', { headers: hdrs })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => { if (d && d.watch) { rt.watchData = d.watch; renderPanel(); } })
+            .catch(() => {});
+        }
+        renderPanel();
+        return true;
+      }
+      if (msg.type === 'ack_update') return true;
+      return false;
+    }
+
+    function updateCrewFromEvent(ev, note, outcome) {
+      if (!ev || ev.agent === 'HUMAN') return;
+      const meta = AGENT_MAP.get(ev.agent);
+      if (!meta) return;
+      const prev = rt.crewState[ev.agent] || { status: 'standby', task: '', staged: 0, applied: 0, blocked: 0, skipped: 0, ops: [], steps: [], history: [], updatedAt: 0 };
+      const st = Object.assign({}, prev);
+      const steps = Array.isArray(prev.steps) ? prev.steps.slice() : [];
+      const history = Array.isArray(prev.history) ? prev.history.slice() : [];
+      const toolLabel = formatPayloadChip(ev);
+      const stepId = ev.agent + '_' + (steps.length + 1) + '_' + Math.round(ev.ts || Date.now());
+      const now = Date.now();
+      const timeSec = ev.anchor && ev.anchor.time != null ? Number(ev.anchor.time) : (ev.payload && ev.payload.t != null ? Number(ev.payload.t) : null);
+
+      if (ev.type === 'done') {
+        st.status = 'done';
+        st.task = note || ev.status || 'Done';
+        steps.push({ id: stepId, kind: 'check', status: 'done', title: st.task, detail: ev.thought || 'Finished assigned stage checks cleanly.', tool: toolLabel, timeSec, ts: now });
+        history.unshift({ pass: rt.runPass, stage: stageLabel(meta.stage), summary: st.task, applied: st.applied || 0, staged: st.staged || 0, blocked: st.blocked || 0, ts: now });
+      } else if (outcome && outcome.blocked) {
+        st.status = 'blocked';
+        st.blocked = (st.blocked || 0) + 1;
+        st.task = note || 'Held by lock';
+        steps.push({ id: stepId, kind: 'blocked', status: 'blocked', title: 'Action held by lock', detail: ev.thought || (note || 'Waiting for lock release before modifying this item.'), tool: toolLabel, timeSec, ts: now });
+      } else {
+        // Demote previous stage's working agents cleanly to done when a new stage wakes up.
+        if (meta.stage && rt.activeStage !== meta.stage) {
+          AGENTS.forEach((other) => {
+            if (other.id !== meta.id && rt.crewState[other.id] && rt.crewState[other.id].status === 'working' && other.stage !== meta.stage) {
+              rt.crewState[other.id].status = 'done';
+            }
+          });
+          rt.activeStage = meta.stage;
+        }
+        st.status = ev.type === 'op' ? 'working' : (st.status === 'done' ? 'done' : 'working');
+        st.task = note || ev.status || ev.op || 'Working…';
+        if (ev.type === 'op') {
+          if (outcome && outcome.applied) st.applied = (st.applied || 0) + 1;
+          else if (outcome && outcome.skipped) st.skipped = (st.skipped || 0) + 1;
+          else st.staged = (st.staged || 0) + 1;
+          st.ops = [String(ev.op || '') + (ev.status ? (' · ' + ev.status) : '')].concat(st.ops || []).slice(0, 8);
+          steps.push({
+            id: stepId,
+            kind: 'action',
+            status: (outcome && outcome.applied) ? 'done' : 'active',
+            title: note || ev.status || ev.op,
+            detail: ev.thought || ('Running ' + (ev.op || 'step') + ' in ' + stageLabel(meta.stage) + ' stage.'),
+            tool: toolLabel,
+            timeSec,
+            ts: now
+          });
+        } else {
+          steps.push({
+            id: stepId,
+            kind: 'thought',
+            status: 'done',
+            title: note || ev.status || 'Thinking',
+            detail: ev.thought || 'Reviewing current context and planning next action.',
+            tool: '',
+            timeSec,
+            ts: now
+          });
+        }
+      }
+      st.steps = steps.slice(-30);
+      st.history = history.slice(0, 10);
+      st.updatedAt = now;
+      rt.crewState[ev.agent] = st;
+    }
 
     function broadcastPresence(ev) {
       if (!isBrowser() || typeof BroadcastChannel === 'undefined') return;
@@ -801,10 +1012,16 @@
                 const recheck = shouldBlockOp(commitEv, rt.locks);
                 const projLocked = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && commitEv.op !== 'seek';
                 if (recheck.blocked || projLocked) {
-                  pushFeed(commitEv, 'HELD · ' + (projLocked ? 'project_qa_locked' : recheck.reason), true);
+                  const holdReason = projLocked ? 'project_qa_locked' : recheck.reason;
+                  updateCrewFromEvent(commitEv, holdReason, { blocked: true });
+                  postAck(commitEv, { blocked: true, reason: holdReason });
+                  pushFeed(commitEv, 'HELD · ' + holdReason, true);
                 } else {
+                  let ackRes = null;
                   rt.applyingAgentOp = true;
-                  try { applyTimelineOp(commitEv); } finally { rt.applyingAgentOp = false; }
+                  try { ackRes = applyTimelineOp(commitEv); } finally { rt.applyingAgentOp = false; }
+                  updateCrewFromEvent(commitEv, commitEv.status || commitEv.op, ackRes);
+                  postAck(commitEv, ackRes);
                 }
               }
               if (c.queue.length) {
@@ -1078,7 +1295,15 @@
         rt.opts.onSyncPlan(ev.payload, ev, { autoApply: true });
         return { applied: true, action: 'sync_plan' };
       }
-      return { applied: false };
+      if (typeof rt.opts.onExecuteOp === 'function') {
+        try {
+          const out = rt.opts.onExecuteOp(ev);
+          if (out && typeof out === 'object') return out;
+        } catch (err) {
+          return { applied: false, reason: err && err.message ? err.message : 'exec_failed' };
+        }
+      }
+      return { applied: false, reason: 'unsupported-op' };
     }
 
     function ingestEvent(raw, opts) {
@@ -1113,6 +1338,8 @@
       const projLockedIn = typeof rt.opts.isProjectLocked === 'function' && rt.opts.isProjectLocked() && ev.type === 'op' && ev.op !== 'seek';
       const guard = projLockedIn ? { blocked: true, reason: 'project_qa_locked' } : shouldBlockOp(ev, rt.locks);
       if (guard.blocked) {
+        updateCrewFromEvent(ev, guard.reason, { blocked: true });
+        postAck(ev, { blocked: true, reason: guard.reason });
         pushFeed(ev, 'HELD · ' + guard.reason, true);
         return ev;
       }
@@ -1134,15 +1361,18 @@
       const opMeta = resolveOpTarget(ev);
       const effAnchor = (opMeta && opMeta.anchor) ? opMeta.anchor : ev.anchor;
       const shouldChoreograph = isBrowser() && rt.visible && rt.dom.layer && ev.agent !== 'HUMAN' && ev.type === 'op' && ev.op !== 'sync_plan' && rt.mode !== 'replay' && !(opts && opts.visualOnly);
+      let directAck = null;
 
       if (!shouldChoreograph && ev.type === 'op' && !(opts && opts.visualOnly)) {
         rt.applyingAgentOp = true;
         try {
-          applyTimelineOp(ev);
+          directAck = applyTimelineOp(ev);
         } finally {
           rt.applyingAgentOp = false;
         }
+        postAck(ev, directAck);
       }
+      updateCrewFromEvent(ev, ev.status || ev.op || ev.type, directAck || null);
 
       if (isBrowser() && rt.dom.layer && ev.agent !== 'HUMAN') {
         const c = ensureCursorDom(ev.agent);
@@ -1327,6 +1557,7 @@
       rt.replayIdx = 0;
       rt.mode = 'idle';
       rt.modeLabel = rt.log.length ? ('Ready (' + rt.log.length + ')') : 'Idle';
+      resetCrewState();
       clearCursorVisualsAndQueue();
       renderPanel();
     }
@@ -1342,6 +1573,8 @@
       rt.log = seq;
       rt.feed = [];
       rt.replayIdx = 0;
+      resetCrewState();
+      rt.activeTab = 'crew';
       if (!rt.panelOpen) setPanelOpen(true);
       startReplay(1);
     }
@@ -1416,6 +1649,7 @@
         ws.onmessage = (m) => {
           try {
             const d = JSON.parse(m.data);
+            if (applyRunEnvelope(d)) return;
             if (Array.isArray(d.events)) ingestBatch(d.events);
             else ingestEvent(d);
           } catch (_) {}
@@ -1429,6 +1663,7 @@
         es.onmessage = (m) => {
           try {
             const d = JSON.parse(m.data);
+            if (applyRunEnvelope(d)) return;
             if (Array.isArray(d.events)) ingestBatch(d.events);
             else ingestEvent(d);
           } catch (_) {}
@@ -1449,6 +1684,13 @@
               rt.log = data.events.map((e) => normalizeEvent(e)).filter(Boolean);
               renderPanel();
             }
+          })
+          .catch(() => {});
+        fetch(httpBase + '/api/room/' + encodeURIComponent(projectId) + '/run', { headers: hdrs, signal: ac ? ac.signal : undefined })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (mySeq !== rt.connectSeq) return;
+            if (data && data.run) applyRunEnvelope({ type: 'run_update', run: data.run });
           })
           .catch(() => {});
       }
@@ -1506,17 +1748,44 @@
       }
     }
 
+    function buildOrbHtml(agent, status, size) {
+      const szCls = size === 'sm' ? ' is-sm' : (size === 'lg' ? ' is-lg' : '');
+      return (
+        '<div class="sw-orb' + szCls + ' is-' + escapeHtml(status || 'standby') + '" style="--sw-color:' + escapeHtml(agent.color) + '" aria-hidden="true">' +
+          '<span class="sw-orb-aura"></span>' +
+          '<span class="sw-orb-orbit"></span>' +
+          '<span class="sw-orb-core">' +
+            '<span class="sw-orb-eyes"><i></i><i></i></span>' +
+          '</span>' +
+          (status === 'done' ? '<span class="sw-orb-badge is-done">✓</span>' : (status === 'blocked' ? '<span class="sw-orb-badge is-blocked">!</span>' : '')) +
+        '</div>'
+      );
+    }
+
+    function setTab(tab) {
+      rt.activeTab = (tab === 'review' || tab === 'connect') ? tab : 'crew';
+      renderPanel();
+    }
+
     function renderPanel() {
       if (!rt.mounted) return;
+      const workingCount = AGENTS.filter((a) => (rt.crewState[a.id] && (rt.crewState[a.id].status === 'working' || rt.crewState[a.id].status === 'blocked'))).length;
+      const isLive = workingCount > 0 || rt.mode === 'live' || rt.mode === 'replay';
       if (rt.dom.dot) {
-        rt.dom.dot.className = 'sw-dot is-' + rt.mode;
+        rt.dom.dot.className = 'sw-dot is-' + (workingCount > 0 && rt.mode === 'idle' ? 'live' : rt.mode);
       }
+      if (rt.dom.modeText) {
+        rt.dom.modeText.textContent = (workingCount > 0 && rt.mode === 'idle')
+          ? (stageLabel(rt.activeStage) + ' · ' + workingCount + ' working')
+          : rt.modeLabel;
+        rt.dom.modeText.className = 'sw-mode-pill' + (isLive ? ' is-live' : '');
+      }
+      const doneCount = AGENTS.filter((a) => (rt.crewState[a.id] && rt.crewState[a.id].status === 'done')).length;
+      const activeCount = Math.max(workingCount, Array.from(rt.cursors.values()).filter((c) => c.active).length);
       if (rt.dom.badge) {
-        const activeCount = Array.from(rt.cursors.values()).filter((c) => c.active).length;
-        rt.dom.badge.textContent = activeCount > 0 ? (activeCount + ' live') : 'Idle';
+        rt.dom.badge.textContent = workingCount > 0 ? (workingCount + ' active') : (activeCount > 0 ? (activeCount + ' live') : 'Idle');
       }
       if (typeof rt.opts.onStatusChange === 'function') {
-        const activeCount = Array.from(rt.cursors.values()).filter((c) => c.active).length;
         try {
           rt.opts.onStatusChange({
             activeCount,
@@ -1527,13 +1796,312 @@
           });
         } catch (_) {}
       }
-      if (rt.dom.modeText) rt.dom.modeText.textContent = rt.modeLabel;
       if (rt.dom.playBtn) rt.dom.playBtn.textContent = rt.mode === 'replay' ? 'Pause' : 'Replay';
       if (rt.dom.connectBtn) rt.dom.connectBtn.textContent = rt.source ? 'Stop' : 'Live';
       if (rt.dom.applyChk) rt.dom.applyChk.checked = rt.applyOps;
       if (rt.dom.progress) {
         const pct = rt.log.length ? Math.round((rt.replayIdx / rt.log.length) * 100) : 0;
         rt.dom.progress.style.width = pct + '%';
+      }
+      if (rt.dom.tabBar) {
+        rt.dom.tabBar.querySelectorAll('[data-sw-tab]').forEach((b) => {
+          const isAct = b.dataset.swTab === rt.activeTab;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-selected', String(isAct));
+        });
+      }
+      const openFindings = rt.critiques.filter((c) => c && c.status === 'open').length;
+      if (rt.dom.reviewBadge) {
+        rt.dom.reviewBadge.textContent = openFindings > 0 ? String(openFindings) : '';
+        rt.dom.reviewBadge.classList.toggle('hidden', openFindings === 0);
+      }
+      if (rt.dom.tabCrew) rt.dom.tabCrew.classList.toggle('hidden', rt.activeTab !== 'crew');
+      if (rt.dom.tabReview) rt.dom.tabReview.classList.toggle('hidden', rt.activeTab !== 'review');
+      if (rt.dom.tabConnect) rt.dom.tabConnect.classList.toggle('hidden', rt.activeTab !== 'connect');
+      if (rt.dom.footerBar) rt.dom.footerBar.classList.toggle('hidden', rt.activeTab !== 'crew');
+
+      if (rt.dom.missionGoal) {
+        rt.dom.missionGoal.textContent = rt.runGoal || (workingCount > 0 ? ('Running ' + stageLabel(rt.activeStage) + ' stage') : (doneCount > 0 ? 'Run complete — ready to review' : 'Crew standing by'));
+      }
+      if (rt.dom.passPill) {
+        rt.dom.passPill.textContent = 'Pass ' + rt.runPass + '/' + rt.runMaxPasses;
+      }
+      if (rt.dom.stageBar) {
+        const activeIdx = STAGES.findIndex((s) => s.id === rt.activeStage);
+        rt.dom.stageBar.innerHTML = STAGES.map((s, idx) => {
+          const cls = idx === activeIdx ? 'is-active' : (idx < activeIdx && (rt.mode !== 'idle' || doneCount > 0 || workingCount > 0) ? 'is-done' : '');
+          return '<button type="button" class="sw-stage-step ' + cls + '" data-sw-stage="' + s.id + '">' + escapeHtml(s.short) + '</button>';
+        }).join('');
+      }
+      if (rt.dom.crewGrid) {
+        const stageOrder = {};
+        STAGES.forEach((s, i) => { stageOrder[s.id] = i; });
+        const ordered = AGENTS.slice().sort((a, b) => (stageOrder[a.stage] || 0) - (stageOrder[b.stage] || 0));
+        const activeList = ordered.filter((a) => {
+          const s = (rt.crewState[a.id] && rt.crewState[a.id].status) || 'standby';
+          return s === 'working' || s === 'blocked' || s === 'error';
+        });
+        const doneList = ordered.filter((a) => (rt.crewState[a.id] && rt.crewState[a.id].status) === 'done');
+        const restList = ordered.filter((a) => {
+          const s = (rt.crewState[a.id] && rt.crewState[a.id].status) || 'standby';
+          return s === 'standby' || s === 'queued';
+        });
+
+        let html = '';
+        if (activeList.length) {
+          html += '<div class="sw-sec-label"><span>Working now</span><span>' + activeList.length + '</span></div>';
+          html += '<div class="sw-hero-stack">' + activeList.map((a) => {
+            const st = rt.crewState[a.id] || {};
+            const isSel = rt.selectedAgent === a.id;
+            const metaParts = [];
+            if (st.applied) metaParts.push(st.applied + ' applied');
+            if (st.staged) metaParts.push(st.staged + ' staged');
+            if (st.blocked) metaParts.push(st.blocked + ' held');
+            return (
+              '<button type="button" class="sw-hero-card' + (isSel ? ' is-selected' : '') + '" data-sw-agent="' + a.id + '" style="--sw-color:' + a.color + '">' +
+                buildOrbHtml(a, st.status, 'lg') +
+                '<span class="sw-hero-body">' +
+                  '<span class="sw-hero-top">' +
+                    '<strong class="sw-hero-name">' + escapeHtml(a.name) + '</strong>' +
+                    '<span class="sw-hero-role">' + escapeHtml(a.shortRole) + '</span>' +
+                    '<span class="sw-live-dot">' + (st.status === 'blocked' ? 'Held' : 'Active') + '</span>' +
+                  '</span>' +
+                  '<span class="sw-hero-task">' + escapeHtml(st.task || a.brief) + '</span>' +
+                  (metaParts.length ? '<span class="sw-hero-meta">' + escapeHtml(metaParts.join(' · ')) + '</span>' : '') +
+                '</span>' +
+              '</button>'
+            );
+          }).join('') + '</div>';
+        } else if (!doneList.length) {
+          html += '<div class="sw-watch-empty">Only the crew needed for each stage wakes up — press <b>Preview</b> below to watch Mila, Theo, Otto, Nico, Sophie, Star, and Vera hand off cleanly.</div>';
+        }
+
+        if (doneList.length) {
+          html += '<div class="sw-sec-label"><span>Completed</span><span>' + doneList.length + '</span></div>';
+          html += '<div class="sw-done-list">' + doneList.map((a) => {
+            const st = rt.crewState[a.id] || {};
+            const isSel = rt.selectedAgent === a.id;
+            return (
+              '<button type="button" class="sw-done-row' + (isSel ? ' is-selected' : '') + '" data-sw-agent="' + a.id + '">' +
+                buildOrbHtml(a, 'done', 'sm') +
+                '<span class="sw-done-name">' + escapeHtml(a.name) + '</span>' +
+                '<span class="sw-done-role">' + escapeHtml(a.shortRole) + '</span>' +
+                '<span class="sw-done-task">' + escapeHtml(st.task || 'Done') + '</span>' +
+              '</button>'
+            );
+          }).join('') + '</div>';
+        }
+
+        if (restList.length) {
+          html += '<div class="sw-sec-label"><span>Resting · Click to inspect</span><span>' + restList.length + '</span></div>';
+          html += '<div class="sw-rest-dock">' + restList.map((a) => {
+            const st = rt.crewState[a.id] || { status: 'standby' };
+            const isSel = rt.selectedAgent === a.id;
+            return (
+              '<button type="button" class="sw-rest-btn' + (isSel ? ' is-selected' : '') + '" data-sw-agent="' + a.id + '" title="' + escapeHtml(a.name + ' · ' + a.shortRole + ' (' + stageLabel(a.stage) + ')') + '">' +
+                buildOrbHtml(a, st.status, 'sm') +
+                '<span class="sw-rest-lbl">' + escapeHtml(a.name) + '</span>' +
+              '</button>'
+            );
+          }).join('') + '</div>';
+        }
+        rt.dom.crewGrid.innerHTML = html;
+      }
+      if (rt.dom.crewGrid) {
+        rt.dom.crewGrid.classList.toggle('hidden', !!rt.selectedAgent);
+      }
+      if (rt.dom.missionWrap) {
+        rt.dom.missionWrap.classList.toggle('hidden', !!rt.selectedAgent);
+      }
+      if (rt.dom.locksRow && rt.selectedAgent) rt.dom.locksRow.classList.add('hidden');
+      if (rt.dom.feedList && rt.selectedAgent) rt.dom.feedList.classList.add('hidden');
+      if (rt.dom.crewDetail) {
+        const selMeta = rt.selectedAgent ? AGENT_MAP.get(rt.selectedAgent) : null;
+        if (!selMeta) {
+          rt.dom.crewDetail.classList.add('hidden');
+        } else {
+          const st = rt.crewState[selMeta.id] || { status: 'standby', staged: 0, applied: 0, blocked: 0, skipped: 0, steps: [], history: [], ops: [] };
+          const steps = Array.isArray(st.steps) ? st.steps : [];
+          const history = Array.isArray(st.history) ? st.history : [];
+          const dt = rt.detailTab === 'scores' ? 'scores' : 'thinking';
+          const statusLbl = st.status === 'working' ? 'Active' : (st.status === 'done' ? 'Done' : (st.status === 'blocked' ? 'Held' : 'Resting'));
+          rt.dom.crewDetail.classList.remove('hidden');
+
+          // Domain-scoped real Watch metrics (never invent unmeasured numbers)
+          const wm = (rt.watchData && rt.watchData.metrics) ? rt.watchData.metrics : null;
+          const domainChecks = [];
+          if (selMeta.id === 'S03' || selMeta.id === 'S12') {
+            domainChecks.push({ lbl: 'Caption contrast', val: wm && wm.captionContrastRatio != null ? (Number(wm.captionContrastRatio).toFixed(1) + ':1') : '—', bad: wm && wm.captionContrastRatio != null && Number(wm.captionContrastRatio) < 4.5 });
+            domainChecks.push({ lbl: 'Safe zone', val: wm && wm.safeZoneOk != null ? (wm.safeZoneOk ? 'Pass' : 'Outside margin') : '—', bad: wm && wm.safeZoneOk === false });
+          }
+          if (selMeta.id === 'S09' || selMeta.id === 'S12') {
+            domainChecks.push({ lbl: 'Timing drift', val: wm && wm.maxTimingDriftMs != null ? (Math.round(wm.maxTimingDriftMs) + ' ms') : '—', bad: wm && Number(wm.maxTimingDriftMs) > 60 });
+            domainChecks.push({ lbl: 'SFX pile-ups', val: wm && wm.sfxPileupCount != null ? String(wm.sfxPileupCount) : '—', bad: wm && Number(wm.sfxPileupCount) > 0 });
+            domainChecks.push({ lbl: 'Short fades (<15ms)', val: wm && wm.shortFadeCount != null ? String(wm.shortFadeCount) : '—', bad: wm && Number(wm.shortFadeCount) > 0 });
+          }
+          if (selMeta.id === 'S07' || selMeta.id === 'S12') {
+            domainChecks.push({ lbl: 'Black flash frames', val: wm && Array.isArray(wm.blackFlashTimes) ? String(wm.blackFlashTimes.length) : '—', bad: wm && Array.isArray(wm.blackFlashTimes) && wm.blackFlashTimes.length > 0 });
+          }
+          if (selMeta.id === 'S08' || selMeta.id === 'S12') {
+            domainChecks.push({ lbl: 'Cut luma jump', val: wm && wm.maxCutLumaJump != null ? (Math.round(Number(wm.maxCutLumaJump) * 100) + '%') : '—', bad: wm && Number(wm.maxCutLumaJump) > 0.25 });
+          }
+          if (!domainChecks.length) {
+            domainChecks.push({ lbl: 'Stage gate', val: st.status === 'done' ? 'Completed' : (st.status === 'working' ? 'In progress' : 'Not run yet'), bad: false });
+          }
+
+          let bodyHtml = '';
+          if (dt === 'thinking') {
+            if (!steps.length) {
+              bodyHtml =
+                '<div class="sw-watch-empty">' +
+                  '<strong>' + escapeHtml(selMeta.name) + ' has not run in this session yet.</strong><br>' +
+                  'Wakes in <b>' + escapeHtml(stageLabel(selMeta.stage)) + '</b> stage — click <b>Preview</b> below or run a real edit to see each thinking step.' +
+                '</div>';
+            } else {
+              bodyHtml = '<div class="sw-trace">' + steps.map((sp, idx) => {
+                const isLatest = idx >= steps.length - 2;
+                const isOpen = rt.expandedSteps.has(sp.id) || (isLatest && !rt.expandedSteps.has('!' + sp.id));
+                const iconCls = sp.kind === 'blocked' ? 'is-blocked' : (sp.kind === 'check' ? 'is-done' : (sp.status === 'active' ? 'is-active' : (sp.kind === 'thought' ? 'is-thought' : 'is-done')));
+                const iconGlyph = sp.kind === 'blocked' ? '!' : (sp.kind === 'thought' ? '•' : (sp.status === 'active' ? '' : '✓'));
+                const timeBadge = (sp.timeSec != null && Number.isFinite(sp.timeSec))
+                  ? ('<span class="sw-step-time">' + sp.timeSec.toFixed(2) + 's</span>')
+                  : '';
+                return (
+                  '<div class="sw-trace-item ' + (isOpen ? 'is-open' : '') + '" style="--sw-color:' + selMeta.color + '">' +
+                    '<span class="sw-trace-node ' + iconCls + '">' + iconGlyph + '</span>' +
+                    '<div class="sw-trace-card">' +
+                      '<button type="button" class="sw-trace-head" data-sw-step-toggle="' + escapeHtml(sp.id) + '" data-sw-step-default="' + (isLatest ? '1' : '0') + '">' +
+                        '<span class="sw-trace-title">' + escapeHtml(sp.title || 'Step') + '</span>' +
+                        timeBadge +
+                        '<span class="sw-trace-chev">' + (isOpen ? '▾' : '▸') + '</span>' +
+                      '</button>' +
+                      (isOpen
+                        ? ('<div class="sw-trace-body">' +
+                            (sp.detail ? ('<p class="sw-trace-thought">' + escapeHtml(sp.detail) + '</p>') : '') +
+                            (sp.tool ? ('<div class="sw-trace-tool">' + escapeHtml(sp.tool) + '</div>') : '') +
+                          '</div>')
+                        : '') +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('') + '</div>';
+            }
+          } else {
+            const totalOps = Math.max(1, (st.applied || 0) + (st.staged || 0) + (st.blocked || 0) + (st.skipped || 0));
+            const barRow = (lbl, val, color) =>
+              '<div class="sw-score-row">' +
+                '<div class="sw-score-top"><span>' + lbl + '</span><b>' + val + '</b></div>' +
+                '<div class="sw-score-bar"><i style="width:' + (val > 0 ? Math.max(6, Math.round((val / totalOps) * 100)) : 0) + '%;background:' + color + '"></i></div>' +
+              '</div>';
+            bodyHtml =
+              '<div class="sw-score-card">' +
+                '<div class="sw-sec-label"><span>Execution scorecard</span><span>' + ((st.applied || 0) + (st.staged || 0) + (st.blocked || 0) + (st.skipped || 0)) + ' total</span></div>' +
+                barRow('Applied to timeline', st.applied || 0, '#58CC02') +
+                barRow('Staged for review', st.staged || 0, '#38BDF8') +
+                barRow('Held by lock', st.blocked || 0, '#F59E0B') +
+                barRow('Skipped', st.skipped || 0, '#6B7280') +
+              '</div>' +
+              '<div class="sw-score-card">' +
+                '<div class="sw-sec-label"><span>Quality checks</span><span>' + (wm ? 'Measured' : 'No watch yet') + '</span></div>' +
+                '<div class="sw-check-list">' +
+                  domainChecks.map((ck) =>
+                    '<div class="sw-check-item' + (ck.val === '—' ? '' : (ck.bad ? ' is-warn' : ' is-ok')) + '">' +
+                      '<span>' + escapeHtml(ck.lbl) + '</span><b>' + escapeHtml(ck.val) + '</b>' +
+                    '</div>'
+                  ).join('') +
+                '</div>' +
+              '</div>' +
+              '<div class="sw-score-card">' +
+                '<div class="sw-sec-label"><span>Pass history</span><span>' + history.length + '</span></div>' +
+                (history.length
+                  ? history.map((h) =>
+                      '<div class="sw-hist-row"><strong>Pass ' + h.pass + ' · ' + escapeHtml(h.stage) + '</strong><span>' + escapeHtml(h.summary) + '</span><small>' + h.applied + ' applied · ' + h.staged + ' staged · ' + h.blocked + ' held</small></div>'
+                    ).join('')
+                  : '<div class="sw-feed-empty">Completed pass summaries appear here once this crew member finishes a wave.</div>') +
+              '</div>';
+          }
+
+          rt.dom.crewDetail.innerHTML =
+            '<div class="sw-detail-nav">' +
+              '<button type="button" class="sw-back-btn" data-sw-close-detail="1">← Back to Crew</button>' +
+              '<span class="sw-mode-pill">' + escapeHtml(stageLabel(selMeta.stage)) + '</span>' +
+            '</div>' +
+            '<div class="sw-detail-hero" style="--sw-color:' + selMeta.color + '">' +
+              buildOrbHtml(selMeta, st.status, 'lg') +
+              '<div class="sw-detail-meta">' +
+                '<div class="sw-hero-top"><strong>' + escapeHtml(selMeta.name) + '</strong><span class="sw-hero-role">' + escapeHtml(selMeta.shortRole) + '</span><span class="sw-mode-pill' + (st.status === 'working' ? ' is-live' : '') + '">' + statusLbl + '</span></div>' +
+                '<div class="sw-detail-brief">' + escapeHtml(selMeta.brief) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sw-subtabs">' +
+              '<button type="button" class="sw-subtab' + (dt === 'thinking' ? ' is-active' : '') + '" data-sw-detail-tab="thinking">Thinking <b>' + steps.length + '</b></button>' +
+              '<button type="button" class="sw-subtab' + (dt === 'scores' ? ' is-active' : '') + '" data-sw-detail-tab="scores">Scores</button>' +
+            '</div>' +
+            bodyHtml;
+        }
+      }
+      if (rt.dom.watchBox) {
+        const w = rt.watchData;
+        if (!w || (!w.sheetDataUrl && !w.metrics)) {
+          rt.dom.watchBox.innerHTML = '<div class="sw-watch-empty">Press <b>Watch Now</b> to have Vera sample 12 key frames and inspect contrast, flashes, timing drift, and audio pile-ups.</div>';
+        } else {
+          const cols = Math.max(1, Number(w.cols) || 4);
+          const rows = Math.max(1, Number(w.rows) || 3);
+          const times = Array.isArray(w.times) ? w.times.slice(0, cols * rows) : [];
+          let gridHtml = '';
+          if (w.sheetDataUrl && times.length) {
+            gridHtml = '<div class="sw-frame-grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' +
+              times.map((t, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const px = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+                const py = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+                return (
+                  '<button type="button" class="sw-frame-tile" data-sw-seek="' + Number(t).toFixed(2) + '" title="Jump to ' + Number(t).toFixed(2) + 's" ' +
+                    'style="background-image:url(\'' + w.sheetDataUrl + '\');background-size:' + (cols * 100) + '% ' + (rows * 100) + '%;background-position:' + px.toFixed(2) + '% ' + py.toFixed(2) + '%;">' +
+                    '<span class="sw-frame-time">' + Number(t).toFixed(1) + 's</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>';
+          }
+          const m = w.metrics || {};
+          const gateChip = (lbl, val, bad) => '<span class="sw-gate-chip' + (val === '—' ? '' : (bad ? ' is-warn' : ' is-ok')) + '">' + escapeHtml(lbl) + ' <b>' + escapeHtml(val) + '</b></span>';
+          const gates =
+            '<div class="sw-gate-row">' +
+              gateChip('Drift', m.maxTimingDriftMs != null ? (Math.round(m.maxTimingDriftMs) + 'ms') : '—', Number(m.maxTimingDriftMs) > 60) +
+              gateChip('Flash', Array.isArray(m.blackFlashTimes) ? String(m.blackFlashTimes.length) : '—', Array.isArray(m.blackFlashTimes) && m.blackFlashTimes.length > 0) +
+              gateChip('Contrast', m.captionContrastRatio != null ? (Number(m.captionContrastRatio).toFixed(1) + ':1') : '—', m.captionContrastRatio != null && Number(m.captionContrastRatio) < 4.5) +
+              gateChip('Safe', m.safeZoneOk == null ? '—' : (m.safeZoneOk ? 'OK' : 'Edge'), m.safeZoneOk === false) +
+              gateChip('Pile-up', m.sfxPileupCount != null ? String(m.sfxPileupCount) : '—', Number(m.sfxPileupCount) > 0) +
+            '</div>';
+          rt.dom.watchBox.innerHTML = gridHtml + gates;
+        }
+      }
+      if (rt.dom.critiqueList) {
+        if (!rt.critiques.length) {
+          rt.dom.critiqueList.innerHTML = '<div class="sw-feed-empty">All quiet — no findings from Vera yet.</div>';
+        } else {
+          rt.dom.critiqueList.innerHTML = rt.critiques.map((c) => {
+            const owner = AGENT_MAP.get(c.agentOwner) || AGENT_MAP.get('S12');
+            return (
+              '<div class="sw-crit-card is-' + escapeHtml(c.severity || 'warn') + ' is-st-' + escapeHtml(c.status || 'open') + '">' +
+                '<div class="sw-crit-head">' +
+                  '<span class="sw-crit-sev">' + escapeHtml(c.severity || 'warn') + '</span>' +
+                  '<button type="button" class="sw-time-chip" data-sw-seek="' + Number(c.time || 0).toFixed(2) + '">' + Number(c.time || 0).toFixed(2) + 's</button>' +
+                  '<span class="sw-crit-owner" style="--sw-color:' + escapeHtml(owner.color) + '"><i></i>' + escapeHtml(owner.name) + ' · ' + escapeHtml(owner.shortRole) + '</span>' +
+                '</div>' +
+                '<div class="sw-crit-msg">' + escapeHtml(c.message || '') + '</div>' +
+                (c.status === 'open'
+                  ? ('<div class="sw-crit-actions">' +
+                      (c.suggestedOp ? ('<button type="button" class="sw-btn is-primary" data-sw-crit-apply="' + escapeHtml(c.findingId) + '">Apply Fix</button>') : '') +
+                      '<button type="button" class="sw-btn" data-sw-crit-dismiss="' + escapeHtml(c.findingId) + '">Dismiss</button>' +
+                    '</div>')
+                  : ('<div class="sw-hero-meta">' + escapeHtml(c.status) + '</div>')) +
+              '</div>'
+            );
+          }).join('');
+        }
       }
       if (rt.dom.locksRow) {
         if (rt.locks.size === 0) {
@@ -1550,14 +2118,20 @@
       }
       if (rt.dom.feedList) {
         if (!rt.feed.length) {
-          rt.dom.feedList.innerHTML = '<div class="sw-feed-empty">Connect a live room, import swarm_events.jsonl, or run Demo to watch S01–S12 cursors.</div>';
+          rt.dom.feedList.innerHTML = '';
+          rt.dom.feedList.classList.add('hidden');
         } else {
-          rt.dom.feedList.innerHTML = rt.feed.slice(0, 18).map((f) =>
-            '<div class="sw-feed-item' + (f.blocked ? ' is-blocked' : '') + '">' +
-              '<span class="sw-feed-chip" style="--sw-color:' + escapeHtml(f.color) + '">' + escapeHtml(f.agent) + '</span>' +
-              '<span class="sw-feed-msg">' + escapeHtml(f.status) + '</span>' +
-            '</div>'
-          ).join('');
+          rt.dom.feedList.classList.remove('hidden');
+          rt.dom.feedList.innerHTML = '<div class="sw-sec-label"><span>Recent activity</span></div>' + rt.feed.slice(0, 4).map((f) => {
+            const meta = AGENT_MAP.get(f.agent);
+            const label = meta ? meta.name : f.agent;
+            return (
+              '<div class="sw-feed-item' + (f.blocked ? ' is-blocked' : '') + '">' +
+                '<span class="sw-feed-chip" style="--sw-color:' + escapeHtml(f.color) + '">' + escapeHtml(label) + '</span>' +
+                '<span class="sw-feed-msg">' + escapeHtml(f.status) + '</span>' +
+              '</div>'
+            );
+          }).join('');
         }
       }
       if (rt.dom.speedRow) {
@@ -1607,52 +2181,86 @@
       try { savedPair = JSON.parse(localStorage.getItem('soundfit-swarm-pair-v1') || 'null'); } catch (_) {}
       const initRelay = (savedPair && savedPair.relayBase) || defaultRelay;
       const initProj = (savedPair && savedPair.projectId) || 'job-1';
+      const veraMeta = AGENT_MAP.get('S12');
       root.innerHTML =
-        '<div id="swPanel" class="sw-panel hidden" role="dialog" aria-label="AI Swarm Cursors">' +
+        '<div id="swPanel" class="sw-panel hidden" role="dialog" aria-label="AI Crew">' +
           '<div class="sw-panel-head">' +
-            '<span class="sw-panel-title"><span id="swDot" class="sw-dot is-idle"></span>AI Swarm <small id="swModeText">Idle</small></span>' +
-            '<button type="button" id="swCloseBtn" class="sw-icon-btn" aria-label="Collapse swarm panel">×</button>' +
+            '<span class="sw-panel-brand"><span id="swDot" class="sw-dot is-idle"></span><span class="sw-panel-title">AI Crew</span><span id="swModeText" class="sw-mode-pill">Idle</span></span>' +
+            '<button type="button" id="swCloseBtn" class="sw-icon-btn" aria-label="Collapse crew panel">×</button>' +
           '</div>' +
-          '<div id="swTelemetryBar" class="sw-telemetry-bar">' +
-            '<span id="swAgentSees" class="sw-telem-chip">Agent sees: 00:00.00</span>' +
-            '<span id="swBridgeChip" class="sw-bridge-chip is-off" title="Local PC Companion Bridge (127.0.0.1:8793)">PC Bridge · Off</span>' +
+          '<div class="sw-tabs" id="swTabBar" role="tablist">' +
+            '<button type="button" class="sw-tab is-active" role="tab" data-sw-tab="crew" aria-selected="true">Crew</button>' +
+            '<button type="button" class="sw-tab" role="tab" data-sw-tab="review" aria-selected="false">Review <span id="swReviewBadge" class="sw-tab-badge hidden"></span></button>' +
+            '<button type="button" class="sw-tab" role="tab" data-sw-tab="connect" aria-selected="false">Connect</button>' +
           '</div>' +
-          '<div class="sw-pair-box">' +
-            '<div class="sw-pair-row">' +
-              '<button type="button" id="swGenKeyBtn" class="sw-btn is-primary" title="Create a private room + scoped agent key (zero CLI)">Generate Key</button>' +
-              '<button type="button" id="swCopyPromptBtn" class="sw-btn" title="Copy ready-to-paste Gemini / Python connection prompt" disabled>Copy Prompt</button>' +
-              '<button type="button" id="swRevokeBtn" class="sw-btn" title="Rotate &amp; revoke leaked key immediately" disabled>Revoke</button>' +
+          '<div id="swTabCrew" class="sw-tab-pane">' +
+            '<div id="swMissionWrap" class="sw-mission">' +
+              '<div class="sw-mission-top"><span id="swMissionGoal" class="sw-mission-goal">Crew standing by</span><span id="swPassPill" class="sw-pass-pill">Pass 1/2</span></div>' +
+              '<div id="swStageBar" class="sw-stage-bar"></div>' +
+              '<div class="sw-prog-track"><i id="swProgress"></i></div>' +
             '</div>' +
-            '<div id="swPairInfo" class="sw-pair-info">Generate a private key to let Gemini or Python edit live from anywhere.</div>' +
+            '<div id="swCrewGrid" class="sw-hero-stack"></div>' +
+            '<div id="swCrewDetail" class="sw-crew-detail hidden"></div>' +
+            '<div id="swLocksRow" class="sw-locks-row hidden"></div>' +
+            '<div id="swFeedList" class="sw-feed-list hidden"></div>' +
           '</div>' +
-          '<div class="sw-roster">' +
-            AGENTS.map((a) => '<span class="sw-agent-dot" style="--sw-color:' + a.color + '" title="' + a.id + ' · ' + a.name + '">' + a.id.slice(1) + '</span>').join('') +
+          '<div id="swTabReview" class="sw-tab-pane hidden">' +
+            '<div class="sw-review-head">' +
+              buildOrbHtml(veraMeta, 'queued', 'lg') +
+              '<div class="sw-review-title"><strong>Vera · Critic</strong><span>Inspects 12 key frames &amp; audio gates</span></div>' +
+              '<button type="button" id="swWatchNowBtn" class="sw-btn is-primary">Watch Now</button>' +
+            '</div>' +
+            '<div id="swWatchBox" class="sw-hero-stack"></div>' +
+            '<div id="swCritiqueList" class="sw-critique-list"></div>' +
           '</div>' +
-          '<div class="sw-controls">' +
-            '<button type="button" id="swDemoBtn" class="sw-btn" title="Play a 10-agent preview wave">Demo</button>' +
-            '<button type="button" id="swPlayBtn" class="sw-btn">Replay</button>' +
-            '<button type="button" id="swResetBtn" class="sw-btn">Reset</button>' +
-            '<button type="button" id="swJsonlBtn" class="sw-btn" title="Load swarm_events.jsonl">JSONL</button>' +
+          '<div id="swTabConnect" class="sw-tab-pane hidden">' +
+            '<div class="sw-group">' +
+              '<div class="sw-sec-label"><span>Private pairing</span></div>' +
+              '<div class="sw-pair-box">' +
+                '<div class="sw-pair-row">' +
+                  '<button type="button" id="swGenKeyBtn" class="sw-btn is-primary">Generate Key</button>' +
+                  '<button type="button" id="swCopyPromptBtn" class="sw-btn" disabled>Copy Prompt</button>' +
+                  '<button type="button" id="swRevokeBtn" class="sw-btn" disabled>Revoke</button>' +
+                '</div>' +
+                '<div id="swPairInfo" class="sw-pair-info">Mint a private key so external agents can edit live.</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sw-group">' +
+              '<div class="sw-sec-label"><span>Replay &amp; local relay</span></div>' +
+              '<div class="sw-controls">' +
+                '<button type="button" id="swPlayBtn" class="sw-btn">Replay</button>' +
+                '<button type="button" id="swResetBtn" class="sw-btn">Reset</button>' +
+                '<button type="button" id="swJsonlBtn" class="sw-btn">JSONL</button>' +
+                '<button type="button" id="swConnectBtn" class="sw-btn">Live</button>' +
+              '</div>' +
+              '<div class="sw-speed-row" id="swSpeedRow">' +
+                '<button type="button" class="sw-speed is-active" data-sw-speed="1">1×</button>' +
+                '<button type="button" class="sw-speed" data-sw-speed="2">2×</button>' +
+                '<button type="button" class="sw-speed" data-sw-speed="5">5×</button>' +
+              '</div>' +
+              '<div class="sw-connect-row">' +
+                '<input id="swRoomInput" class="sw-input" type="text" placeholder="Relay URL" value="' + escapeHtml(initRelay) + '" aria-label="Swarm relay URL">' +
+                '<input id="swProjectInput" class="sw-input" type="text" placeholder="rm_..." value="' + escapeHtml(initProj) + '" aria-label="Swarm project id">' +
+              '</div>' +
+              '<input id="swKeyInput" class="sw-input" type="password" placeholder="Paste room key (sfv_ read or sfk_ write)" aria-label="Swarm room key" autocomplete="off">' +
+              '<input id="swJsonlInput" class="hidden" type="file" accept=".jsonl,.ndjson,.json,text/plain">' +
+            '</div>' +
+            '<div class="sw-group">' +
+              '<div class="sw-sec-label"><span>Runtime status</span></div>' +
+              '<div id="swTelemetryBar" class="sw-telemetry-bar">' +
+                '<span id="swAgentSees" class="sw-telem-chip">Agent sees: 00:00.00</span>' +
+                '<span id="swBridgeChip" class="sw-bridge-chip is-off">PC Bridge · Off</span>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="sw-speed-row" id="swSpeedRow">' +
-            '<button type="button" class="sw-speed is-active" data-sw-speed="1">1×</button>' +
-            '<button type="button" class="sw-speed" data-sw-speed="2">2×</button>' +
-            '<button type="button" class="sw-speed" data-sw-speed="5">5×</button>' +
-            '<label class="sw-apply-lbl" title="Apply add_cue/seek ops onto timeline"><input type="checkbox" id="swApplyChk"> Apply ops</label>' +
+          '<div id="swFooterBar" class="sw-footer">' +
+            '<button type="button" id="swDemoBtn" class="sw-btn is-primary">Preview</button>' +
+            '<button type="button" id="swUndoWaveBtn" class="sw-btn">Undo</button>' +
+            '<label class="sw-apply-lbl"><input type="checkbox" id="swApplyChk" class="sw-switch"> Auto-apply</label>' +
           '</div>' +
-          '<div class="sw-connect-row">' +
-            '<input id="swRoomInput" class="sw-input" type="text" placeholder="https://sfx-trainer-sync.bulezi-watch7q.workers.dev" value="' + escapeHtml(initRelay) + '" aria-label="Swarm relay URL">' +
-            '<input id="swProjectInput" class="sw-input sw-input-sm" type="text" placeholder="rm_..." value="' + escapeHtml(initProj) + '" aria-label="Swarm project id">' +
-            '<button type="button" id="swConnectBtn" class="sw-btn">Live</button>' +
-          '</div>' +
-          '<input id="swKeyInput" class="sw-input" type="password" placeholder="Paste room key (sfv_ read or sfk_ write)" aria-label="Swarm room key" autocomplete="off">' +
-          '<div class="sw-prog-track"><i id="swProgress"></i></div>' +
-          '<div id="swLocksRow" class="sw-locks-row hidden"></div>' +
-          '<div id="swFeedList" class="sw-feed-list"></div>' +
-          '<input id="swJsonlInput" class="hidden" type="file" accept=".jsonl,.ndjson,.json,text/plain">' +
         '</div>' +
         '<button type="button" id="swToggleBtn" class="sw-pill-toggle" aria-expanded="false" aria-controls="swPanel">' +
-          '<span class="sw-dot-mini"></span><span>Swarm</span><span id="swBadge" class="sw-badge">10</span>' +
+          '<span class="sw-dot-mini"></span><span>Crew</span><span id="swBadge" class="sw-badge">Idle</span>' +
         '</button>';
       host.appendChild(root);
 
@@ -1667,6 +2275,22 @@
         dot: root.querySelector('#swDot'),
         badge: root.querySelector('#swBadge'),
         modeText: root.querySelector('#swModeText'),
+        tabBar: root.querySelector('#swTabBar'),
+        reviewBadge: root.querySelector('#swReviewBadge'),
+        tabCrew: root.querySelector('#swTabCrew'),
+        tabReview: root.querySelector('#swTabReview'),
+        tabConnect: root.querySelector('#swTabConnect'),
+        footerBar: root.querySelector('#swFooterBar'),
+        missionWrap: root.querySelector('#swMissionWrap'),
+        missionGoal: root.querySelector('#swMissionGoal'),
+        passPill: root.querySelector('#swPassPill'),
+        stageBar: root.querySelector('#swStageBar'),
+        crewGrid: root.querySelector('#swCrewGrid'),
+        crewDetail: root.querySelector('#swCrewDetail'),
+        undoWaveBtn: root.querySelector('#swUndoWaveBtn'),
+        watchNowBtn: root.querySelector('#swWatchNowBtn'),
+        watchBox: root.querySelector('#swWatchBox'),
+        critiqueList: root.querySelector('#swCritiqueList'),
         genKeyBtn: root.querySelector('#swGenKeyBtn'),
         copyPromptBtn: root.querySelector('#swCopyPromptBtn'),
         revokeBtn: root.querySelector('#swRevokeBtn'),
@@ -1814,6 +2438,140 @@
         const b = e.target.closest('[data-sw-unlock]');
         if (b) unlockClip(b.dataset.swUnlock);
       });
+      if (rt.dom.tabBar) {
+        rt.dom.tabBar.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sw-tab]');
+          if (b) setTab(b.dataset.swTab);
+        });
+      }
+      if (rt.dom.stageBar) {
+        rt.dom.stageBar.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-sw-stage]');
+          if (b) { rt.activeStage = b.dataset.swStage; renderPanel(); }
+        });
+      }
+      if (rt.dom.crewGrid) {
+        rt.dom.crewGrid.addEventListener('click', (e) => {
+          const c = e.target.closest('[data-sw-agent]');
+          if (!c) return;
+          rt.selectedAgent = c.dataset.swAgent;
+          rt.detailTab = 'thinking';
+          if (rt.dom.tabCrew) rt.dom.tabCrew.scrollTop = 0;
+          renderPanel();
+        });
+      }
+      if (rt.dom.crewDetail) {
+        rt.dom.crewDetail.addEventListener('click', (e) => {
+          if (e.target.closest('[data-sw-close-detail]')) {
+            rt.selectedAgent = '';
+            renderPanel();
+            return;
+          }
+          const dTab = e.target.closest('[data-sw-detail-tab]');
+          if (dTab) {
+            rt.detailTab = dTab.dataset.swDetailTab === 'scores' ? 'scores' : 'thinking';
+            renderPanel();
+            return;
+          }
+          const stepBtn = e.target.closest('[data-sw-step-toggle]');
+          if (stepBtn) {
+            const id = stepBtn.dataset.swStepToggle;
+            const defOpen = stepBtn.dataset.swStepDefault === '1';
+            const currentlyOpen = rt.expandedSteps.has(id) || (defOpen && !rt.expandedSteps.has('!' + id));
+            if (currentlyOpen) {
+              rt.expandedSteps.delete(id);
+              if (defOpen) rt.expandedSteps.add('!' + id);
+            } else {
+              rt.expandedSteps.delete('!' + id);
+              rt.expandedSteps.add(id);
+            }
+            renderPanel();
+          }
+        });
+      }
+      if (rt.dom.undoWaveBtn) {
+        rt.dom.undoWaveBtn.addEventListener('click', () => {
+          if (typeof rt.opts.onUndoWave === 'function') rt.opts.onUndoWave();
+        });
+      }
+      if (rt.dom.watchNowBtn) {
+        rt.dom.watchNowBtn.addEventListener('click', async () => {
+          if (typeof rt.opts.onWatchNow !== 'function') return;
+          rt.dom.watchNowBtn.disabled = true;
+          rt.dom.watchNowBtn.textContent = 'Watching…';
+          rt.activeStage = 'critique';
+          if (rt.crewState.S12) {
+            rt.crewState.S12.status = 'working';
+            rt.crewState.S12.task = 'Sampling frame sheet…';
+          }
+          renderPanel();
+          try {
+            const res = await rt.opts.onWatchNow();
+            if (res && res.ok) {
+              rt.watchData = res;
+              if (Array.isArray(res.critiques)) rt.critiques = res.critiques;
+              if (rt.crewState.S12) {
+                rt.crewState.S12.status = 'done';
+                rt.crewState.S12.task = (res.critiques && res.critiques.length) ? (res.critiques.length + ' finding(s)') : 'All checks green';
+              }
+              if (rt.roomUrl && rt.projectId && typeof fetch === 'function') {
+                const hdrs = { 'Content-Type': 'application/json' };
+                if (rt.roomKey) hdrs.Authorization = 'Bearer ' + rt.roomKey;
+                const httpBase = rt.roomUrl.replace(/^ws/i, 'http');
+                fetch(httpBase + '/api/room/' + encodeURIComponent(rt.projectId) + '/watch/latest', {
+                  method: 'POST',
+                  headers: hdrs,
+                  body: JSON.stringify({
+                    runId: rt.runId || '',
+                    pass: rt.runPass,
+                    cols: res.cols || 4,
+                    rows: res.rows || 3,
+                    times: res.times || [],
+                    metrics: res.metrics || {},
+                    sheetDataUrl: res.sheetDataUrl || ''
+                  })
+                }).catch(() => {});
+              }
+            } else if (rt.crewState.S12) {
+              rt.crewState.S12.status = 'error';
+              rt.crewState.S12.task = (res && res.error) || 'Load a video first';
+            }
+          } finally {
+            rt.dom.watchNowBtn.disabled = false;
+            rt.dom.watchNowBtn.textContent = 'Watch Now';
+            renderPanel();
+          }
+        });
+      }
+      if (rt.dom.tabReview) {
+        rt.dom.tabReview.addEventListener('click', (e) => {
+          const seekBtn = e.target.closest('[data-sw-seek]');
+          if (seekBtn && typeof rt.opts.onSeek === 'function') {
+            rt.opts.onSeek(Number(seekBtn.dataset.swSeek) || 0);
+            return;
+          }
+          const applyBtn = e.target.closest('[data-sw-crit-apply]');
+          if (applyBtn) {
+            const id = applyBtn.dataset.swCritApply;
+            const c = rt.critiques.find((x) => x.findingId === id);
+            if (!c) return;
+            if (typeof rt.opts.onApplyCritique === 'function') {
+              const out = rt.opts.onApplyCritique(c);
+              if (out && out.stale) c.status = 'stale';
+              else if (out && out.applied) c.status = 'fixed';
+            }
+            renderPanel();
+            return;
+          }
+          const disBtn = e.target.closest('[data-sw-crit-dismiss]');
+          if (disBtn) {
+            const id = disBtn.dataset.swCritDismiss;
+            const c = rt.critiques.find((x) => x.findingId === id);
+            if (c) c.status = 'dismissed';
+            renderPanel();
+          }
+        });
+      }
 
       rt.mounted = true;
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
@@ -1829,10 +2587,14 @@
         mode: rt.mode,
         modeLabel: rt.modeLabel,
         projectId: rt.projectId,
+        activeTab: rt.activeTab,
+        activeStage: rt.activeStage,
         logCount: rt.log.length,
         replayIdx: rt.replayIdx,
         replaySpeed: rt.replaySpeed,
         lockCount: rt.locks.size,
+        critiqueCount: rt.critiques.length,
+        hasWatch: !!rt.watchData,
         boundSource: rt.boundSource,
         hasSyncPlan: !!rt.latestSyncPlan,
         activeCursors: Array.from(rt.cursors.values()).filter((c) => c.active).map((c) => c.id)
@@ -1862,6 +2624,15 @@
       init,
       setVisible,
       setPanelOpen,
+      setTab,
+      selectAgent: (id, subTab) => {
+        rt.selectedAgent = id ? String(id).toUpperCase() : '';
+        if (subTab === 'scores' || subTab === 'thinking') rt.detailTab = subTab;
+        renderPanel();
+      },
+      setWatchData: (data) => { rt.watchData = data || null; renderPanel(); },
+      setCritiques: (list) => { rt.critiques = Array.isArray(list) ? list : []; renderPanel(); },
+      setRunState: (run) => { applyRunEnvelope({ type: 'run_update', run }); },
       connect,
       disconnect,
       ingestEvent,
@@ -1895,6 +2666,7 @@
 
   return Object.assign({
     SCHEMA,
+    STAGES,
     AGENTS,
     getAgent,
     normalizeAnchor,

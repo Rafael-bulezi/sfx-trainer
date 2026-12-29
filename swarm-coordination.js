@@ -25,20 +25,36 @@
 
   const SCHEMA = 'soundfit-swarm-coord/v1';
 
-  const ROSTER = [
-    { id: 'S01', name: 'Director',     domain: 'director',    color: '#F59E0B', ink: '#1f1200', module: null,     role: 'DAG dispatch, layout, markers' },
-    { id: 'S02', name: 'Transcriber',  domain: 'transcript',  color: '#38BDF8', ink: '#041d2e', module: null,     role: 'Words & STT timing' },
-    { id: 'S03', name: 'Typographer',  domain: 'captions',    color: '#84CC16', ink: '#102400', module: null,     role: 'T1 captions & styles' },
-    { id: 'S04', name: 'Camera Rig',   domain: 'camera',      color: '#A855F7', ink: '#1e0638', module: 'rig',    role: 'A-F angles & camera keyframes' },
-    { id: 'S05', name: 'Motion',       domain: 'motion',      color: '#06B6D4', ink: '#002129', module: 'motion', role: 'T1-T7 curves, transform, speed' },
-    { id: 'S06', name: 'Props',        domain: 'props',       color: '#FBBF24', ink: '#261700', module: null,     role: 'T2 inserts & overlay cards' },
-    { id: 'S07', name: 'Compositor',   domain: 'compositing', color: '#EC4899', ink: '#2d061b', module: 'scopes', role: 'Opacity, blend, mask, transitions' },
-    { id: 'S08', name: 'Colorist',     domain: 'color',       color: '#E879F9', ink: '#2b0930', module: 'color',  role: 'LUT, grade, wheels, exposure' },
-    { id: 'S09', name: 'SFX Foley',    domain: 'sfx',         color: '#10B981', ink: '#002618', module: 'sfx',    role: 'Audio tracks 1-3 cues & fades' },
-    { id: 'S10', name: 'Voice DSP',    domain: 'dsp',         color: '#F97316', ink: '#2c1000', module: 'audio',  role: 'HPF, EQ, denoise, reverb, LUFS' },
-    { id: 'S11', name: 'Pacing Cuts',  domain: 'topology',    color: '#14B8A6', ink: '#032622', module: null,     role: 'Segment split/trim/dead-air barrier' },
-    { id: 'S12', name: 'QA Critic',    domain: 'qa',          color: '#EF4444', ink: '#2c0505', module: null,     role: 'Read-only lint, safe-zone, LUFS gate' }
+  const STAGE_ORDER = ['plan', 'prep', 'place', 'polish', 'critique'];
+  const STAGES = [
+    { id: 'plan',     label: 'Plan',     order: 1, hint: 'Scope brief & pick crew' },
+    { id: 'prep',     label: 'Cut & Time', order: 2, hint: 'Lock cuts & word timings' },
+    { id: 'place',    label: 'Build',    order: 3, hint: 'Type, rig, design & SFX' },
+    { id: 'polish',   label: 'Polish',   order: 4, hint: 'Blend, color & voice' },
+    { id: 'critique', label: 'Critique', order: 5, hint: 'Watch frames & QA gate' }
   ];
+  const STAGE_BY_ID = Object.create(null);
+  STAGES.forEach((s) => { STAGE_BY_ID[s.id] = s; });
+
+  const ROSTER = [
+    { id: 'S01', name: 'Mila',   shortRole: 'Director',       stage: 'plan',     domain: 'director',    color: '#F59E0B', ink: '#1f1200', module: null,     role: 'Plans brief, picks crew & wave order' },
+    { id: 'S02', name: 'Theo',   shortRole: 'Transcript',     stage: 'prep',     domain: 'transcript',  color: '#38BDF8', ink: '#041d2e', module: null,     role: 'Word timings & speech rhythm' },
+    { id: 'S03', name: 'Nico',   shortRole: 'Typographer',    stage: 'place',    domain: 'captions',    color: '#84CC16', ink: '#102400', module: null,     role: 'Captions & kinetic typography' },
+    { id: 'S04', name: 'Juno',   shortRole: 'Camera Rig',     stage: 'place',    domain: 'camera',      color: '#A855F7', ink: '#1e0638', module: 'rig',    role: 'Angles & camera keyframes' },
+    { id: 'S05', name: 'Kael',   shortRole: 'Motion',         stage: 'place',    domain: 'motion',      color: '#06B6D4', ink: '#002129', module: 'motion', role: 'T1-T7 curves, pan & speed' },
+    { id: 'S06', name: 'Sophie', shortRole: 'Designer',       stage: 'place',    domain: 'props',       color: '#FBBF24', ink: '#261700', module: null,     role: 'Props, cards & visual inserts' },
+    { id: 'S07', name: 'Iris',   shortRole: 'Compositor',     stage: 'polish',   domain: 'compositing', color: '#EC4899', ink: '#2d061b', module: 'scopes', role: 'Masks, blend & transitions' },
+    { id: 'S08', name: 'Dante',  shortRole: 'Colorist',       stage: 'polish',   domain: 'color',       color: '#E879F9', ink: '#2b0930', module: 'color',  role: 'LUTs, grade & exposure' },
+    { id: 'S09', name: 'Star',   shortRole: 'Sound Designer', stage: 'place',    domain: 'sfx',         color: '#10B981', ink: '#002618', module: 'sfx',    role: 'SFX cues, beds & fades' },
+    { id: 'S10', name: 'Bram',   shortRole: 'Voice DSP',      stage: 'polish',   domain: 'dsp',         color: '#F97316', ink: '#2c1000', module: 'audio',  role: 'EQ, denoise, reverb & LUFS' },
+    { id: 'S11', name: 'Otto',   shortRole: 'Pacing Cuts',    stage: 'prep',     domain: 'topology',    color: '#14B8A6', ink: '#032622', module: null,     role: 'Cuts, trims & dead-air barrier' },
+    { id: 'S12', name: 'Vera',   shortRole: 'Critic',         stage: 'critique', domain: 'qa',          color: '#EF4444', ink: '#2c0505', module: null,     role: 'Watches frames, audio & QA gate' }
+  ];
+
+  function stageForAgent(id) {
+    const ag = AGENT_BY_ID[String(id || '').toUpperCase().trim()];
+    return ag ? ag.stage : 'plan';
+  }
 
   const VALID_AGENTS = new Set(ROSTER.map((r) => r.id).concat(['HUMAN']));
   const AGENT_BY_ID = Object.create(null);
@@ -365,6 +381,7 @@
         anchor: raw.anchor || null,
         payload: raw.payload || {},
         status: raw.status || '',
+        thought: raw.thought ? String(raw.thought).slice(0, 260) : '',
         deps: Array.isArray(raw.deps) ? raw.deps.map(String) : []
       };
       byId.set(id, t);
@@ -409,6 +426,9 @@
 
   return {
     SCHEMA,
+    STAGE_ORDER,
+    STAGES,
+    STAGE_BY_ID,
     ROSTER,
     VALID_AGENTS,
     AGENT_BY_ID,
@@ -423,6 +443,7 @@
     MAX_LEASE_TTL_MS,
     clampTtl,
     normClipScope,
+    stageForAgent,
     domainForOp,
     requiredModuleForOp,
     isMutatingOp,

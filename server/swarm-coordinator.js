@@ -48,6 +48,7 @@ async function runCoordinatorPlan(cfg) {
   const key = cfg.key ? String(cfg.key) : '';
   const source = String(cfg.source || 'swarm-cli');
   const maxRetries = Math.max(0, Math.min(6, Number(cfg.maxRetries != null ? cfg.maxRetries : 3)));
+  const waveDelayMs = Math.max(0, Math.min(10000, Number(cfg.waveDelayMs != null ? cfg.waveDelayMs : 0)));
   const tasks = Array.isArray(cfg.tasks) ? cfg.tasks : [];
 
   const planned = CO.planWaves(tasks);
@@ -67,8 +68,45 @@ async function runCoordinatorPlan(cfg) {
   }
   const domainRev = Object.assign(CO.createEmptyDomainRev(), stateRes.data && stateRes.data.domainRev);
 
+  // Stage-gated Run tracking: invite only the specialists needed by this plan.
+  const invitedAgents = Array.from(new Set(tasks.map((t) => String(t.agent || 'S01').toUpperCase())));
+  const runId = String(cfg.runId || ('run_' + Date.now().toString(36)));
+  const postRun = async (patch) => {
+    try {
+      await reqJson(roomBase + '/run', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(Object.assign({ runId, invitedAgents, goal: cfg.goal || 'Swarm edit pass' }, patch))
+      });
+    } catch (_) {}
+  };
+  await postRun({
+    reset: true,
+    phase: 'plan',
+    activeStage: 'plan',
+    pass: Number(cfg.pass) || 1,
+    maxPasses: Math.min(3, Math.max(1, Number(cfg.maxPasses) || 2)),
+    checkpointRev: (stateRes.data && stateRes.data.rev) || 0
+  });
+
   for (let wi = 0; wi < planned.waves.length; wi++) {
     const wave = planned.waves[wi];
+    const stageCounts = {};
+    wave.forEach((t) => {
+      const st = CO.stageForAgent ? CO.stageForAgent(t.agent) : 'place';
+      stageCounts[st] = (stageCounts[st] || 0) + 1;
+    });
+    const waveStage = Object.keys(stageCounts).sort((a, b) => stageCounts[b] - stageCounts[a])[0] || 'place';
+    const agentUpdates = {};
+    wave.forEach((t) => {
+      agentUpdates[t.agent] = {
+        invited: true,
+        status: 'working',
+        task: t.status || (t.op + ' [' + t.domain + ']'),
+        updatedAt: Date.now()
+      };
+    });
+    await postRun({ phase: waveStage, activeStage: waveStage, agents: agentUpdates });
     const waveResults = await Promise.all(wave.map(async (task) => {
       let attempt = 0;
       let leased = false;
@@ -108,6 +146,7 @@ async function runCoordinatorPlan(cfg) {
             anchor: task.anchor || null,
             payload: task.payload || {},
             status: task.status || (task.op + ' [' + task.domain + ']'),
+            thought: task.thought || '',
             baseDomainRev: domainRev[task.domain] || 0
           };
           const eRes = await reqJson(roomBase + '/event', {
@@ -165,12 +204,28 @@ async function runCoordinatorPlan(cfg) {
       return { id: task.id, wave: wi, agent: task.agent, op: task.op, ok: false, status: 500, reason: 'unexpected' };
     }));
     receipts.push(...waveResults);
+    const doneAgents = {};
+    waveResults.forEach((r) => {
+      doneAgents[r.agent] = {
+        invited: true,
+        status: r.ok ? 'done' : (r.status === 423 ? 'blocked' : 'error'),
+        task: r.ok ? (r.op + ' · ok') : (r.reason || ('HTTP ' + r.status)),
+        updatedAt: Date.now()
+      };
+    });
+    await postRun({ agents: doneAgents });
+    if (waveDelayMs > 0 && wi < planned.waves.length - 1) {
+      await sleep(waveDelayMs);
+    }
   }
 
   const finalState = await reqJson(roomBase + '/state', { method: 'GET', headers });
+  await postRun({ phase: rejected === 0 ? 'review' : 'critique', activeStage: 'critique' });
   return {
     ok: rejected === 0,
+    runId,
     room,
+    invitedAgents,
     waveCount: planned.waves.length,
     accepted: receipts.filter((r) => r.ok).length,
     rejected,
@@ -194,6 +249,7 @@ if (require.main === module) {
     room: args.room || rawPlan.room || 'default',
     key: args.key || process.env.SWARM_ROOM_KEY || '',
     source: args.source || 'swarm-cli',
+    waveDelayMs: Number(args['wave-delay-ms']) || 0,
     tasks
   }).then((res) => {
     const outText = JSON.stringify(res, null, 2);
