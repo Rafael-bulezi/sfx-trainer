@@ -22,7 +22,7 @@
   --surface-3:#E8ECF1;
   --ink:#14181F;
   --ink-soft:#4B5565;
-  --muted:#6B7484;
+  --muted:#565F6E;
   --line:#DDE2E9;
   --line-strong:#C8D0DC;
   --green:#58CC02;
@@ -79,7 +79,7 @@
   --surface-3:#262B33;
   --ink:#E6EAF0;
   --ink-soft:#9AA3B2;
-  --muted:#6B7484;
+  --muted:#8B94A3;
   --line:#262B33;
   --line-strong:#343B46;
   --green:#58CC02;
@@ -3114,7 +3114,7 @@ body:has(#overlayScreen:not(.hidden)) .toast{bottom:96px;}
   --surface-3:#262B33;
   --ink:#E6EAF0;
   --ink-soft:#9AA3B2;
-  --muted:#6B7484;
+  --muted:#8B94A3;
   --line:#262B33;
   --line-strong:#343B46;
   --ed-chrome:#14171C;
@@ -4400,13 +4400,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 .tl-tool-btn.is-active {
   background: rgba(88, 204, 2, 0.22);
-  color: var(--green);
+  color: #235A00;
   border: none;
   opacity: 1;
 }
 [data-theme="dark"] .tl-tool-btn.is-active {
   background: rgba(88, 204, 2, 0.22);
-  color: var(--green);
+  color: #8BE04E;
   border: none;
   opacity: 1;
 }
@@ -6005,9 +6005,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-exp-plan-row .ed-btn{flex:1 1 0;height:30px;font-size:10.5px;}
 
 /* ---------- Multiplayer AI Swarm Cursor Overlay (S01..S10) ---------- */
-.sw-cursor-layer{position:fixed;inset:0;pointer-events:none;z-index:220;overflow:hidden;}
-.sw-trail-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:218;}
-.sw-ghost-layer{position:fixed;inset:0;pointer-events:none;z-index:219;overflow:hidden;contain:strict;}
+.sw-cursor-layer{position:fixed;inset:0;pointer-events:none;z-index:280 !important;overflow:hidden;}
+.sw-trail-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:278;}
+.sw-ghost-layer{position:fixed;inset:0;pointer-events:none;z-index:279;overflow:hidden;contain:strict;}
 .sw-ghost-chip{
   position:fixed;transform:translate(-50%,-125%);padding:3px 8px;border-radius:7px;
   border:1.5px dashed var(--sw-color,#58CC02);background:rgba(10,14,12,.88);color:#fff;
@@ -6339,7 +6339,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft);
     font:800 9.5px/1 var(--mono);flex:none;cursor:pointer;white-space:nowrap;
   }
-  #editorScreen .ed-mob-swarm-btn.is-active{border-color:#58CC02;background:rgba(88,204,2,.16);color:#86efac;}
+  #editorScreen .ed-mob-swarm-btn.is-active{border-color:#2E7600;background:rgba(88,204,2,.18);color:#235A00;}
+  [data-theme="dark"] #editorScreen .ed-mob-swarm-btn.is-active{border-color:#58CC02;background:rgba(88,204,2,.16);color:#86efac;}
   #editorScreen .ed-mob-swarm-dot{width:6px;height:6px;border-radius:50%;background:#64748b;}
   #editorScreen .ed-mob-swarm-btn.is-active .ed-mob-swarm-dot{background:#58CC02;box-shadow:0 0 6px #58CC02;}
   #editorScreen #edExportBtn{height:30px;padding:0 10px;font-size:11px;border-radius:8px;flex:none;}
@@ -6714,8 +6715,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-dial-wrap.is-purple{--ed-dial-accent:#A855F7;}
 .ed-dial-wrap.is-teal{--ed-dial-accent:#14B8A6;}
 .ed-dial-wrap.is-amber{--ed-dial-accent:#F59E0B;}
-.ed-dial-track{fill:none;stroke:rgba(100,116,139,.34);stroke-width:4.4;stroke-linecap:round;}
-[data-theme="dark"] .ed-dial-track{stroke:rgba(148,163,184,.2);}
+.ed-dial-track{fill:none;stroke:rgba(71,85,105,.52);stroke-width:4.4;stroke-linecap:round;}
+[data-theme="dark"] .ed-dial-track{stroke:rgba(148,163,184,.36);}
 .ed-dial-arc{fill:none;stroke-width:4.4;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--ed-dial-accent,#58CC02) 60%,transparent));}
 .ed-dial-knob{fill:var(--ed-card-bg,var(--surface));stroke:rgba(148,163,184,.28);stroke-width:1.2;}
 [data-theme="dark"] .ed-dial-knob{fill:#131A24;stroke:rgba(255,255,255,.12);}
@@ -6881,7 +6882,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen[data-ed-page] .ed-workspace,
   #editorScreen.is-portrait-stage[data-ed-page] .ed-workspace{
     display:grid !important;
-    grid-template-columns:minmax(310px,1fr) clamp(320px,28vw,430px) minmax(310px,1fr) !important;
+    grid-template-columns:minmax(290px,1fr) clamp(352px,31vw,440px) minmax(290px,1fr) !important;
     grid-template-rows:minmax(180px,1fr) var(--ed-tl-h,228px) !important;
   }
   #editorScreen.is-insp-collapsed[data-ed-page] .ed-workspace{
@@ -6904,10 +6905,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   #editorScreen .ed-stage-col .ed-tr-left,
   #editorScreen .ed-stage-col .ed-tr-center,
   #editorScreen .ed-stage-col .ed-tr-right{gap:3px;min-width:0;flex:0 0 auto;}
-  #editorScreen .ed-stage-col .ed-transport .ed-btn{height:24px;padding:0 5px;font-size:9.5px;border-radius:7px;}
-  #editorScreen .ed-stage-col .ed-play-btn{width:28px;height:28px;font-size:11px;flex:none;}
-  #editorScreen .ed-stage-col .ed-tc{font-size:9.5px;white-space:nowrap;}
-  #editorScreen .ed-stage-col .ed-vol-slider{width:46px;min-width:34px;}
+  #editorScreen .ed-stage-col .ed-transport .ed-btn{height:24px;padding:0 4px;font-size:9px;border-radius:7px;}
+  #editorScreen .ed-stage-col #edFullscreenBtn{width:24px;padding:0;}
+  #editorScreen .ed-stage-col .ed-play-btn{width:26px;height:26px;font-size:10.5px;flex:none;}
+  #editorScreen .ed-stage-col .ed-tc{font-size:9px;white-space:nowrap;}
+  #editorScreen .ed-stage-col .ed-vol-slider{width:36px;min-width:28px;}
+  #editorScreen .ed-stage-col .ed-db-meter{padding:0 4px;gap:3px;}
+  #editorScreen .ed-stage-col .ed-db-bars{width:28px;}
+  #editorScreen .ed-stage-col .ed-db-val{min-width:22px;font-size:8px;}
   #editorScreen .ed-grade-grid{row-gap:10px;column-gap:10px;}
   #editorScreen .ed-grade-item{gap:5px;padding-bottom:2px;}
   /* Unified bottom timeline ALWAYS spans ALL 3 columns */
@@ -7031,8 +7036,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 }
 /* ===== Studio Hardware Polish (v3) — Kill Generic Boxes & Bare Sliders ===== */
 /* 1. Fix Swarm popover z-index & crisp cursor pill contrast */
-#editorScreen .sw-dock{z-index:260 !important;}
-.sw-cursor-layer{z-index:220 !important;}
+#editorScreen .sw-dock{z-index:285 !important;}
+.sw-cursor-layer{z-index:280 !important;}
 .sw-pill{
   border:1.5px solid #fff !important;
   padding:2.5px 7px !important;
@@ -7071,8 +7076,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
 /* 3. Sleek Studio Slim Sliders (Sheet 3B style — replaces chunky fat boxes!) */
 .ed-fader{
-  position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) 42px;align-items:center;gap:8px;
-  height:24px;padding:0 6px;border-radius:7px;overflow:visible;
+  position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) 36px;align-items:center;gap:6px;
+  height:24px;padding:0 5px;border-radius:7px;overflow:visible;
   background:transparent;border:1px solid transparent;
   cursor:ew-resize;user-select:none;touch-action:none;
   transition:background .12s ease,border-color .12s ease;
@@ -7081,9 +7086,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] .ed-fader:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
 .ed-fader:focus-visible{outline:2px solid var(--ed-fader-accent,#58CC02);outline-offset:1px;}
 .ed-fader-track{
-  position:relative;height:5px;border-radius:999px;background:rgba(100,116,139,.28);overflow:visible;pointer-events:none;
+  position:relative;height:5px;border-radius:999px;background:rgba(71,85,105,.52);overflow:visible;pointer-events:none;
 }
-[data-theme="dark"] .ed-fader-track{background:rgba(148,163,184,.22);}
+[data-theme="dark"] .ed-fader-track{background:rgba(148,163,184,.38);}
 .ed-fader-fill{
   position:absolute;left:0;top:0;bottom:0;border-radius:999px;pointer-events:none;
   background:var(--ed-fader-accent,#58CC02);
@@ -7166,6 +7171,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-grade-grid{
   grid-area:fine;display:grid !important;grid-template-columns:1fr 1fr !important;gap:2px 14px;align-content:start;
 }
+#edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-grade-grid > .ed-fader:last-of-type{grid-column:1 / -1;}
+#edColorGradeCard.is-studio-deck .ed-fader{grid-template-columns:54px minmax(0,1fr) 40px;gap:8px;}
 #edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-wheel-grid{
   grid-area:wheels;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:7px;
 }
@@ -7186,8 +7193,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     "vol eq meter"
     "vol dials meter"
     "vol faders meter"
-    "vol switches meter";
-  gap:10px 14px;padding:16px 18px !important;border-radius:16px !important;
+    "vol switches meter"
+    "vol ir meter";
+  gap:9px 14px;padding:16px 18px !important;border-radius:16px !important;
   background:var(--ed-card-bg,#FFFFFF) !important;
   border:1.5px solid var(--ed-hair-hi,rgba(15,23,42,.18)) !important;
   box-shadow:0 28px 70px rgba(0,0,0,.62) !important;
@@ -7209,7 +7217,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #edDspCard.is-studio-deck .ed-grade-grid{grid-area:faders;display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 12px !important;}
 #edDspCard.is-studio-deck .ed-dsp-switches-row{grid-area:switches;display:contents;}
 #edDspCard.is-studio-deck .ed-preset-row{grid-area:switches;}
-#edDspCard.is-studio-deck .ed-dsp-row{grid-column:2 / 3;justify-content:flex-start;gap:10px;}
+#editorScreen[data-ed-page="audio"] #edDspCard.is-studio-deck .ed-dsp-row,
+#edDspCard.is-studio-deck .ed-dsp-row{grid-area:ir;justify-content:flex-start !important;gap:10px !important;}
+#edDspCard.is-studio-deck #edDspReverbSel{min-width:140px;}
 #edDspCard.is-studio-deck .ed-dsp-deck-meters{
   grid-area:meter;display:flex !important;flex-direction:column;align-items:center;gap:6px;
   padding:8px 6px;border-radius:11px;background:var(--ed-well,var(--surface-2));border:1px solid var(--ed-hair-hi,var(--line));
@@ -7217,19 +7227,40 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 [data-theme="dark"] #edDspCard.is-studio-deck .ed-dsp-deck-meters{background:#090D14;border-color:rgba(255,255,255,.08);}
 .ed-vmeter-pair{flex:1 1 auto;display:flex;gap:8px;width:100%;min-height:180px;justify-content:center;align-items:stretch;}
 .ed-vmeter-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;max-width:18px;}
-.ed-vmeter-track{position:relative;flex:1 1 auto;width:100%;border-radius:999px;background:rgba(148,163,184,.16);overflow:hidden;}
+.ed-vmeter-track{position:relative;flex:1 1 auto;width:100%;border-radius:999px;background:rgba(71,85,105,.38);overflow:hidden;}
+[data-theme="dark"] .ed-vmeter-track{background:rgba(148,163,184,.26);}
 .ed-vmeter-fill{
-  position:absolute;left:0;right:0;bottom:0;height:0%;border-radius:999px;
+  position:absolute;inset:0;border-radius:999px;
   background:linear-gradient(0deg,#22C55E 0%,#84CC16 58%,#FACC15 82%,#EF4444 97%);
-  transition:height 45ms linear;
+  clip-path:inset(calc(100% - var(--lvl,0%)) 0 0 0);
+  transition:clip-path 45ms linear;
 }
-.ed-vmeter-lbl{font:800 9px/1 var(--mono);color:var(--muted);}
+.ed-vmeter-lbl{font:800 9px/1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;}
 @media (max-width:780px){
-  #edColorGradeCard.is-studio-deck{grid-template-columns:1fr;grid-template-areas:"hdr" "lutbar" "strip" "dials" "basics" "fine" "wheels";}
-  #edColorGradeCard.is-studio-deck #edGradePresets{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
-  #edColorGradeCard.is-studio-deck #edColorDialGrid{flex-direction:row !important;flex-wrap:wrap;}
-  #edDspCard.is-studio-deck{grid-template-columns:1fr;grid-template-areas:"hdr" "vol" "eq" "dials" "faders" "switches" "meter";}
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck,
+  #editorScreen #edColorGradeCard.is-studio-deck{grid-template-columns:1fr;grid-template-areas:"hdr" "lutbar" "strip" "dials" "basics" "fine" "wheels" "curves";}
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edGradePresets{grid-template-columns:repeat(4,minmax(0,1fr)) !important;}
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edColorDialGrid,
+  #editorScreen #edColorGradeCard.is-studio-deck #edColorDialGrid{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;justify-content:center !important;gap:6px !important;}
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edColorDialGrid .ed-dial-wrap{flex:0 0 calc(33.333% - 4px) !important;min-width:0 !important;}
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edBasicGradeFaders,
+  #editorScreen[data-ed-page][data-left-tab] #edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-grade-grid,
+  #editorScreen #edColorGradeCard.is-studio-deck #edBasicGradeFaders,
+  #editorScreen #edColorGradeCard.is-studio-deck #edProGradeWrap > .ed-grade-grid{grid-template-columns:1fr !important;}
+  #editorScreen[data-ed-page="audio"] #edDspCard.is-studio-deck,
+  #editorScreen #edDspCard.is-studio-deck{grid-template-columns:1fr !important;grid-template-areas:"hdr" "vol" "eq" "dials" "faders" "switches" "ir" "meter" !important;}
+  #editorScreen #edDspCard.is-studio-deck .ed-grade-grid{grid-template-columns:1fr !important;}
+  #editorScreen #edDspCard.is-studio-deck .ed-dsp-row{grid-area:ir !important;grid-column:1 / -1 !important;}
   .ed-vmeter-pair{min-height:60px;}
+}
+@media (max-width:600px){
+  .ed-uni-hdr-lbl,.ed-uni-hdr-acts,.tl-headers-word-spacer{display:none !important;}
+  .ed-uni-hdr{justify-content:center !important;padding:0 2px !important;}
+}
+@media (min-width:901px) and (max-width:1180px){
+  #editorScreen #edGuidesBar .ed-guide-btn{padding:0 4px !important;font-size:8.5px !important;}
+  #editorScreen .ed-vlib-btn{max-width:185px !important;}
+  #editorScreen .ed-stage-col .ed-tc-dim{display:none !important;}
 }
 
 /* 4. Edit Left Dock segmented tabs (Adjust | LUT & Dials — idle Scopes removed) */
@@ -7246,7 +7277,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   background:var(--ed-card-bg,#FFFFFF);color:var(--ink);
   box-shadow:0 1px 3px rgba(0,0,0,.1);
 }
-#editorScreen #edDspCard .ed-grade-grid{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:5px !important;}
+#editorScreen #edDspCard .ed-grade-grid{display:grid !important;grid-template-columns:1fr !important;gap:4px !important;}
+#editorScreen #edDspCard.is-studio-deck .ed-grade-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 12px !important;}
+#editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edProGradeWrap > .ed-grade-grid{grid-template-columns:1fr !important;gap:3px !important;}
 #editorScreen[data-ed-page="edit"][data-left-tab="adjust"] #edProGradeWrap,
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edGradePresets,
 #editorScreen[data-ed-page="edit"][data-left-tab="lut"] #edBasicGradeFaders,
@@ -8966,7 +8999,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
               <span id="edLufsReadout">LUFS: — · TP: —</span>
               <span id="edDeltaPill" class="ed-delta-pill">Delta: —</span>
             </div>
-            <svg id="edEqCurveSvg" class="ed-eq-svg" viewBox="0 0 240 54" aria-label="4-band EQ response curve"></svg>
+            <svg id="edEqCurveSvg" class="ed-eq-svg" viewBox="0 0 240 54" preserveAspectRatio="none" aria-label="4-band EQ response curve"></svg>
             <div class="ed-grade-grid">
               <label class="ed-grade-item"><span>HPF <b id="edDspHpfVal">90Hz</b></span><input id="edDspHpf" class="ed-insp-range" type="range" min="40" max="200" step="5" value="90"></label>
               <label class="ed-grade-item"><span>Low <b id="edDspEq0Val">0.0dB</b></span><input id="edDspEq0" class="ed-insp-range" type="range" min="-12" max="12" step="0.5" value="0"></label>
@@ -8982,7 +9015,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
             </div>
             <div class="ed-dsp-row">
               <label for="edDspReverbSel">Room IR</label>
-              <select id="edDspReverbSel" class="ed-mini-chip" style="height:22px;padding:0 5px;">
+              <select id="edDspReverbSel" class="ed-mini-chip" style="padding:0 7px;">
                 <option value="none">Dry</option>
                 <option value="studio_booth">Studio Booth</option>
                 <option value="room_warm">Warm Room</option>
@@ -17811,9 +17844,13 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       if (lr) lr.textContent = 'LUFS:' + meter.lufsMomentary.toFixed(1) + ' · TP:' + meter.truePeakDbTp.toFixed(1);
       const lb = document.getElementById('edDspLufsBig');
       const tb = document.getElementById('edDspTpBig');
+      const ld = document.getElementById('edDspLufsDeck');
+      const td = document.getElementById('edDspTpDeck');
       const dm = document.getElementById('edDspDeltaMarker');
       if (lb) lb.textContent = meter.lufsMomentary.toFixed(1);
       if (tb) tb.textContent = meter.truePeakDbTp.toFixed(1) + ' dBTP';
+      if (ld) ld.textContent = meter.lufsMomentary.toFixed(1);
+      if (td) td.textContent = meter.truePeakDbTp.toFixed(1) + ' dBTP';
       if (dm) {
         const deltaDb = meter.voiceRmsDb - (-22.0);
         const pct = Math.max(4, Math.min(96, ((deltaDb + 12) / 15) * 100));
@@ -17853,14 +17890,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }).join(' ');
     svg.innerHTML =
       '<line x1="0" y1="22" x2="240" y2="22" stroke="rgba(255,255,255,0.16)" stroke-dasharray="3 3"/>' +
-      '<line x1="60" y1="0" x2="60" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
-      '<line x1="120" y1="0" x2="120" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
-      '<line x1="180" y1="0" x2="180" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<line x1="55.9" y1="0" x2="55.9" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<line x1="135.9" y1="0" x2="135.9" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
+      '<line x1="215.9" y1="0" x2="215.9" y2="54" stroke="rgba(255,255,255,0.06)"/>' +
       '<polyline fill="none" stroke="#58CC02" stroke-width="2" points="' + pts + '"/>' +
-      '<text x="4" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">20Hz</text>' +
-      '<text x="58" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">100Hz</text>' +
-      '<text x="122" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">1kHz</text>' +
-      '<text x="184" y="51" font-size="6" fill="rgba(226,232,240,0.55)" font-family="monospace">10kHz</text>';
+      '<text x="4" y="51" font-size="6" fill="rgba(226,232,240,0.62)" font-family="monospace">20Hz</text>' +
+      '<text x="58" y="51" font-size="6" fill="rgba(226,232,240,0.62)" font-family="monospace">100Hz</text>' +
+      '<text x="138" y="51" font-size="6" fill="rgba(226,232,240,0.62)" font-family="monospace">1kHz</text>' +
+      '<text x="206" y="51" font-size="6" fill="rgba(226,232,240,0.62)" font-family="monospace">10kHz</text>';
   }
 
   function edSyncDspUi() {
@@ -17887,7 +17924,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const rv = document.getElementById('edDspReverbSel');
     if (rv) rv.value = (edDspChainState.reverb && edDspChainState.reverb.preset) || 'none';
     const rm = document.getElementById('edDspReverbMix');
-    if (rm) rm.value = String((edDspChainState.reverb && edDspChainState.reverb.mix) || 0.12);
+    const rmVal = edDspChainState.reverb && Number.isFinite(Number(edDspChainState.reverb.mix)) ? Number(edDspChainState.reverb.mix) : 0.12;
+    if (rm) rm.value = String(rmVal);
     edRenderEqCurveSvg();
     if (typeof edPaintAllRanges === 'function') edPaintAllRanges();
   }
@@ -18153,7 +18191,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edVideo.style.opacity = '1';
       edVideo.style.filter = VED && VED.buildCssFilter ? VED.buildCssFilter(gr) : 'none';
     }
-    if (edScopesOpen && edScopeCtrl && edScopesCanvas && editorScreen.classList.contains('is-insp-pro')) {
+    if (edScopesOpen && edScopeCtrl && edScopesCanvas && edScopesCard && edScopesCard.offsetParent !== null && editorScreen.classList.contains('is-insp-pro')) {
       edScopeCtrl.sampleSource(activeSrc, edScopesCanvas, edScopesStats, !!forceScopes);
     }
   }
@@ -18539,6 +18577,10 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const ruler = tlRoot.querySelector('#tlRuler');
     if (!hdrCol || !canvasWrap || !ruler) return;
 
+    if (edUniHeadersEl) edUniHeadersEl.classList.remove('hidden');
+    if (edUniLanesEl) edUniLanesEl.classList.remove('hidden');
+    const dpShow = document.getElementById('edDockPresetBar');
+    if (dpShow) dpShow.classList.remove('hidden');
     if (!edUniMounted || !edUniHeadersEl || !hdrCol.contains(edUniHeadersEl)) {
       edUniHeadersEl = document.createElement('div');
       edUniHeadersEl.id = 'edUnifiedHeaders';
@@ -19105,7 +19147,18 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   let edPipelineStashedClips = null;
   let edPipelineStashedDur = 0;
   let edPipelineStashedFps = 30;
+  let edActiveStudioDeck = null;
+  let edStudioDeckReturn = null;
+  let edDeckClosing = false;
+  function edUnmountUnifiedTracks() {
+    if (edUniHeadersEl) edUniHeadersEl.classList.add('hidden');
+    if (edUniLanesEl) edUniLanesEl.classList.add('hidden');
+    const dp = document.getElementById('edDockPresetBar');
+    if (dp) dp.classList.add('hidden');
+  }
   function edSuspendPipelineChrome() {
+    if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck) edCloseStudioDeck();
+    edUnmountUnifiedTracks();
     if (window.SFX_SWARM && window.SFX_SWARM.setVisible) window.SFX_SWARM.setVisible(false);
     if (!edPipelineProject || edPipelineSuspended) return;
     edPipelineSuspended = true;
@@ -19288,8 +19341,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     edEnsureDbMeterEls();
     if (edDbFillLEl) edDbFillLEl.style.width = '0%';
     if (edDbFillREl) edDbFillREl.style.width = '0%';
-    if (edDeckMeterLEl) edDeckMeterLEl.style.height = '0%';
-    if (edDeckMeterREl) edDeckMeterREl.style.height = '0%';
+    if (edDeckMeterLEl) edDeckMeterLEl.style.setProperty('--lvl', '0%');
+    if (edDeckMeterREl) edDeckMeterREl.style.setProperty('--lvl', '0%');
     if (edLastDbText !== '−∞') {
       edLastDbText = '−∞';
       if (edDbValEl) edDbValEl.textContent = '−∞';
@@ -19299,7 +19352,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   function edUpdateDbMeter() {
     edEnsureDbMeterEls();
-    if (!edDbFillLEl || !edDbFillREl || !edDbValEl) return;
+    if (!edDbFillLEl && !edDeckMeterLEl) return;
     if (!edPlaying || !edVideo || edVideo.seeking || edVideo.muted || (edSession && edSession.videoMuted)) { edResetDbMeter(); return; }
     const g = edVideoAudioGraphMap.get(edVideo);
     if (!g || !g.analyserL || !g.analyserR || g.ctx.state !== 'running') { edResetDbMeter(); return; }
@@ -19320,14 +19373,14 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const clip = l.pk >= 0.99 || r.pk >= 0.99;
     const pct = (db) => Math.max(0, Math.min(100, ((db + 48) / 48) * 100));
     const pL = pct(dbL).toFixed(1) + '%', pR = pct(dbR).toFixed(1) + '%';
-    edDbFillLEl.style.width = pL;
-    edDbFillREl.style.width = pR;
-    if (edDeckMeterLEl) edDeckMeterLEl.style.height = pL;
-    if (edDeckMeterREl) edDeckMeterREl.style.height = pR;
+    if (edDbFillLEl) edDbFillLEl.style.width = pL;
+    if (edDbFillREl) edDbFillREl.style.width = pR;
+    if (edDeckMeterLEl) edDeckMeterLEl.style.setProperty('--lvl', pL);
+    if (edDeckMeterREl) edDeckMeterREl.style.setProperty('--lvl', pR);
     const nextLbl = clip ? 'CLIP' : (peakDb <= -47 ? '−∞' : (peakDb >= 0 ? '0dB' : Math.round(peakDb) + ''));
     if (nextLbl !== edLastDbText) {
       edLastDbText = nextLbl;
-      edDbValEl.textContent = nextLbl;
+      if (edDbValEl) edDbValEl.textContent = nextLbl;
       if (edDeckDbValEl) edDeckDbValEl.textContent = nextLbl;
     }
   }
@@ -20759,11 +20812,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   window.addEventListener('keydown', (e) => {
     if (!editorScreen || editorScreen.classList.contains('hidden')) return;
     if (e.key === 'Escape') {
-      if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck) { e.preventDefault(); e._sfxHandled = true; edCloseStudioDeck(); return; }
       const spyMod = document.getElementById('edStyleSpyModal');
       if (spyMod && !spyMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; spyMod.classList.add('hidden'); const sb = document.getElementById('edStyleSpyBtn'); if (sb) sb.focus(); return; }
       const scMod = document.getElementById('edShortcutsModal');
       if (scMod && !scMod.classList.contains('hidden')) { e.preventDefault(); e._sfxHandled = true; scMod.classList.add('hidden'); return; }
+      if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck) { e.preventDefault(); e._sfxHandled = true; edCloseStudioDeck(); return; }
       if (edExportOpen) { e.preventDefault(); e._sfxHandled = true; edCloseExportPop(true); return; }
       if (edVideosOpen) { e.preventDefault(); e._sfxHandled = true; edSetVideosMenuOpen(false); return; }
       if (window.SFX_SWARM && window.SFX_SWARM.getState && window.SFX_SWARM.getState().panelOpen) {
@@ -20776,6 +20829,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const scModOpen = document.getElementById('edShortcutsModal');
     if (spyModOpen && !spyModOpen.classList.contains('hidden')) { trapDialogFocus(spyModOpen, e); return; }
     if (scModOpen && !scModOpen.classList.contains('hidden')) { trapDialogFocus(scModOpen, e); return; }
+    if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck && edStudioDeckBackdrop) { trapDialogFocus(edStudioDeckBackdrop, e); return; }
     if (edExportOpen && edExportPop && trapDialogFocus(edExportPop, e)) return;
     if (e._sfxHandled || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
     if ((binDialog && !binDialog.classList.contains('hidden')) || (packDialog && !packDialog.classList.contains('hidden')) || (ovSettingsDialog && !ovSettingsDialog.classList.contains('hidden'))) return;
@@ -21546,6 +21600,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
   function edPaintAllRanges() {
     if (!editorScreen) return;
     editorScreen.querySelectorAll('input[type="range"]').forEach(edPaintRange);
+    if (typeof edSyncAllDials === 'function') edSyncAllDials();
   }
   if (editorScreen) {
     editorScreen.addEventListener('input', (e) => { if (e.target && e.target.type === 'range') edPaintRange(e.target); });
@@ -21561,6 +21616,15 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       btn.textContent = locked ? 'Unlock' : 'Lock';
     }
     if (meta) meta.textContent = locked ? 'Locked for delivery' : 'Unlocked for editing';
+    ['edColorGradeCard', 'edDspCard'].forEach((cid) => {
+      const card = document.getElementById(cid);
+      if (!card) return;
+      card.querySelectorAll('input, select, button:not(.ed-studio-expand-btn)').forEach((el) => {
+        el.disabled = locked;
+        if (locked) el.setAttribute('aria-disabled', 'true');
+        else el.removeAttribute('aria-disabled');
+      });
+    });
   }
 
   // ===== Centered 3-Column Dock Reparenting, Rotary Dials & XY Pan Trackpad =====
@@ -21636,18 +21700,31 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       commit(min + frac * (max - min));
     };
     fader.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); fader.focus(); fromPtr(e);
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      e.preventDefault(); fader.focus();
+      try { fader.setPointerCapture(e.pointerId); } catch (_) {}
+      fromPtr(e);
       const onMv = (mv) => fromPtr(mv);
-      const onUp = () => { window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); };
+      const onUp = () => {
+        try { fader.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+      };
       window.addEventListener('pointermove', onMv);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
-    fader.addEventListener('wheel', (e) => { e.preventDefault(); commit(Number(inp.value) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+    fader.addEventListener('wheel', (e) => {
+      if (document.activeElement !== fader && !e.shiftKey) return;
+      e.preventDefault(); commit(Number(inp.value) + (e.deltaY < 0 ? step : -step));
+    }, { passive: false });
     fader.addEventListener('dblclick', () => commit(defVal));
     fader.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); commit(Number(inp.value) + step); }
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); commit(Number(inp.value) - step); }
+      else if (e.key === 'PageUp') { e.preventDefault(); commit(Number(inp.value) + step * 10); }
+      else if (e.key === 'PageDown') { e.preventDefault(); commit(Number(inp.value) - step * 10); }
+      else if (e.key === 'Home') { e.preventDefault(); commit(min); }
+      else if (e.key === 'End') { e.preventDefault(); commit(max); }
     });
     inp.addEventListener('input', sync);
     inp.addEventListener('change', sync);
@@ -21681,27 +21758,37 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
   function edSyncDesktopSlots() {
     if (!edLeftDockEl) return;
+    if (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck && edActiveStudioDeck.card) {
+      const cid = edActiveStudioDeck.card.id;
+      if ((cid === 'edColorGradeCard' && edPage === 'audio') || (cid === 'edDspCard' && edPage !== 'audio')) {
+        edCloseStudioDeck();
+      }
+    }
+    const openDeckId = (typeof edActiveStudioDeck !== 'undefined' && edActiveStudioDeck && edActiveStudioDeck.card) ? edActiveStudioDeck.card.id : '';
     edInitLeftDockTabs();
     const segBar = document.getElementById('edLeftSegBar');
-    ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRememberAnchor);
+    ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach((id) => {
+      if (id !== openDeckId) edRememberAnchor(id);
+    });
     const isDesktop = window.innerWidth > 900;
     if (!isDesktop || edPage === 'audio') {
       if (segBar) segBar.classList.add('hidden');
-      ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach(edRestoreCard);
+      ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach((id) => {
+        if (id !== openDeckId) edRestoreCard(id);
+      });
       edLeftDockEl.classList.add('hidden');
       return;
     }
-    edRestoreCard('edColorGradeCard');
-    edRestoreCard('edScopesCard');
-    edRestoreCard('edRigCard');
-    edRestoreCard('edQaSheetCard');
+    ['edColorGradeCard', 'edScopesCard', 'edRigCard', 'edQaSheetCard'].forEach((id) => {
+      if (id !== openDeckId) edRestoreCard(id);
+    });
     if (segBar) segBar.classList.toggle('hidden', !(edPage === 'edit' || edPage === 'media'));
     if (edPage === 'edit' || edPage === 'media') {
-      edMoveToLeftDock('edColorGradeCard');
-      edMoveToLeftDock('edScopesCard');
+      if (openDeckId !== 'edColorGradeCard') edMoveToLeftDock('edColorGradeCard');
+      if (openDeckId !== 'edScopesCard') edMoveToLeftDock('edScopesCard');
       edLeftDockEl.classList.remove('hidden');
     } else if (edPage === 'rig') {
-      edMoveToLeftDock('edRigCard');
+      if (openDeckId !== 'edRigCard') edMoveToLeftDock('edRigCard');
       edLeftDockEl.classList.remove('hidden');
     }
   }
@@ -21739,7 +21826,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     Gain: '<polygon points="20,21.5 23.2,21.5 27,18.4 27,29.6 23.2,26.5 20,26.5"/>',
     HPF: '<path d="M18 28.5c2.2 0 3.2-1.4 4.2-4.2 1-2.8 2-4.3 4.2-4.3h3.6"/>',
     Denoise: '<path d="M18 24h2M21.5 20.5v7M24 18v12M26.5 21v6M29 24h1.5"/>',
-    Pres: '<path d="M18 27.5l3.5-5 3 2.5 5.5-7.5"/>',
+    Pres: '<path d="M19.5 27l3-4 2.5 2 3.5-5"/>',
     Room: '<path d="M18.5 22.5h11v7h-11Z"/><path d="M18.5 22.5l5.5-4 5.5 4"/>',
     Scale: '<path d="M19 29l10-10M24.5 19H29v4.5M23.5 29H19v-4.5"/>',
     Rotate: '<path d="M29 23.5a5.2 5.2 0 1 1-1.5-3.7"/><path d="M29 18.5v4.5h-4.5"/>',
@@ -21794,8 +21881,19 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       const frac = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
       const a = startAng + sweep * frac;
       const pe = pt(a);
-      const large = sweep * frac > 180 ? 1 : 0;
-      if (frac > 0.005) {
+      if (min < 0 && max > 0) {
+        const zFrac = (0 - min) / (max - min);
+        const zAng = startAng + sweep * zFrac;
+        if (Math.abs(v) < 1e-4) {
+          arcEl.setAttribute('d', '');
+        } else {
+          const pz = pt(zAng);
+          const sweepDir = a >= zAng ? 1 : 0;
+          const large = Math.abs(a - zAng) > 180 ? 1 : 0;
+          arcEl.setAttribute('d', 'M ' + pz[0].toFixed(2) + ' ' + pz[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' ' + sweepDir + ' ' + pe[0].toFixed(2) + ' ' + pe[1].toFixed(2));
+        }
+      } else if (frac > 0.005) {
+        const large = sweep * frac > 180 ? 1 : 0;
         arcEl.setAttribute('d', 'M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + pe[0].toFixed(2) + ' ' + pe[1].toFixed(2));
       } else { arcEl.setAttribute('d', ''); }
       const nrad = a * Math.PI / 180;
@@ -21819,21 +21917,33 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       sync();
     };
     wrap.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
       e.preventDefault();
       wrap.focus();
+      try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
       const sy = e.clientY, sv = Number(input.value);
       const span = max - min;
-      const onMv = (mv) => commit(sv + ((sy - mv.clientY) / 110) * span);
-      const onUp = () => { window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); };
+      const onMv = (mv) => commit(sv + ((sy - mv.clientY) / (mv.shiftKey ? 450 : 110)) * span);
+      const onUp = () => {
+        try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+        window.removeEventListener('pointermove', onMv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+      };
       window.addEventListener('pointermove', onMv);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onUp);
     });
-    wrap.addEventListener('wheel', (e) => { e.preventDefault(); commit(Number(input.value) + (e.deltaY < 0 ? step : -step)); }, { passive: false });
+    wrap.addEventListener('wheel', (e) => {
+      if (document.activeElement !== wrap && !e.shiftKey) return;
+      e.preventDefault(); commit(Number(input.value) + (e.deltaY < 0 ? step : -step));
+    }, { passive: false });
     wrap.addEventListener('dblclick', () => commit(defVal));
     wrap.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); commit(Number(input.value) + step); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); commit(Number(input.value) - step); }
+      else if (e.key === 'PageUp') { e.preventDefault(); commit(Number(input.value) + step * 10); }
+      else if (e.key === 'PageDown') { e.preventDefault(); commit(Number(input.value) - step * 10); }
+      else if (e.key === 'Home') { e.preventDefault(); commit(min); }
+      else if (e.key === 'End') { e.preventDefault(); commit(max); }
     });
     input.addEventListener('input', sync);
     input.addEventListener('change', sync);
@@ -22462,41 +22572,43 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     { id: 'clean-editorial', label: 'Clean Editorial', desc: 'Crisp studio · lime pop', preset: 'clean', emphasisInk: '#58CC02', captionBandY: 0.74, capStyle: 'minimal-pill', swatch: 'linear-gradient(135deg,#e2e8f0 0%,#94a3b8 58%,#58CC02 100%)', tag: 'CLN' }
   ];
   // ---- Expandable Studio Deck Popover (Sheet 3B LUT-First & Sheet 4B Advanced Audio) ----
-  let edActiveStudioDeck = null;
-  let edStudioDeckReturn = null;
   const edStudioDeckBackdrop = document.getElementById('edStudioDeckBackdrop');
   const edGradeDeckBtn = document.getElementById('edGradeDeckBtn');
   const edDspDeckBtn = document.getElementById('edDspDeckBtn');
   function edCloseStudioDeck() {
-    if (!edActiveStudioDeck) return;
+    if (!edActiveStudioDeck || edDeckClosing) return;
+    edDeckClosing = true;
     const { card, btn } = edActiveStudioDeck;
+    edActiveStudioDeck = null;
+    const ret = edStudioDeckReturn;
+    edStudioDeckReturn = null;
     card.classList.remove('is-studio-deck');
-    if (edStudioDeckReturn && edStudioDeckReturn.parent) {
-      if (edStudioDeckReturn.next && edStudioDeckReturn.next.parentNode === edStudioDeckReturn.parent) {
-        edStudioDeckReturn.parent.insertBefore(card, edStudioDeckReturn.next);
+    if (ret && ret.parent) {
+      if (ret.next && ret.next.parentNode === ret.parent) {
+        ret.parent.insertBefore(card, ret.next);
       } else {
-        edStudioDeckReturn.parent.appendChild(card);
+        ret.parent.appendChild(card);
       }
     }
-    if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.textContent = '⤢ Studio'; try { btn.focus(); } catch (_) {} }
     if (edStudioDeckBackdrop) edStudioDeckBackdrop.classList.add('hidden');
-    edActiveStudioDeck = null;
-    edStudioDeckReturn = null;
     if (typeof edSyncDesktopSlots === 'function') edSyncDesktopSlots();
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.textContent = '⤢ Studio'; try { btn.focus(); } catch (_) {} }
     if (typeof edSyncAllDials === 'function') edSyncAllDials();
+    edDeckClosing = false;
   }
   function edOpenStudioDeck(cardId, btn) {
     const card = document.getElementById(cardId);
     if (!card || !edStudioDeckBackdrop) return;
     if (edActiveStudioDeck && edActiveStudioDeck.card === card) { edCloseStudioDeck(); return; }
+    if (edExportOpen) edCloseExportPop(false);
+    if (edVideosOpen) edSetVideosMenuOpen(false);
     if (edActiveStudioDeck) edCloseStudioDeck();
     edStudioDeckReturn = { parent: card.parentNode, next: card.nextSibling };
     edActiveStudioDeck = { card, btn };
     card.classList.add('is-studio-deck');
-    edStudioDeckBackdrop.innerHTML = '';
     edStudioDeckBackdrop.appendChild(card);
     edStudioDeckBackdrop.classList.remove('hidden');
-    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.textContent = '× Close'; }
+    if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.textContent = '× Close'; try { btn.focus(); } catch (_) {} }
     if (typeof edSyncAllDials === 'function') edSyncAllDials();
     if (typeof edRenderEqCurveSvg === 'function' && cardId === 'edDspCard') edRenderEqCurveSvg();
   }

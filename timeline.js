@@ -1493,12 +1493,16 @@
     }
 
     state.tracks.forEach((track, trackIdx) => {
-      if (!track.visible) return;
-
       const lane = document.createElement('div');
-      lane.className = 'tl-lane track-' + trackIdx;
+      lane.className = 'tl-lane track-' + trackIdx + (!track.visible ? ' is-hidden-lane' : '');
       lane.dataset.track = String(trackIdx);
       lane.style.width = renderWidth + 'px';
+      if (!track.visible) {
+        lane.style.opacity = '0.32';
+        lane.style.pointerEvents = 'none';
+        state.dom.lanesContainer.appendChild(lane);
+        return;
+      }
 
       // Drop support for dragging clips between tracks
       lane.addEventListener('dragover', (e) => e.preventDefault());
