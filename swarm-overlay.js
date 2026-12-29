@@ -262,6 +262,58 @@
     };
   }
 
+  function expandSyncPlanToOps(plan) {
+    if (!plan || typeof plan !== 'object') return [];
+    const ops = [];
+    let t = 0;
+    const push = (agent, op, payload, status, extra) => {
+      ops.push(Object.assign({ agent, type: 'op', op, payload: payload || {}, status: status || op, ts: t }, extra || {}));
+      t += 380;
+    };
+    if (plan.source) {
+      ops.push({ agent: 'S01', type: 'status', op: 'bind_source', status: 'Opening ' + String(plan.source).slice(0, 28), payload: { source: plan.source }, ts: t });
+      t += 260;
+    }
+    if (plan.caption_style || plan.caption_band_y != null) {
+      push('S03', 'set_caption_style', { style: plan.caption_style || 'bold-capcut', bandY: plan.caption_band_y }, 'Styling captions');
+    }
+    if (plan.colorGrade && typeof plan.colorGrade === 'object') {
+      const g = plan.colorGrade;
+      if (g.preset) push('S08', 'set_grade', { preset: g.preset }, 'Picking ' + g.preset + ' LUT');
+      if (Number.isFinite(Number(g.brightness))) push('S08', 'set_grade', { brightness: Number(g.brightness) }, 'Sliding Bright → ' + Number(g.brightness).toFixed(2));
+      if (Number.isFinite(Number(g.contrast))) push('S08', 'set_grade', { contrast: Number(g.contrast) }, 'Sliding Contrast → ' + Number(g.contrast).toFixed(2));
+      if (Number.isFinite(Number(g.saturate))) push('S08', 'set_grade', { saturate: Number(g.saturate) }, 'Sliding Saturate → ' + Number(g.saturate).toFixed(2));
+      if (Number.isFinite(Number(g.sepia != null ? g.sepia : g.warm))) {
+        const w = Number(g.sepia != null ? g.sepia : g.warm);
+        push('S08', 'set_grade', { warm: w }, 'Sliding Warm → ' + w.toFixed(2));
+      }
+    }
+    if (plan.dsp && typeof plan.dsp === 'object') {
+      if (Number.isFinite(Number(plan.dsp.hpfHz))) push('S10', 'set_dsp', { hpfHz: Number(plan.dsp.hpfHz), label: 'HPF ' + plan.dsp.hpfHz + 'Hz' }, 'Sliding HPF → ' + plan.dsp.hpfHz + 'Hz');
+      if (plan.dsp.reverb && Number.isFinite(Number(plan.dsp.reverb.mix))) push('S10', 'set_dsp', { reverb: { mix: Number(plan.dsp.reverb.mix) }, label: 'Room' }, 'Sliding Room → ' + Math.round(plan.dsp.reverb.mix * 100) + '%');
+    }
+    if (Array.isArray(plan.cuts) && plan.cuts.length > 1) {
+      plan.cuts.slice(0, 6).forEach((c, i) => {
+        if (i === 0) return;
+        push('S11', 'seek', { time: Number(c.start) || 0 }, 'Checking cut ' + (i + 1) + ' @ ' + (Number(c.start) || 0).toFixed(1) + 's', { anchor: { surface: 'timeline', time: Number(c.start) || 0, track: 0 } });
+      });
+    }
+    if (Array.isArray(plan.videoKeyframes) && plan.videoKeyframes.length > 1) {
+      const peak = plan.videoKeyframes.reduce((a, b) => ((Number(b.scale) || 1) > (Number(a.scale) || 1) ? b : a), plan.videoKeyframes[0]);
+      push('S05', 'set_rig_curve', { curve: 'T7' }, 'Setting T7 Drift curve');
+      if (Number.isFinite(Number(peak.scale))) push('S05', 'set_transform', { scale: Number(peak.scale) }, 'Sliding Scale → ' + Math.round(Number(peak.scale) * 100) + '%');
+      if (peak.panX != null || peak.panY != null) push('S05', 'set_transform', { panX: Number(peak.panX) || 0, panY: Number(peak.panY) || 0 }, 'Dragging XY Pan');
+    }
+    if (Array.isArray(plan.cues) && plan.cues.length) {
+      plan.cues.slice(0, 8).forEach((cue) => {
+        const ct = Number(cue.t) || 0;
+        push('S09', 'add_cue', cue, 'Placing ' + String(cue.file || 'cue').replace(/\.(wav|ogg|mp3)$/i, '') + ' @ ' + ct.toFixed(1) + 's', { clipId: cue.id || '', anchor: { surface: 'timeline', time: ct, track: Number(cue.track) || 0 } });
+      });
+    }
+    ops.push({ agent: 'S12', type: 'done', op: 'qa_check', status: 'Ready for Watch Now review', anchor: { surface: 'lint', rule: 'ONSET_LOCK_DRIFT' }, ts: t });
+    return ops;
+  }
+
   function isValidSheetDataUrl(url) {
     if (!url || typeof url !== 'string' || url.length > 160000) return false;
     const m = /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(url);
@@ -994,8 +1046,12 @@
       return true;
     }
 
-    function collectLayout() {
+    function collectLayout(forceFresh) {
       if (!isBrowser()) return null;
+      const nowT = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (!forceFresh && rt.layoutCache && (nowT - rt.layoutCacheAt) < 60) {
+        return rt.layoutCache;
+      }
       const vp = document.getElementById('tlScrollViewport');
       const lanesEl = document.getElementById('tlLanesContainer');
       const wrEl = document.getElementById('tlWordRuler');
@@ -1032,7 +1088,7 @@
       const videoVisible = vidEl && !vidEl.classList.contains('hidden') && vidEl.getBoundingClientRect().width > 20;
       const stageRect = videoVisible ? vidEl.getBoundingClientRect() : (stageEl ? stageEl.getBoundingClientRect() : null);
 
-      return {
+      const out = {
         timelineRect: vp ? vp.getBoundingClientRect() : null,
         scrollLeft: vp ? vp.scrollLeft : 0,
         scrollWidth: vp ? vp.scrollWidth : 0,
@@ -1045,6 +1101,9 @@
         lintTabRect: lintTab ? lintTab.getBoundingClientRect() : null,
         inspectorRect: inspEl ? inspEl.getBoundingClientRect() : null
       };
+      rt.layoutCache = out;
+      rt.layoutCacheAt = nowT;
+      return out;
     }
 
     function ensureCursorDom(agentId) {
@@ -1202,10 +1261,80 @@
       return any;
     }
 
+    function flashTargetElement(selectors, color) {
+      if (!isBrowser() || !Array.isArray(selectors)) return;
+      for (let i = 0; i < selectors.length; i++) {
+        const sel = selectors[i];
+        if (!sel) continue;
+        let el = null;
+        try { el = document.querySelector(sel); } catch (_) { el = null; }
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (!(r && r.width > 4 && r.height > 4)) continue;
+        try {
+          el.style.setProperty('--sw-press-color', color || '#58CC02');
+          el.classList.remove('sw-dom-press');
+          void el.offsetWidth;
+          el.classList.add('sw-dom-press');
+          setTimeout(() => { try { el.classList.remove('sw-dom-press'); } catch (_) {} }, 360);
+        } catch (_) {}
+        return;
+      }
+    }
+
+    function updateLiveTicker(ev, label) {
+      if (!isBrowser()) return;
+      if (!rt.dom.ticker && document.body) {
+        const tk = document.createElement('div');
+        tk.id = 'swLiveTicker';
+        tk.className = 'sw-live-ticker hidden';
+        tk.innerHTML = '<span class="sw-live-ticker-dot"></span><span class="sw-live-ticker-txt"></span>';
+        document.body.appendChild(tk);
+        rt.dom.ticker = tk;
+      }
+      const tk = rt.dom.ticker;
+      if (!tk) return;
+      const dot = tk.querySelector('.sw-live-ticker-dot');
+      const txt = tk.querySelector('.sw-live-ticker-txt');
+      const meta = AGENT_MAP.get(ev.agent) || { name: ev.name || ev.agent, color: ev.color || '#58CC02' };
+      tk.style.setProperty('--sw-color', ev.color || meta.color);
+      if (dot) dot.style.background = ev.color || meta.color;
+      if (txt) txt.textContent = ev.agent + ' ' + meta.name + ' · ' + String(label || ev.status || ev.op || 'Working');
+      tk.classList.remove('hidden');
+      clearTimeout(rt.tickerTimer);
+      rt.tickerTimer = setTimeout(() => { if (rt.dom.ticker) rt.dom.ticker.classList.add('hidden'); }, 3200);
+    }
+
+    function stopAnimLoop() {
+      if (rt.rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rt.rafId);
+        rt.rafId = 0;
+      }
+      if (rt.fallbackTimer) {
+        clearTimeout(rt.fallbackTimer);
+        rt.fallbackTimer = 0;
+      }
+    }
+
     function startAnimLoop() {
-      if (rt.rafId || !isBrowser()) return;
+      if (rt.rafId || rt.fallbackTimer || !isBrowser()) return;
+      const scheduleNext = () => {
+        if (rt.rafId || rt.fallbackTimer) return;
+        let ran = false;
+        const fire = (nowTs) => {
+          if (ran) return;
+          ran = true;
+          stopAnimLoop();
+          tick(nowTs != null ? nowTs : (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+        };
+        if (typeof requestAnimationFrame === 'function') {
+          rt.rafId = requestAnimationFrame((ts) => fire(ts));
+        }
+        rt.fallbackTimer = setTimeout(() => fire(typeof performance !== 'undefined' ? performance.now() : Date.now()), 48);
+      };
       const tick = (now) => {
         rt.rafId = 0;
+        rt.fallbackTimer = 0;
         let needMore = false;
         const layout = rt.visible ? collectLayout() : null;
         const activeArr = [];
@@ -1262,6 +1391,7 @@
               void c.rippleEl.offsetWidth;
               c.rippleEl.classList.add('is-popping');
               const commitEv = job.ev;
+              if (commitEv && commitEv.type === 'op' && c.targetSelector) flashTargetElement(c.targetSelector, c.color);
               c.busyJob = null;
               if (commitEv && commitEv.type === 'op') {
                 const recheck = shouldBlockOp(commitEv, rt.locks);
@@ -1364,12 +1494,15 @@
           activeArr.push(c);
         });
 
-        const offsets = spreadCursors(activeArr, 28);
+        const freeArr = activeArr.filter((c) => !(c.busyJob && c.busyJob.phase === 'dragging'));
+        const freeOffsets = spreadCursors(freeArr, 28);
+        const offsetMap = new Map();
+        freeArr.forEach((c, idx) => offsetMap.set(c, freeOffsets[idx] || { ox: 0, oy: 0 }));
         const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
         const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
         for (let i = 0; i < activeArr.length; i++) {
           const c = activeArr[i];
-          const off = offsets[i] || { ox: 0, oy: 0 };
+          const off = offsetMap.get(c) || { ox: 0, oy: 0 };
           const drawX = c.x + off.ox;
           const drawY = c.y + off.oy;
           const age = now - c.lastTs;
@@ -1393,10 +1526,10 @@
 
         if (drawTrails(now)) needMore = true;
         if (needMore) {
-          rt.rafId = requestAnimationFrame(tick);
+          scheduleNext();
         }
       };
-      rt.rafId = requestAnimationFrame(tick);
+      scheduleNext();
     }
 
     function pushFeed(ev, note, isBlocked) {
@@ -1629,6 +1762,12 @@
       }
 
       const opMeta = resolveOpTarget(ev);
+      if (isBrowser() && rt.visible && ev.agent !== 'HUMAN' && (ev.type === 'op' || ev.type === 'status' || ev.type === 'done')) {
+        updateLiveTicker(ev, (opMeta && opMeta.label) || ev.status || ev.op);
+      }
+      if (isBrowser() && rt.visible && ev.agent !== 'HUMAN' && opMeta && opMeta.module && typeof rt.opts.onEnsureControlVisible === 'function' && ev.type === 'op' && ev.op !== 'sync_plan') {
+        try { rt.opts.onEnsureControlVisible(opMeta.module); } catch (_) {}
+      }
       const effAnchor = (opMeta && opMeta.anchor) ? opMeta.anchor : ev.anchor;
       const shouldChoreograph = isBrowser() && rt.visible && rt.dom.layer && ev.agent !== 'HUMAN' && ev.type === 'op' && ev.op !== 'sync_plan' && rt.mode !== 'replay' && !(opts && opts.visualOnly);
       let directAck = null;
@@ -1641,6 +1780,10 @@
           rt.applyingAgentOp = false;
         }
         postAck(ev, directAck);
+        // After hydrating a full sync_plan, visibly run specialist cursors through the real UI controls so edits feel alive!
+        if (ev.op === 'sync_plan' && directAck && directAck.applied && !(opts && opts.instant) && isBrowser() && rt.visible && ev.payload) {
+          playSwarmReel(ev.payload, { visualOnly: true, intervalMs: 260 });
+        }
       }
       updateCrewFromEvent(ev, ev.status || ev.op || ev.type, directAck || null);
 
@@ -1878,10 +2021,7 @@
         rt.source = null;
       }
       clearCursorVisualsAndQueue();
-      if (rt.rafId && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(rt.rafId);
-        rt.rafId = 0;
-      }
+      stopAnimLoop();
       if (rt.mode === 'live' || rt.mode === 'connecting' || rt.mode === 'error') {
         rt.mode = 'idle';
         rt.modeLabel = 'Disconnected';
@@ -2008,10 +2148,7 @@
       if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
       if (rt.visible) startAnimLoop();
-      else if (rt.rafId && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(rt.rafId);
-        rt.rafId = 0;
-      }
+      else stopAnimLoop();
     }
     function setPanelOpen(open) {
       rt.panelOpen = !!open;
@@ -2889,13 +3026,25 @@
       };
     }
 
+    function playSwarmReel(plan, opts) {
+      const ops = expandSyncPlanToOps(plan);
+      if (!ops.length) return 0;
+      const stepMs = Math.max(80, Number(opts && opts.intervalMs) || 340);
+      const visualOnly = !(opts && opts.visualOnly === false);
+      ops.forEach((op, idx) => {
+        setTimeout(() => {
+          ingestEvent(op, { skipLog: visualOnly, visualOnly, quiet: visualOnly });
+        }, idx * stepMs);
+      });
+      return ops.length;
+    }
+
     function destroy() {
       disconnect();
       stopReplayTimer();
-      if (rt.rafId && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(rt.rafId);
-        rt.rafId = 0;
-      }
+      stopAnimLoop();
+      clearTimeout(rt.tickerTimer);
+      if (rt.dom.ticker) rt.dom.ticker.remove();
       if (rt.dom.layer) rt.dom.layer.remove();
       if (rt.dom.ghostLayer) rt.dom.ghostLayer.remove();
       if (rt.dom.trailCanvas) rt.dom.trailCanvas.remove();
@@ -2946,6 +3095,7 @@
         }
         return false;
       },
+      playSwarmReel,
       getState,
       destroy
     };
@@ -2971,6 +3121,7 @@
     spreadCursors,
     resolveOpTarget,
     buildControlGesture,
+    expandSyncPlanToOps,
     computeSliderThumbPoint,
     isValidSheetDataUrl,
     requiredModuleForOp,

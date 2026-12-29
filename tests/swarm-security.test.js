@@ -108,3 +108,23 @@ test('Gesture driver maps semantic ops to real sliders/XY pad and computes exact
   assert.deepEqual(SWARM.buildControlGesture({ op: 'set_transform', payload: { rotateDeg: 4.5 } }), { kind: 'slider', inputId: 'edTrRot', value: 4.5, label: 'Rotate' });
   assert.deepEqual(SWARM.buildControlGesture({ op: 'set_transform', payload: { panX: 12, panY: -8 } }), { kind: 'xy', panX: 12, panY: -8, label: 'XY Pan' });
 });
+
+test('Autonomous swarm expandSyncPlanToOps decomposes a sync_plan into ordered real cursor gestures', () => {
+  const ops = SWARM.expandSyncPlanToOps({
+    source: 'razlo_nico_stitched_1.2x.mp4',
+    caption_style: 'bold-capcut',
+    caption_band_y: 0.72,
+    colorGrade: { preset: 'cinema', brightness: 1.02, contrast: 1.2, warm: 0.08 },
+    dsp: { hpfHz: 90, reverb: { mix: 0.1 } },
+    cuts: [{ start: 0, end: 4.7 }, { start: 5.55, end: 7.42 }],
+    videoKeyframes: [{ t: 0, scale: 1 }, { t: 3.9, scale: 1.14, panX: 2, panY: -3 }],
+    cues: [{ id: 'rz-01', file: 'hf-pop.wav', t: 0.04, track: 0 }]
+  });
+  assert.ok(ops.length >= 10);
+  assert.equal(ops[0].agent, 'S01');
+  assert.ok(ops.some((o) => o.agent === 'S08' && o.payload.contrast === 1.2));
+  assert.ok(ops.some((o) => o.agent === 'S10' && o.payload.hpfHz === 90));
+  assert.ok(ops.some((o) => o.agent === 'S05' && o.payload.scale === 1.14));
+  assert.ok(ops.some((o) => o.agent === 'S09' && o.op === 'add_cue'));
+  assert.equal(ops[ops.length - 1].agent, 'S12');
+});

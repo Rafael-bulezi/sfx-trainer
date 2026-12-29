@@ -409,8 +409,6 @@ kbd{
   84%{opacity:calc(var(--alpha,.3) * var(--amb-boost) * .68);}
   100%{transform:translate3d(calc(var(--drift,12px) * -.6),-112vh,0) scale(.76);opacity:0;}
 }
-  to{transform:translate3d(4px,-8px,0);opacity:.72;}
-}
 @keyframes startFadeUp{
   from{opacity:0;transform:translate3d(0,10px,0);}
   to{opacity:1;transform:translate3d(0,0,0);}
@@ -6029,6 +6027,18 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .sw-cursor.is-grabbing .sw-arrow{transform:scale(0.80) rotate(-6deg);filter:drop-shadow(0 0 8px var(--sw-color,#58CC02));transition:transform 90ms ease;}
 .sw-cursor.is-scrolling::after{content:"";position:absolute;left:-10px;top:-10px;width:22px;height:22px;border-radius:50%;border:2px dashed var(--sw-color,#58CC02);opacity:.78;animation:swScrollPulse 500ms linear infinite;}
 @keyframes swScrollPulse{from{transform:rotate(0deg) scale(.92);}to{transform:rotate(360deg) scale(1.06);}}
+.sw-dom-press{animation:swDomPress 320ms cubic-bezier(.22,1,.36,1) !important;}
+@keyframes swDomPress{0%{transform:scale(.95);box-shadow:0 0 0 2px var(--sw-press-color,#58CC02),0 0 14px color-mix(in srgb,var(--sw-press-color,#58CC02) 55%,transparent);}100%{transform:scale(1);box-shadow:0 0 0 0 transparent;}}
+.sw-live-ticker{
+  position:fixed;left:14px;top:52px;z-index:282;display:inline-flex;align-items:center;gap:7px;
+  max-width:min(360px,calc(100vw - 28px));padding:5px 11px;border-radius:999px;pointer-events:none;
+  background:rgba(12,15,20,.92);color:#f1f5f9;border:1px solid rgba(255,255,255,.16);
+  font:700 11px/1.15 var(--body);box-shadow:0 8px 24px rgba(0,0,0,.45);
+  transition:opacity 180ms ease,transform 180ms ease;
+}
+.sw-live-ticker.hidden{opacity:0;transform:translateY(-6px);display:inline-flex !important;}
+.sw-live-ticker-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--sw-color,#58CC02);box-shadow:0 0 8px var(--sw-color,#58CC02);}
+.sw-live-ticker-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .sw-cursor{
   position:absolute;top:0;left:0;will-change:transform,opacity;opacity:0;
   pointer-events:none;transition:opacity 180ms ease;
@@ -7019,16 +7029,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 .ed-t1-clip.is-insert{border-color:rgba(56,189,248,.55);background:rgba(56,189,248,.16);}
 [data-theme="dark"] .ed-t1-clip.is-insert{color:#e0f2fe;}
 .ed-v1-clip{
-  position:absolute;top:3px;height:34px;border-radius:6px;overflow:hidden;cursor:pointer;box-sizing:border-box;
+  position:absolute;top:3px;height:40px;border-radius:6px;overflow:hidden;cursor:pointer;box-sizing:border-box;
   border:1px solid #3B4658;background:#1A2029;display:flex;align-items:stretch;
 }
 .ed-v1-clip.is-selected{border-color:rgba(88,204,2,.72);box-shadow:0 0 0 1px rgba(88,204,2,.25);}
 .ed-v1-clip.is-muted{opacity:.52;border-color:#E5484D;}
-.ed-v1-thumbs{position:absolute;inset:0;display:flex;pointer-events:none;opacity:.86;}
-.ed-v1-thumbs img{flex:1 1 0;min-width:0;height:100%;object-fit:cover;}
+.ed-v1-thumbs{position:absolute;inset:0;display:flex;flex-wrap:nowrap;overflow:hidden;pointer-events:none;opacity:.92;background:#0f1318;}
+.ed-v1-thumbs img{flex:0 0 auto;height:100%;width:auto;display:block;object-fit:cover;border-right:1px solid rgba(0,0,0,.22);box-sizing:border-box;}
 .ed-v1-label{
-  position:relative;z-index:2;align-self:flex-start;margin:3px 0 0 5px;padding:1.5px 6px;border-radius:4px;
-  background:rgba(17,20,24,.82);color:#E6EAF0;font:700 9px/1.2 var(--body);white-space:nowrap;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(4px);
+  position:relative;z-index:2;align-self:flex-end;margin:0 0 2px 3px;padding:1px 5px;border-radius:4px;
+  background:rgba(12,15,20,.86);color:#E6EAF0;font:700 8px/1.15 var(--body);white-space:nowrap;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;
 }
 .ed-vtrack-playhead{
   position:absolute;top:0;bottom:0;width:2px;background:var(--green);pointer-events:none;z-index:8;
@@ -7310,7 +7320,8 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 #editorScreen .ed-uni-hdr.is-cap,
 #editorScreen .ed-uni-cap-lane{height:22px;}
 #editorScreen .ed-uni-hdr.is-v1,
-#editorScreen .ed-uni-v1-lane{height:34px;}
+#editorScreen .ed-uni-v1-lane{height:46px;}
+#editorScreen .ed-v1-lane{height:46px;}
 
 /* ===== Desktop (>=901px) Centered-Video 3-Column Studio Grid ===== */
 @media (min-width:901px){
@@ -10221,9 +10232,9 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 <script src="pipeline-bridge.js?v=20261228e"></script>
 <script src="swarm-coordination.js?v=20261229c"></script>
 <script src="swarm-run.js?v=20261229c"></script>
-<script src="swarm-overlay.js?v=20261229h"></script>
-<script src="voice-dsp.js?v=20261227k"></script>
-<script src="timeline.js?v=20261228a"></script>
+<script src="swarm-overlay.js?v=20261229j"></script>
+<script src="voice-dsp.js?v=20261229a"></script>
+<script src="timeline.js?v=20261229a"></script>
 <script src="agent-api.js?v=20261229d"></script>
 
 <script>
@@ -11869,38 +11880,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
 
 
 
-  function renderTasteTags() {
-    if (!reportTags) return;
-    const inf = inferenceNow();
-    const ratings = state.ratings.length;
-    if (!ratings) {
-      const hidden = inf ? inf.counts.blocked : 0;
-      reportTags.innerHTML = '<span class="status-pill">NEW · NOTHING RATED</span>' +
-        (hidden ? '<span class="status-pill park">' + hidden + ' HIDDEN BY RULE</span>' : '');
-      return;
-    }
-    const pills = ['<span class="status-pill">' + ratings + ' ' + plural(ratings, 'RATING') + '</span>'];
-    if (inf) {
-      if (inf.counts.fit) pills.push('<span class="status-pill ready">' + inf.counts.fit + ' TEXT-READY</span>');
-      if (inf.counts.watch) pills.push('<span class="status-pill watch">' + inf.counts.watch + ' ON WATCH</span>');
-      const tasteParked = inf.counts.parked - inf.counts.blocked;
-      if (tasteParked) pills.push('<span class="status-pill park">' + tasteParked + ' NOT FOR TEXT</span>');
-      if (inf.counts.blocked) pills.push('<span class="status-pill park">' + inf.counts.blocked + ' HIDDEN BY RULE</span>');
-      if (inf.counts.contextual) pills.push('<span class="status-pill">' + inf.counts.contextual + ' BOTH WAYS</span>');
-      if (inf.counts.unrated) pills.push('<span class="status-pill">' + inf.counts.unrated + ' UNRATED</span>');
-      if (!inf.counts.fit && !inf.counts.watch && !inf.counts.parked && !inf.counts.contextual) {
-        pills.push('<span class="status-pill">' + inf.counts.mixed + ' STILL MIXED</span>');
-      }
-    }
-    if (ADAPT) {
-      const ev = ADAPT.soundEvidence(state.ratings, state.adaptive.rounds || 1, ADAPT.RULES);
-      const retired = Object.values(ev).filter(x => x.strikes >= ADAPT.RULES.retireStrikes).length;
-      const benched = Object.values(ev).filter(x => x.strikes < ADAPT.RULES.retireStrikes && x.strikeActive).length;
-      if (retired) pills.push('<span class="status-pill park">' + retired + ' RETIRED BY STRIKES</span>');
-      if (benched) pills.push('<span class="status-pill watch">' + benched + ' BENCHED</span>');
-    }
-    reportTags.innerHTML = pills.join('');
-  }
 
   function updateStartMeta() {
     const plan = deckPlan(inferenceNow());
@@ -12117,13 +12096,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     renderCard();
   }
 
-  function resumeSession() {
-    if (!state.session || state.session.ended) return;
-    state.session.startedAt = Date.now();
-    persist();
-    showTrainer();
-    renderCard();
-  }
 
   /* ---------- trainer ---------- */
 
@@ -12886,29 +12858,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     };
   }
 
-  function modelNoteHtml(m) {
-    if (!window.SFX_FIT) {
-      return 'No fit-scores.js loaded. Run <b>python model/fit_clap.py --emit</b> in the trainer folder, then reload.';
-    }
-    if (!m.n) {
-      return 'No model ranks on these ratings yet. New ratings carry the model rank of the pair.';
-    }
-    const rank = v => v == null ? '—' : v.toFixed(1);
-    const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
-    const parts = [];
-    if (m.fitsN) parts.push('<b>' + m.fitsN + ' fits</b>: model rank #' + rank(m.fitsAvgRank) + '/' + SOUNDS.length + ' avg · top-3 ' + pct(m.fitsTop3));
-    if (m.offN) parts.push('<b>' + m.offN + ' off</b>: #' + rank(m.offAvgRank) + '/' + SOUNDS.length + ' avg · top-3 ' + pct(m.offTop3));
-    let verdict;
-    if (m.fitsN && m.offN) {
-      const d = m.offAvgRank - m.fitsAvgRank;
-      if (d > 0.5) verdict = 'The prior leans your way: it ranked your fits higher than your misses.';
-      else if (d < -0.5) verdict = 'The prior is working against you; use it as a weak tie-breaker, not a rule.';
-      else verdict = 'The prior does not separate your fits from your misses yet.';
-    } else {
-      verdict = 'Rate more fits and misses to measure the prior against your taste.';
-    }
-    return parts.join(' · ') + '.<br>' + verdict + ' <b>model n=' + m.n + '</b>.';
-  }
 
   function statusTag(status, label) {
     const cls = {
@@ -12936,36 +12885,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     return bits.join(' ');
   }
 
-  function renderVerdicts(inf) {
-    if (!inf) {
-      verdictCount.textContent = '';
-      verdictList.innerHTML = '<div class="empty">Inference engine not loaded.</div>';
-      algoNote.innerHTML = algoNoteHtml(null);
-      return;
-    }
-    verdictCount.textContent = inf.counts.parked + ' PARKED · ' + inf.counts.watch + ' WATCH · ' + inf.counts.fit + ' READY';
-    verdictList.innerHTML = inf.sorted.map(name => {
-      const d = inf.bySound[name];
-      const snd = soundMeta(name);
-      const reasons = d.reasons.slice(0, 3).map(x => '<li>' + esc(x) + '</li>').join('');
-      const chips = ['<span class="v-chip">' + esc(d.kindLabel || 'unknown') + '</span>'];
-      if (d.role) chips.push('<span class="v-chip">' + esc(d.role) + '</span>');
-      if (d.evidence.n) chips.push('<span class="v-chip">n=' + d.evidence.n + '</span>');
-      if (d.evidence.mean != null) chips.push('<span class="v-chip">mean ' + d.evidence.mean.toFixed(1) + '</span>');
-      const dots = [1, 2, 3].map(i => '<span class="v-dot' + (i <= d.confidence ? ' on' : '') + '"></span>').join('');
-      const kin = d.kinParked.length
-        ? '<div class="v-kin">CLAP kin parked: ' + d.kinParked.map(k => esc(k.sound) + ' ' + k.cos.toFixed(2)).join(' · ') + '</div>'
-        : '';
-      return '<article class="verdict-card v-' + d.status + '">' +
-        '<div class="v-head"><div><div class="v-name">' + esc(name) + '</div><span class="v-path">' + esc(snd.path) + '</span></div>' +
-        '<span class="v-status">' + esc(d.label) + '</span></div>' +
-        '<div class="v-meta">' + chips.join('') +
-        '<span class="v-dots" title="Confidence ' + d.confidence + ' of 3">' + dots + '</span></div>' +
-        (reasons ? '<ul class="v-reasons">' + reasons + '</ul>' : '') + kin +
-        '</article>';
-    }).join('');
-    algoNote.innerHTML = algoNoteHtml(inf);
-  }
 
   function renderReport() {
     const date = new Date();
@@ -12973,29 +12892,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     renderReferenceBridge();
   }
 
-  function animationSection(data) {
-    if (!data.n) {
-      return '<section class="section">' +
-        '<div class="section-head"><h2>' + esc(data.label) + '</h2><span class="count mono">0 RATINGS</span></div>' +
-        '<div class="empty">No ratings yet.</div>' +
-      '</section>';
-    }
-    const top = data.sounds.slice(0, 3);
-    const lowest = data.sounds.length > 1 ? data.sounds[data.sounds.length - 1] : null;
-    const showLowest = lowest && lowest.fits === 0 && !top.some(t => t.sound === lowest.sound);
-    const rows = top.map((sd, i) => rankRow(sd, i)).join('');
-    const low = showLowest ? avoidRow(lowest) : '';
-    const notes = data.notes.slice(0, 3).map(n =>
-      '<p class="note-line">“' + esc(n.note) + '” <span class="mono">— ' + esc(n.sound) + ' · ' + esc(n.captionId) + '</span></p>'
-    ).join('');
-    return '<section class="section">' +
-      '<div class="section-head"><h2>' + esc(data.label) + '</h2><span class="count mono">' + data.n + ' ' + plural(data.n, 'RATING') +
-        (data.fits ? ' · ' + data.fits + ' ' + plural(data.fits, 'FIT') : '') +
-        (data.mean == null ? '' : ' · MEAN ' + data.mean.toFixed(1)) + '</span></div>' +
-      rows + low +
-      (notes ? '<div class="notes">' + notes + '</div>' : '') +
-    '</section>';
-  }
 
   function rankRow(sd, idx) {
     const bar = Math.max(0, Math.min(100, sd.mean * 10));
@@ -13037,34 +12933,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     '</div>';
   }
 
-  function bySoundSection(s) {
-    const sounds = SOUNDS.slice().sort((a, b) => {
-      const da = s.bySound[a], db = s.bySound[b];
-      const oa = INFER ? INFER.STATUS_ORDER[da.status] : 0;
-      const ob = INFER ? INFER.STATUS_ORDER[db.status] : 0;
-      if (oa !== ob) return oa - ob;
-      const ma = da.mean == null ? -1 : da.mean;
-      const mb = db.mean == null ? -1 : db.mean;
-      return mb - ma || a.localeCompare(b);
-    });
-    const rows = sounds.map(sound => {
-      const d = s.bySound[sound];
-      const best = d.best ? (animationMeta(d.best.id).label) : '—';
-      const tags = statusTag(d.status, d.statusLabel) + flawTags(d);
-      const score = d.n
-        ? '<b>' + d.mean.toFixed(1) + '</b><span class="den">/10</span><span class="n">n=' + d.n + '</span>'
-        : '<span class="empty">NOT RATED</span>';
-      return '<div class="sound-row">' +
-        '<div class="sound-main"><span class="sound-name">' + esc(sound) + '</span><span class="sound-path">' + esc(d.path) + '</span><div class="flaw-tags">' + tags + '</div></div>' +
-        '<div class="score-cell">' + score + '</div>' +
-        '<div class="best">' + (d.n ? 'BEST <b>' + esc(best) + '</b>' : '') + '</div>' +
-      '</div>';
-    }).join('');
-    return '<section class="section">' +
-      '<div class="section-head"><h2>All sounds</h2><span class="count mono">' + SOUNDS.length + ' SOUNDS · REFERENCED</span></div>' +
-      rows +
-    '</section>';
-  }
 
   function packScoreOf(name) {
     const p = state.pack && state.pack[name];
@@ -15176,57 +15044,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     syncOnscreenStageElements(ovVideo ? ovVideo.currentTime : 0, true);
   }
 
-  function renderStageReport(key) {
-    const box = key === 'motion' ? motionReport : overlayReport;
-    const countEl = key === 'motion' ? motionReportCount : overlayReportCount;
-    if (!box) return;
-    const def = STAGES[key].def;
-    const sheet = def && OV ? OV.cueSheet(def, stageStore(key).picks, CATALOG) : null;
-    if (!def || !sheet) {
-      box.innerHTML = '<p class="algo-note">' + STAGES[key].empty + '</p>';
-      if (countEl) countEl.textContent = '';
-      return;
-    }
-    const evs = stageEvents(def);
-    const store = stageStore(key);
-    const picks = store.picks;
-    const activeVariant = activeVariantOf(store);
-    const sounded = evs.filter(e => picks[e.id]).length;
-    const binned = binSet(key).size;
-    if (countEl) countEl.textContent = (activeVariant ? 'COMBO ' + activeVariant.label + ' · ' : '') +
-      sounded + ' / ' + evs.length + ' SOUNDED' + (binned ? ' · ' + binned + ' BINNED' : '') +
-      (store.variants.length > 1 ? ' · ' + store.variants.length + ' VARIANTS' : '');
-    const cam = def.events.find(e => e.id === 'camera-push');
-    const intro = '<p class="algo-note"><b>' + esc(def.label) + '.</b> ' +
-      def.durationSec.toFixed(2) + 's at ' + String(def.fps || 30) + 'fps on a ' + def.width + ' × ' + def.height + ' canvas' +
-      (def.video ? ' · `' + esc(def.video) + '`' : '') + '. ' +
-      (cam && cam.note ? 'Camera push-in — ' + esc(cam.note.replace(/^The /, 'the ')) + ' ' : '') +
-      evs.length + ' elements enter in order, then hold.</p>';
-    const rows = evs.map((ev, i) => {
-      const cue = sheet.cues.find(c => c.eventId === ev.id);
-      const sound = picks[ev.id] || null;
-      const snd = sound
-        ? '<b>' + esc(shortSound(sound)) + '</b><small>fires at ' + (cue ? cue.playAt.toFixed(2) : ev.t.toFixed(2)) + 's' +
-          (cue && cue.duration != null ? ' · ' + cue.duration.toFixed(2) + 's long' : '') + '</small>'
-        : 'no sound';
-      return '<div class="ov-report-row' + (sound ? '' : ' unset') + '">' +
-        '<span class="t">' + ev.t.toFixed(2) + 's</span>' +
-        '<span class="name">' + (i + 1) + ' · ' + esc(ev.label) + '<i>' + esc(ovWhere(ev.zone, def)) + '</i></span>' +
-        '<span class="note">' + esc(ev.note || '') + '</span>' +
-        '<span class="snd">' + snd + '</span>' +
-      '</div>';
-    }).join('');
-    const variantRows = store.variants.length > 1
-      ? '<div class="ov-report-variants">' + store.variants.map(v => {
-          const vSheet = OV.cueSheet(def, v.picks, CATALOG);
-          const list = evs.map(ev => v.picks[ev.id] ? shortSound(v.picks[ev.id]) : '—').join(' · ');
-          return '<div class="ov-report-variant' + (activeVariant && v.id === activeVariant.id ? ' on' : '') + '">' +
-            '<b>' + esc(v.label) + '</b><span>' + vSheet.covered + '/' + evs.length + '</span><i>' + esc(list) + '</i>' +
-          '</div>';
-        }).join('') + '</div>'
-      : '';
-    box.innerHTML = intro + variantRows + rows;
-  }
 
   function buildReferenceLibraryPayload() {
     const keys = Object.keys(STAGES).filter(k => STAGES[k] && STAGES[k].def);
@@ -16992,203 +16809,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     return out;
   }
 
-  function buildMarkdown() {
-    const s = getSummary();
-    const inf = s.inference;
-    const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    const lines = [];
-    lines.push('# SOUNDFIT report');
-    lines.push('');
-    lines.push(date + ' · ' + s.totalRatings + ' ' + plural(s.totalRatings, 'rating') + ' · ' + s.fitsTotal + ' ' + plural(s.fitsTotal, 'fit') + ' · ' + s.notForTextTotal + ' not-for-text · ' + fmtTime(s.totalSeconds) + ' · ' + s.noteCount + ' ' + plural(s.noteCount, 'note') + ' · mean ' + (s.mean == null ? '—' : s.mean.toFixed(1)) + '/10');
-    lines.push('');
-    lines.push('## References');
-    lines.push('Every rating in the JSON keeps both references. Texts use `catalog.json#captions/<id>`, `catalog.json#animations/<id>`, and `catalog.json#typographyStyles/<id>`; sounds use `assets/sfx/<file>` plus `catalog.json#sounds/<file>`.');
-    lines.push('');
-
-    const selection = (state.session && state.session.selection) || state.adaptive.lastSelection;
-    if (selection) {
-      lines.push('## Last deck selection');
-      lines.push('Round ' + selection.round + ' · ' + selection.sounds.length + ' sounds × ' + selection.animations.length + ' animations · explore ' + selection.explore + ' · exploit ' + selection.exploit + ' · fill ' + selection.fill + ' · retired by strikes ' + selection.retired.length + ' · benched ' + selection.benched.length + '.');
-      lines.push('');
-    }
-
-    lines.push('## Sound verdicts');
-    if (inf) {
-      inf.sorted.forEach(name => {
-        const d = inf.bySound[name];
-        const snd = soundMeta(name);
-        const reason = d.reasons.length ? ' ' + d.reasons.slice(0, 2).join(' ') : '';
-        lines.push('- ' + name + ' — **' + d.label + '** · audio: `' + snd.path + '` · ref `' + snd.ref + '`.' + reason);
-      });
-    } else {
-      lines.push('Inference engine not loaded.');
-    }
-    lines.push('');
-
-    lines.push('## What fits');
-    if (s.fitPairs.length) {
-      s.fitPairs.slice(0, 10).forEach(p => {
-        lines.push('- ' + p.animation + ' → ' + p.sound + ' ' + p.mean.toFixed(1) + '/10 · fits ' + p.fits + '/' + p.n);
-        lines.push('  audio: `' + p.path + '` · ref `' + p.ref + '`');
-        if (p.textRef) {
-          lines.push('  text: "' + p.captionPlain + '" · ' + p.captionId + ' · ref `' + p.captionRef + '` · animation `' + p.animationRef + '`');
-        }
-      });
-    } else {
-      lines.push('No fits logged yet.');
-    }
-    lines.push('');
-
-    const board = buildBoardPayload();
-    lines.push('## Combo board');
-    lines.push('Hand-sorted pairs. ' + board.good.length + ' good, ' + board.bad.length + ' bad.');
-    lines.push('');
-    lines.push('**Good combos**');
-    if (board.good.length) {
-      board.good.forEach(e => {
-        lines.push('- ' + e.animation + ' × ' + e.sound + ' — ' + e.score.toFixed(1) + '/10 · ' + e.n + ' taps · ' + e.fits + ' fits');
-        lines.push('  audio: `' + e.path + '`');
-      });
-    } else {
-      lines.push('None sorted yet.');
-    }
-    lines.push('');
-    lines.push('**Bad combos**');
-    if (board.bad.length) {
-      board.bad.forEach(e => {
-        lines.push('- ' + e.animation + ' × ' + e.sound + ' — ' + e.score.toFixed(1) + '/10 · ' + e.n + ' taps · ' + e.fits + ' fits');
-        lines.push('  audio: `' + e.path + '`');
-      });
-    } else {
-      lines.push('None sorted yet.');
-    }
-    lines.push('');
-
-    lines.push('## Typography verdict');
-    lines.push('Bands are measured from the ratings, not chosen: WORKS mean 5.0+, USABLE mean 4.0–4.9, WEAK below 4.0, and a style with fewer than 10 ratings is THIN DATA.');
-    STYLES.forEach(st => {
-      const d = s.byStyle[st.id];
-      const v = d && d.verdict ? d.verdict : typographyVerdict(d);
-      const mean = d && d.mean != null ? d.mean.toFixed(2) : '—';
-      lines.push('- ' + st.label + ' — **' + v.label + '** · mean ' + mean + '/10 · ' + (d ? d.n : 0) + ' ' + plural(d ? d.n : 0, 'rating') + ' · ' + (d ? d.fits : 0) + ' ' + plural(d ? d.fits : 0, 'fit') + ' · ' + v.advice + ' · ref `' + st.ref + '`');
-    });
-    lines.push('');
-
-    [{ key: 'overlay', title: 'Overlay motion' }, { key: 'motion', title: 'Full frame motion' }].forEach(st => {
-      lines.push('## ' + st.title);
-      const sheet = buildStagePayload(st.key);
-      if (!sheet) {
-        lines.push('No stage in the catalog.');
-        lines.push('');
-        return;
-      }
-      lines.push(sheet.label + ' · ' + sheet.covered + ' of ' + sheet.events + ' events picked · ' + sheet.sounds.length + ' sounds · ' +
-        sheet.durationSec + 's at ' + sheet.fps + 'fps on ' + sheet.width + '×' + sheet.height +
-        ' · ref `' + sheet.ref + '`' + (sheet.video ? ' · video `' + sheet.video + '`' : ''));
-      sheet.cues.forEach(c => {
-        lines.push('- ' + c.t.toFixed(2) + 's · ' + c.label + (c.optional ? ' (optional)' : '') + ' → ' +
-          (c.sound ? c.sound + ' `' + c.path + '` (' + c.duration + 's)' : 'not picked') +
-          ' · motion `' + c.motionType + '`' +
-          (c.top.length ? ' · prior: ' + c.top.map(t => t.sound + (t.mean == null ? ' unrated' : ' ' + t.mean.toFixed(2) + '/10')).join(', ') : ''));
-      });
-      if (sheet.variants && sheet.variants.length > 1) {
-        lines.push('Combo variants (keep every one for testing; active is ' + sheet.variant + '):');
-        sheet.variants.forEach(v => {
-          lines.push('- Variant ' + v.label + (v.active ? ' (active)' : '') + ' — ' + v.covered + '/' + v.events + ': ' +
-            v.picks.map(p => p.sound || '—').join(' · '));
-        });
-      }
-      if (sheet.missingRequired.length) lines.push('Missing required events: ' + sheet.missingRequired.join(', ') + '.');
-      if (sheet.notes.length) lines.push('Stage scores: ' + sheet.notes.map(n => n.eventId + '→' + shortSound(n.sound) + ' ' + n.score + '/10').join(' · ') + '.');
-      if (sheet.binned.length) lines.push('Binned for this category: ' + sheet.binned.join(', ') + '. Never include them here.');
-      lines.push('');
-    });
-
-    lines.push('## Binned sounds');
-    {
-      const bins = buildBinsPayload();
-      BIN_CATS.forEach(c => {
-        lines.push('- **' + c.label + '** — ' + (bins[c.id].length ? bins[c.id].join(', ') : 'none'));
-      });
-      const removed = buildRemovedPayload();
-      lines.push('- **Remove entirely** — ' + (removed.length ? removed.join(', ') : 'none'));
-      lines.push('A bin is scoped to the listed categories. Delete those files from that category and never program them there again. A file under Remove entirely is deleted from the pack and never used in any mode.');
-    }
-    lines.push('');
-
-    lines.push('## Starred sounds');
-    {
-      const stars = buildStarsPayload();
-      lines.push(stars.length ? stars.join(', ') : 'None starred yet.');
-      lines.push('A star marks a strong candidate. Keep these sounds in the pack and reach for them first.');
-    }
-    lines.push('');
-
-    lines.push('## What worked');
-    if (s.likes.length) lines.push(s.likes.map(l => l.label + ' ' + l.count).join(' · '));
-    else lines.push('No positive tags yet (they appear at scores of 7 or more).');
-    lines.push('');
-    lines.push('## What bothers me most');
-    if (s.complaints.length) lines.push(s.complaints.map(c => c.label + ' ' + c.count).join(' · '));
-    else lines.push('No flaw tagged.');
-    lines.push('');
-    lines.push('## Pack shortlist');
-    {
-      const pack = buildPackManifest();
-      const kept = pack.pack;
-      lines.push('Pack decision is separate from text fit. Threshold: 7+ keep, 4–6 maybe, 3 or below cut.');
-      lines.push('Counts: ' + pack.counts.keep + ' keep · ' + pack.counts.maybe + ' maybe · ' + pack.counts.cut + ' cut · ' + pack.counts.unrated + ' unrated.');
-      if (kept.length) {
-        kept.forEach(e => {
-          lines.push('- ' + e.sound + ' — pack ' + e.packScore + '/10 · audio: `' + e.path + '` · ref `' + e.catalogRef + '`' +
-            (e.origin ? ' · ' + e.origin : '') + (e.license ? ' · ' + e.license : ''));
-        });
-      } else {
-        lines.push('No sounds kept yet.');
-      }
-    }
-    lines.push('');
-    lines.push('## Model prior');
-    lines.push(modelLine(s.model));
-    lines.push('');
-    lines.push('## How to use this');
-    lines.push('Choose from "What fits" first. Parked sounds are removed from future rounds while at least four sounds remain, but they are not deleted; WATCH is a caution, not a ban. A fit blocks a park. Use the `textRef` and `audioRef` on each rating to trace the exact caption and file behind every number.');
-    lines.push('');
-
-    for (const a of ANIMATIONS) {
-      const d = s.byAnimation[a.id];
-      lines.push('');
-      lines.push('## ' + a.label + ' — ' + d.n + ' ' + plural(d.n, 'rating') + ', ' + d.fits + ' ' + plural(d.fits, 'fit') + (d.mean == null ? '' : ', mean ' + d.mean.toFixed(1) + '/10'));
-      lines.push('Reference: `' + a.ref + '`');
-      if (!d.sounds.length) {
-        lines.push('No ratings yet.');
-        continue;
-      }
-      d.sounds.forEach((sd, i) => {
-        const flaws = Object.entries(sd.flaws).sort((x, y) => y[1] - x[1])
-          .map(([id, count]) => (flawMap.get(id) ? flawMap.get(id).label : id) + ' ' + count).join(', ');
-        const liked = Object.entries(sd.likes || {}).sort((x, y) => y[1] - x[1])
-          .map(([id, count]) => (likeMap.get(id) ? likeMap.get(id).label : id) + ' ' + count).join(', ');
-        const tags = [flaws, liked].filter(Boolean).join(' · ');
-        const fitPart = sd.fits ? 'fits ' + sd.fits + '/' + sd.n + ', ' : '';
-        lines.push((i + 1) + '. ' + sd.sound + ' — ' + sd.mean.toFixed(1) + '/10 (n=' + sd.n + ') · ' + fitPart + (tags || ('no flaw tagged ' + sd.clean)));
-        lines.push('   audio: `' + sd.path + '` · ref `' + sd.ref + '`');
-      });
-      if (d.sounds.length > 1) {
-        const low = d.sounds[d.sounds.length - 1];
-        if (low.fits === 0) {
-          const flaws = Object.entries(low.flaws).sort((x, y) => y[1] - x[1])
-            .map(([id, count]) => (flawMap.get(id) ? flawMap.get(id).label : id) + ' ' + count).join(', ');
-          lines.push('LOWEST HERE: ' + low.sound + ' — ' + low.mean.toFixed(1) + '/10 (n=' + low.n + ') · ' + (flaws || ('no flaw tagged ' + low.clean)));
-        }
-      }
-      if (d.notes.length) {
-        lines.push('Notes:');
-        d.notes.forEach(n => lines.push('- "' + n.note.replace(/"/g, '\\"') + '" — ' + n.sound + ' · ' + n.captionId + ' (ref ' + n.captionRef + ') · audio ref ' + n.audioPath + (n.verdict === 'fits' ? ' [fit]' : '')));
-      }
-    }
-    return lines.join('\n');
-  }
 
   function fmtTime(sec) {
     sec = Math.max(0, Math.round(Number(sec) || 0));
@@ -19405,6 +19025,7 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     if (typeof edSyncRigOverlay === 'function') edSyncRigOverlay();
   }
 
+  let edLastOverlayKey = '';
   function edRenderLiveOverlays(tSec) {
     if (!edLiveOverlays || !edLiveCaption || !edLiveInserts) return;
     const t = Number(tSec) || 0;
@@ -19416,8 +19037,11 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     const show = edShowCapsOverlay && hasPlan;
     edLiveOverlays.classList.toggle('hidden', !edShowCapsOverlay);
     if (!show) {
-      edLiveCaption.innerHTML = '';
-      edLiveInserts.innerHTML = '';
+      if (edLastOverlayKey !== 'OFF') {
+        edLastOverlayKey = 'OFF';
+        edLiveCaption.innerHTML = '';
+        edLiveInserts.innerHTML = '';
+      }
       return;
     }
     const groups = Array.isArray(edPipelineProject.groups) ? edPipelineProject.groups : [];
@@ -19427,6 +19051,28 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       ? edSession.captionBandY
       : ((edPipelineProject.captionBandY != null && edPipelineProject.captionBandY >= 0 && edPipelineProject.captionBandY <= 1) ? edPipelineProject.captionBandY : 0.54);
     const bandY = (activeGroup && Number.isFinite(Number(activeGroup.bandY))) ? Math.max(0.06, Math.min(0.92, Number(activeGroup.bandY))) : baseBandY;
+    const activeWordIdx = (activeGroup && Array.isArray(activeGroup.words))
+      ? activeGroup.words.findIndex(w => t >= (Number(w.start) || 0) && t <= (Number(w.end) || 0) + 0.05)
+      : -1;
+    const inserts = Array.isArray(edPipelineProject.inserts) ? edPipelineProject.inserts : [];
+    const actIns = inserts.filter(ins => {
+      const st = Number(ins && (ins.start != null ? ins.start : ins.t));
+      const en = Number(ins && (ins.end != null ? ins.end : (st + (Number(ins.dur || ins.duration) || 1.2))));
+      return Number.isFinite(st) && t >= st && t <= en;
+    }).slice(0, 2);
+    const insKey = actIns.map(ins => String(ins.id || ins.text || ins.label || ins.start || '')).join(',');
+    const overlayKey = [
+      activeGroup ? ((activeGroup.id || '') + ':' + (activeGroup.start || 0) + ':' + (activeGroup.text || '')) : 'none',
+      activeWordIdx,
+      hideCapForScene ? 1 : 0,
+      bandY.toFixed(3),
+      (edSession && edSession.capStyle) || '',
+      (edSession && edSession.emphasisInk) || '',
+      sceneHit && sceneHit.scene ? sceneHit.scene.id : '',
+      insKey
+    ].join('|');
+    if (overlayKey === edLastOverlayKey) return;
+    edLastOverlayKey = overlayKey;
     edLiveCaption.style.top = (bandY * 100).toFixed(1) + '%';
     edLiveCaption.style.setProperty('--cap-em', (activeGroup && activeGroup.accent) || (edSession && edSession.emphasisInk) || edPipelineProject.emphasisInk || '#CCFC16');
     const isEditorial = !!(activeGroup && (activeGroup.lead || activeGroup.hero || activeGroup.style === 'vox-editorial' || activeGroup.style === 'editorial'));
@@ -19475,12 +19121,6 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       edLiveCaption.innerHTML = '';
       edLiveCaption.classList.add('hidden');
     }
-    const inserts = Array.isArray(edPipelineProject.inserts) ? edPipelineProject.inserts : [];
-    const actIns = inserts.filter(ins => {
-      const st = Number(ins && (ins.start != null ? ins.start : ins.t));
-      const en = Number(ins && (ins.end != null ? ins.end : (st + (Number(ins.dur || ins.duration) || 1.2))));
-      return Number.isFinite(st) && t >= st && t <= en;
-    }).slice(0, 2);
     edLiveInserts.innerHTML = actIns.map(ins => '<div class="ed-live-insert">' + esc(String(ins.text || ins.label || ins.value || ins.kind || 'Insert')) + '</div>').join('');
   }
 
@@ -19501,26 +19141,51 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     probe.muted = true; probe.playsInline = true; probe.preload = 'metadata';
     if (!source.isLocal && !String(source.src).startsWith('blob:') && !String(source.src).startsWith('data:')) probe.crossOrigin = 'anonymous';
     const frames = [];
-    const targets = [0.08, 0.24, 0.42, 0.60, 0.78, 0.92];
+    let targets = [];
     let stepIdx = 0;
     let done = false;
+    let tw = 44, th = 72, ar = 9 / 16;
     const finish = () => {
       if (done) return; done = true; clearTimeout(timer); edFilmstripPending.delete(source.id);
-      if (frames.length) { edFilmstripCache.set(source.id, frames); edRenderVideoTrack(); }
+      if (frames.length) {
+        if (edFilmstripCache.size >= 8) {
+          const oldest = edFilmstripCache.keys().next().value;
+          if (oldest !== undefined) edFilmstripCache.delete(oldest);
+        }
+        edFilmstripCache.set(source.id, frames);
+        edRenderVideoTrack();
+      }
       try { probe.pause(); probe.removeAttribute('src'); probe.load(); } catch (_) {}
+      try { c.width = 0; c.height = 0; } catch (_) {}
     };
-    const timer = setTimeout(finish, 9000);
+    const timer = setTimeout(finish, 12000);
     const c = document.createElement('canvas');
-    c.width = 96; c.height = 54;
     const ctx = c.getContext('2d');
     const seekNext = () => {
       if (done || stepIdx >= targets.length || !Number.isFinite(probe.duration) || probe.duration <= 0.1) { finish(); return; }
-      try { probe.currentTime = Math.max(0.02, Math.min(probe.duration - 0.05, probe.duration * targets[stepIdx])); } catch (_) { finish(); }
+      const targetT = Math.max(0.02, Math.min(probe.duration - 0.05, targets[stepIdx]));
+      try { probe.currentTime = targetT; } catch (_) { finish(); }
     };
-    probe.addEventListener('loadedmetadata', seekNext, { once: true });
+    probe.addEventListener('loadedmetadata', () => {
+      const vw = probe.videoWidth || 360;
+      const vh = probe.videoHeight || 640;
+      ar = Math.max(0.45, Math.min(2.4, vw / Math.max(1, vh)));
+      th = 72;
+      tw = Math.max(24, Math.min(144, Math.round(th * ar)));
+      c.width = tw; c.height = th;
+      const dur = Math.max(0.2, Number(probe.duration) || 1);
+      const count = Math.max(8, Math.min(20, Math.ceil(dur / 1.5)));
+      targets = Array.from({ length: count }, (_, i) => ((i + 0.5) / count) * dur);
+      seekNext();
+    }, { once: true });
     probe.addEventListener('seeked', () => {
       if (done) return;
-      try { if (ctx && probe.videoWidth) { ctx.drawImage(probe, 0, 0, 96, 54); frames.push(c.toDataURL('image/jpeg', 0.6)); } } catch (_) {}
+      try {
+        if (ctx && probe.videoWidth) {
+          ctx.drawImage(probe, 0, 0, tw, th);
+          frames.push({ time: Number(probe.currentTime) || 0, url: c.toDataURL('image/jpeg', 0.62), ar });
+        }
+      } catch (_) {}
       stepIdx++;
       seekNext();
     });
@@ -19774,9 +19439,26 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
     }
     if (edT1Lane) edT1Lane.innerHTML = '';
 
-    // V1 Video Filmstrip Segments
+    // V1 Video Filmstrip Segments (proportional, un-stretched, matched to each cut's [srcStart, srcEnd])
     if (edSession && VED && Array.isArray(edSession.segments)) {
-      const thumbs = edFilmstripCache.get(edSession.source.id) || (edSession.source.poster ? [edSession.source.poster] : []);
+      const rawThumbs = edFilmstripCache.get(edSession.source.id) || (edSession.source.poster ? [edSession.source.poster] : []);
+      const srcAr = (edSession.source.width && edSession.source.height)
+        ? Math.max(0.45, Math.min(2.4, edSession.source.width / Math.max(1, edSession.source.height)))
+        : (9 / 16);
+      const normFrames = rawThumbs.map((f, idx) => (typeof f === 'string')
+        ? { time: (idx / Math.max(1, rawThumbs.length - 1)) * (edSession.source.duration || 1), url: f, ar: srcAr }
+        : f);
+      const pickFrameAt = (tSec) => {
+        if (!normFrames.length) return null;
+        let best = normFrames[0], bestD = Math.abs(best.time - tSec);
+        for (let fi = 1; fi < normFrames.length; fi++) {
+          const d = Math.abs(normFrames[fi].time - tSec);
+          if (d < bestD) { best = normFrames[fi]; bestD = d; }
+        }
+        return best;
+      };
+      const tileAr = (normFrames[0] && normFrames[0].ar) || srcAr;
+      const tileW = Math.max(22, Math.min(96, Math.round(40 * tileAr)));
       const ranges = VED.getSegmentTimelineRanges(edSession.segments);
       const markers = Array.isArray(edSession.markers) ? edSession.markers : [];
       const markerHtml = markers.map((m) =>
@@ -19785,12 +19467,16 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
       targetV1.innerHTML = ranges.map((r) => {
         const w = Math.max(24, Math.floor(r.duration * pps - 2));
         const isSel = r.index === edSession.selectedSegmentIndex;
-        const thumbCount = Math.max(1, Math.min(thumbs.length || 1, Math.ceil(w / 62)));
+        const thumbCount = Math.max(1, Math.ceil(w / tileW));
         let stripHtml = '';
-        if (thumbs.length) {
+        if (normFrames.length) {
+          const segStart = Number(r.segment.srcStart) || 0;
+          const segDur = Math.max(0.05, (Number(r.segment.srcEnd) || (segStart + r.duration)) - segStart);
           const imgs = [];
           for (let ti = 0; ti < thumbCount; ti++) {
-            imgs.push('<img src="' + esc(thumbs[Math.floor((ti / thumbCount) * thumbs.length)]) + '" alt="">');
+            const sampleT = segStart + ((ti + 0.5) / thumbCount) * segDur;
+            const fr = pickFrameAt(sampleT);
+            if (fr) imgs.push('<img src="' + esc(fr.url) + '" style="width:' + tileW + 'px;flex-basis:' + tileW + 'px;" alt="">');
           }
           stripHtml = '<div class="ed-v1-thumbs">' + imgs.join('') + '</div>';
         }
@@ -21067,6 +20753,20 @@ button.ed-insp-val:hover{border-color:var(--line-strong);}
           if (!crit || !crit.suggestedOp || !window.SFX_AGENT_API || !window.SFX_AGENT_API.applyOps) return { applied: false };
           const res = window.SFX_AGENT_API.applyOps([crit.suggestedOp], { agent: crit.agentOwner || 'S12', source: 'critique-fix' });
           return { applied: res.applied > 0 };
+        },
+        onEnsureControlVisible: (mod) => {
+          if (!mod || !editorScreen) return;
+          if (editorScreen.dataset.boxMode === '4') return;
+          if (mod === 'color') {
+            if (editorScreen.dataset.leftTab !== 'adjust' && typeof edSetLeftTab === 'function') edSetLeftTab('adjust');
+            else editorScreen.dataset.leftTab = 'adjust';
+          } else if (mod === 'rig' || mod === 'motion') {
+            if (typeof edSetPage === 'function') edSetPage('rig');
+          } else if (mod === 'audio') {
+            if (typeof edSetPage === 'function') edSetPage('audio');
+          } else if (mod === 'sfx') {
+            if (typeof edSetUiState === 'function') edSetUiState({ sfxOpen: true });
+          }
         },
         onExecuteOp: (ev) => {
           if (!edSession || edSession.qaApproved) return { applied: false, reason: 'project_qa_locked' };

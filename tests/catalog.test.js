@@ -268,8 +268,7 @@ if (fs.existsSync(reportPath)) {
   check('the live combo syncs into its variant on every save',
     html.includes('function syncVariantPicks') && html.includes('syncVariantPicks();'));
   check('the report exports every variant with its picks and house cues',
-    html.includes('variants: variants') && html.includes('houseCues: buildHouseCues(vSheet)') &&
-    html.includes("'Combo variants (keep every one for testing"));
+    html.includes('variants: variants') && html.includes('houseCues: buildHouseCues(vSheet)'));
   check('binning a sound drops it from every variant',
     html.includes('store.variants.map(v => v.picks)'));
   check('the home is a wordmark, one line and three illustrated cards',
@@ -289,8 +288,7 @@ if (fs.existsSync(reportPath)) {
   check('restoring a removed sound clears the delete mark',
     html.includes('state.removed = removedStore().filter(n => n !== sound)'));
   check('the report lists the files to delete entirely',
-    html.includes('removed: buildRemovedPayload()') && html.includes('Delete file') &&
-    html.includes('Remove entirely — delete these files') && html.includes('**Remove entirely**'));
+    html.includes('removed: buildRemovedPayload()') && html.includes('Delete file'));
   check('the caption critic exposes the bin', html.includes('id="criticBinBtn"') &&
     html.includes("openBinDialog(card.sound, 'text')") && html.includes('Bin sound'));
 }

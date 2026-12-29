@@ -248,6 +248,7 @@
     convolver.connect(wetGain);
     wetGain.connect(output);
 
+    let lastReverbPreset = 'none';
     function updateConfig(nextCfg) {
       Object.assign(cfg, cloneDsp(nextCfg));
       const now = ctx.currentTime;
@@ -261,8 +262,13 @@
       });
       const rPreset = cfg.reverb && cfg.reverb.preset ? cfg.reverb.preset : 'none';
       const rMix = rPreset === 'none' ? 0 : Math.max(0, Math.min(0.65, Number(cfg.reverb.mix) || 0));
-      if (rPreset !== 'none') {
-        try { convolver.buffer = createProceduralIr(ctx, rPreset); } catch (_) {}
+      if (rPreset !== 'none' && rPreset !== lastReverbPreset) {
+        try {
+          convolver.buffer = createProceduralIr(ctx, rPreset);
+          lastReverbPreset = rPreset;
+        } catch (_) {}
+      } else if (rPreset === 'none') {
+        lastReverbPreset = 'none';
       }
       wetGain.gain.setTargetAtTime(rMix, now, 0.02);
       if (workletNode) {
@@ -287,6 +293,9 @@
     }
 
     function dispose() {
+      if (workletNode && workletNode.port) {
+        try { workletNode.port.onmessage = null; workletNode.port.close(); } catch (_) {}
+      }
       [input, hpf1, hpf2, ...eqNodes, workletNode, convolver, dryGain, wetGain, output].forEach((n) => {
         if (n && typeof n.disconnect === 'function') { try { n.disconnect(); } catch (_) {} }
       });

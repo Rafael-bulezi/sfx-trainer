@@ -3,8 +3,11 @@ scratch/
 tests/
 playbook/
 server/
+docs/
+tools/
+companion/
+assets/sfx/_retired/
 .gitignore
 .wrangler/
 .vercel/
 .env*
-

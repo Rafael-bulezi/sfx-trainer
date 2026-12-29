@@ -557,7 +557,7 @@
     }
   }
 
-  function snapshotHistory() {
+  function serializeSnapshot() {
     const cleanClips = state.clips.map((c) => {
       const copy = Object.assign({}, c);
       delete copy.peaks;
@@ -566,10 +566,14 @@
       }
       return copy;
     });
-    state.history.push(JSON.stringify({
+    return JSON.stringify({
       clips: cleanClips,
       tracks: state.tracks
-    }));
+    });
+  }
+
+  function snapshotHistory() {
+    state.history.push(serializeSnapshot());
     if (state.history.length > 30) state.history.shift();
     state.redoStack = [];
   }
@@ -598,10 +602,8 @@
 
   function undo() {
     if (!state.history.length) return;
-    state.redoStack.push(JSON.stringify({
-      clips: state.clips,
-      tracks: state.tracks
-    }));
+    state.redoStack.push(serializeSnapshot());
+    if (state.redoStack.length > 30) state.redoStack.shift();
     const prev = JSON.parse(state.history.pop());
     state.clips = prev.clips;
     state.tracks = prev.tracks;
@@ -614,10 +616,8 @@
 
   function redo() {
     if (!state.redoStack.length) return;
-    state.history.push(JSON.stringify({
-      clips: state.clips,
-      tracks: state.tracks
-    }));
+    state.history.push(serializeSnapshot());
+    if (state.history.length > 30) state.history.shift();
     const next = JSON.parse(state.redoStack.pop());
     state.clips = next.clips;
     state.tracks = next.tracks;
@@ -2637,7 +2637,7 @@
       state.dom.playhead.style.left = x + 'px';
     }
     if (typeof state.onViewportSync === 'function') {
-      state.onViewportSync({ scrollLeft: state.dom.scrollViewport ? state.dom.scrollViewport.scrollLeft : 0, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime });
+      state.onViewportSync({ scrollLeft: state.dom.scrollViewport ? state.dom.scrollViewport.scrollLeft : 0, pps: state.pixelsPerSecond, renderWidth: getRenderWidth(), playheadTime: state.playheadTime, scrollOnly: true });
     }
     const vp = state.dom.scrollViewport;
     if (vp && state.isPlaying && vp.clientWidth > 0) {
