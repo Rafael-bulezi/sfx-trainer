@@ -4,8 +4,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const { loadAppHtml } = require('./helpers/load-app-sources');
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog.json'), 'utf8'));
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = loadAppHtml(ROOT);
 
 let failures = 0;
 function check(name, ok, detail) {

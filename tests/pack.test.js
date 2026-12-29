@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 const ROOT = path.join(__dirname, '..');
+const { loadAppHtml } = require('./helpers/load-app-sources');
 const { kindFor, normalizeFiles, toCatalog, summarize, MAX_FILES } = require(path.join(ROOT, 'pack.js'));
 
 let failures = 0;
@@ -95,7 +96,7 @@ check('the summary counts groups and seconds', () => {
 });
 
 check('the app exposes the pack entry points', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(html.includes('id="packBtn"'), 'pack button');
   assert.ok(html.includes('aria-label="Load your own SFX pack"'), 'pack button is labelled');
   assert.ok(html.includes('id="packInput"') && html.includes('webkitdirectory'), 'file and folder picker');
@@ -108,7 +109,7 @@ check('the app exposes the pack entry points', () => {
 });
 
 check('a foreign pack never uploads to the shared evidence store', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(/function externalPackActive\b/.test(html), 'guard exists');
   const flush = html.slice(html.indexOf('async function flushRatings'));
   assert.ok(flush.slice(0, 700).includes('externalPackActive()'), 'flushRatings is guarded');
@@ -117,14 +118,14 @@ check('a foreign pack never uploads to the shared evidence store', () => {
 });
 
 check('playback uses the sound source, not a hardcoded folder', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   const init = html.slice(html.indexOf('function initAudio'), html.indexOf('function initAudio') + 900);
   assert.ok(init.includes('.src'), 'initAudio reads the entry src');
   assert.ok(!init.includes("new Audio('assets/sfx/'"), 'no hardcoded path in initAudio');
 });
 
 check('switching library parks the other ratings and drops the old deck', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(/function switchRatingStore\b/.test(html), 'rating store swap');
   const apply = html.slice(html.indexOf('function applyPack('), html.indexOf('function applyHousePack('));
   assert.ok(apply.includes('enterLibrary(pack.id)'), 'pack entry switches the store');
@@ -137,7 +138,7 @@ check('switching library parks the other ratings and drops the old deck', () => 
 });
 
 check('the file picker copies the list before it is cleared', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   for (const input of ['packInput', 'packDirInput']) {
     const start = html.indexOf(input + ".addEventListener('change'");
     assert.ok(start > 0, input + ' change listener');

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
+const { loadAppHtml } = require('./helpers/load-app-sources');
 const VED = require(path.join(ROOT, 'video-editor.js'));
 const timeline = require(path.join(ROOT, 'timeline.js'));
 
@@ -211,7 +212,7 @@ test('timeline.js supports 5000ms fades, disposable Voice FX chains, auditionCli
 });
 
 test('index.html wires Round-3 Split-View Editor, Home Ambient Dots, Card SVG Animations, EXP Removal, Auto-Audition, and parses cleanly', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(html.includes('id="editorBtn"'));
   assert.ok(html.includes('id="editorScreen"'));
   assert.ok(html.includes('id="edTimelineSlot"'));
@@ -357,7 +358,7 @@ test('resolveSoundMeta and resolveFetchUrl handle custom pack blob URLs, house f
 });
 
 test('persistent editor memory, selected-clip drag hitbox, customId audio, and local blob export guards are wired', async () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(html.includes("ED_MEDIA_DB = 'soundfit-editor-media-v1'"));
   assert.ok(html.includes("ED_PROJECTS_KEY = 'soundfit-editor-projects-v1'"));
   assert.ok(html.includes('function edSaveCurrentProject()'));
@@ -404,7 +405,7 @@ test('persistent editor memory, selected-clip drag hitbox, customId audio, and l
 });
 
 test('editor UI preferences, music favorites key matching, M mute save, and custom clip hydration persist cleanly', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(html.includes("const ED_PREFS_KEY = 'soundfit-editor-prefs-v1';"));
   assert.ok(html.includes('function edLoadPrefs()'));
   assert.ok(html.includes('function edSavePrefs()'));
@@ -468,7 +469,7 @@ test('Gemini bug-hunt regressions: unique clip labels, splitClipAtTime trim & ke
   assert.ok(vsSrc.includes('clearTimeout(timer)'));
 
   // 4. Key HTML/CSS/a11y/logic guards in index.html
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   assert.ok(!html.includes("syncBtn.textContent = sendBusy ? 'Sending…' : 'Send report'"));
   assert.ok(html.includes('const uniqExcluded = new Set(removed);'));
   assert.ok(html.includes('data-cap-star='));

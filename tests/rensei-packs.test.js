@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
+const { loadAppHtml } = require('./helpers/load-app-sources');
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog.json'), 'utf8'));
 const packIndex = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', 'index.json'), 'utf8'));
 const mostUsed = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', 'rensei-most-used.json'), 'utf8'));
 const sfxPack = JSON.parse(fs.readFileSync(path.join(ROOT, 'packs', 'rensei-sfx-pack.json'), 'utf8'));
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = loadAppHtml(ROOT);
 const timelineJs = fs.readFileSync(path.join(ROOT, 'timeline.js'), 'utf8');
 
 test('house catalog remains untouched at 341 sounds with zero Rensei entries', () => {

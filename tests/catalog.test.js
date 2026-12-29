@@ -4,8 +4,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const { loadAppHtml } = require('./helpers/load-app-sources');
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog.json'), 'utf8'));
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const html = loadAppHtml(ROOT);
 
 let failures = 0;
 function check(name, ok, detail) {
@@ -259,7 +260,7 @@ if (fs.existsSync(reportPath)) {
 
 // 8. combo variants and the stripped home are wired end to end
 {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   check('stages store named combo variants with an active one',
     html.includes('variants: [], activeVariant: null') && html.includes('function ensureVariants') &&
     html.includes('function switchVariant') && html.includes('function addVariant') && html.includes('function removeVariant'));
@@ -279,7 +280,7 @@ if (fs.existsSync(reportPath)) {
 
 // 9. remove a sound entirely from the caption critic, carried into the report
 {
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = loadAppHtml(ROOT);
   check('the bin dialog offers Remove entirely',
     html.includes('id="binAll"') && html.includes('function setBinEntirely') && html.includes('function removedStore'));
   check('Remove entirely covers every mode and records the file',

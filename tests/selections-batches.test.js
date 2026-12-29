@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const { loadAppHtml } = require('./helpers/load-app-sources');
+const html = loadAppHtml(ROOT);
 const pack = require(path.join(ROOT, 'pack.js'));
 
 test('pack.js raises MAX_FILES to 250 for larger SFX batches', () => {
