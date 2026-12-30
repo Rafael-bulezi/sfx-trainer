@@ -1293,8 +1293,16 @@
       }
     }
 
+    function isMobileViewport() {
+      return isBrowser() && typeof window.innerWidth === 'number' && window.innerWidth > 0 && window.innerWidth <= 900;
+    }
+
     function updateLiveTicker(ev, label) {
       if (!isBrowser()) return;
+      if (isMobileViewport()) {
+        if (rt.dom.ticker) rt.dom.ticker.classList.add('hidden');
+        return;
+      }
       if (!rt.dom.ticker && document.body) {
         const tk = document.createElement('div');
         tk.id = 'swLiveTicker';
@@ -1328,7 +1336,7 @@
     }
 
     function startAnimLoop() {
-      if (rt.rafId || rt.fallbackTimer || !isBrowser()) return;
+      if (rt.rafId || rt.fallbackTimer || !isBrowser() || isMobileViewport()) return;
       const scheduleNext = () => {
         if (rt.rafId || rt.fallbackTimer) return;
         let ran = false;
@@ -2173,22 +2181,38 @@
         rt.trackedTimers.clear();
       }
     }
-    function setVisible(flag) {
-      rt.visible = !!flag;
-      if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !rt.visible);
-      if (rt.dom.ghostLayer) rt.dom.ghostLayer.classList.toggle('hidden', !rt.visible);
-      if (rt.dom.trailCanvas) rt.dom.trailCanvas.classList.toggle('hidden', !rt.visible);
-      if (rt.dom.ticker && !rt.visible) rt.dom.ticker.classList.add('hidden');
-      if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !rt.visible);
-      if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
-      if (rt.visible) startAnimLoop();
+    function syncViewportGate() {
+      const mobile = isMobileViewport();
+      const show = rt.visible && !mobile;
+      if (rt.dom.layer) rt.dom.layer.classList.toggle('hidden', !show);
+      if (rt.dom.ghostLayer) rt.dom.ghostLayer.classList.toggle('hidden', !show);
+      if (rt.dom.trailCanvas) rt.dom.trailCanvas.classList.toggle('hidden', !show);
+      if (rt.dom.ticker && !show) rt.dom.ticker.classList.add('hidden');
+      if (rt.dom.root) rt.dom.root.classList.toggle('hidden', !show);
+      if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', mobile || !!rt.opts.hideFloatingPill);
+      if (mobile && rt.panelOpen) {
+        rt.panelOpen = false;
+        if (rt.dom.panel) rt.dom.panel.classList.add('hidden');
+        if (rt.dom.toggleBtn) rt.dom.toggleBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (show) startAnimLoop();
       else {
         stopAnimLoop();
         clearTimeout(rt.tickerTimer);
-        clearTrackedTimers();
+        if (mobile) clearTrackedTimers();
       }
     }
+    function setVisible(flag) {
+      rt.visible = !!flag;
+      syncViewportGate();
+    }
     function setPanelOpen(open) {
+      if (open && isMobileViewport()) {
+        rt.panelOpen = false;
+        if (rt.dom.panel) rt.dom.panel.classList.add('hidden');
+        if (rt.dom.toggleBtn) rt.dom.toggleBtn.setAttribute('aria-expanded', 'false');
+        return;
+      }
       rt.panelOpen = !!open;
       if (rt.dom.panel) rt.dom.panel.classList.toggle('hidden', !rt.panelOpen);
       if (rt.dom.toggleBtn) rt.dom.toggleBtn.setAttribute('aria-expanded', String(rt.panelOpen));
@@ -3037,7 +3061,14 @@
       }
 
       rt.mounted = true;
-      if (rt.dom.toggleBtn) rt.dom.toggleBtn.classList.toggle('hidden', !!rt.opts.hideFloatingPill);
+      if (isBrowser() && typeof window.addEventListener === 'function' && !rt.onViewportResize) {
+        rt.onViewportResize = () => {
+          clearTimeout(rt.resizeGateTimer);
+          rt.resizeGateTimer = setTimeout(syncViewportGate, 100);
+        };
+        window.addEventListener('resize', rt.onViewportResize, { passive: true });
+      }
+      syncViewportGate();
       renderPanel();
     }
 
@@ -3085,6 +3116,11 @@
       stopReplayTimer();
       stopAnimLoop();
       clearTimeout(rt.tickerTimer);
+      clearTimeout(rt.resizeGateTimer);
+      if (isBrowser() && rt.onViewportResize && typeof window.removeEventListener === 'function') {
+        try { window.removeEventListener('resize', rt.onViewportResize); } catch (_) {}
+      }
+      rt.onViewportResize = null;
       clearTrackedTimers();
       if (rt.dom.ticker) rt.dom.ticker.remove();
       if (rt.dom.layer) rt.dom.layer.remove();

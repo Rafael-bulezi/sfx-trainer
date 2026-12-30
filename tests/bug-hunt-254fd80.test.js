@@ -154,3 +154,19 @@ test('server/worker.js enforces UTF-8 byte cap, header-only ADMIN_KEY, and devic
   assert.ok(src.includes('Report id already owned by another device'), 'must guard reports overwrite');
   assert.ok(src.includes('Manifest id already owned by another device'), 'must guard manifests overwrite');
 });
+
+test('Swarm is gated strictly to desktop (>900px) in CSS and overlay controller', () => {
+  const css4 = fs.readFileSync(path.join(ROOT, 'css', '04-timeline-swarm.css'), 'utf8');
+  const mobBlock = css4.slice(css4.indexOf('@media (max-width:900px)'));
+  assert.ok(mobBlock.includes('#editorScreen .ed-mob-swarm-btn'), 'mobile CSS must hide mobile swarm button');
+  assert.ok(mobBlock.includes('.sw-cursor-layer'), 'mobile CSS must hide cursor layer');
+  assert.ok(mobBlock.includes('.sw-ghost-layer'), 'mobile CSS must hide ghost layer');
+  assert.ok(mobBlock.includes('.sw-trail-canvas'), 'mobile CSS must hide trail canvas');
+  assert.ok(mobBlock.includes('.sw-live-ticker'), 'mobile CSS must hide live ticker');
+  assert.ok(mobBlock.includes('#editorScreen .sw-dock'), 'mobile CSS must hide swarm dock');
+  assert.ok(mobBlock.includes('#agentPresenceBar'), 'mobile CSS must hide presence bar');
+  const swSrc = fs.readFileSync(path.join(ROOT, 'swarm-overlay.js'), 'utf8');
+  assert.ok(swSrc.includes('function isMobileViewport()'), 'swarm-overlay must define isMobileViewport');
+  assert.ok(swSrc.includes('window.innerWidth <= 900'), 'swarm-overlay must gate <= 900px');
+  assert.ok(swSrc.includes('if (open && isMobileViewport())'), 'swarm-overlay must block opening panel on mobile');
+});

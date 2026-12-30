@@ -13875,6 +13875,7 @@
   const edMobSwarmBtn = document.getElementById('edMobSwarmBtn');
   if (edMobSwarmBtn) {
     edMobSwarmBtn.addEventListener('click', () => {
+      if (window.innerWidth <= 900) return;
       if (window.SFX_SWARM && window.SFX_SWARM.setPanelOpen && window.SFX_SWARM.getState) {
         window.SFX_SWARM.setPanelOpen(!window.SFX_SWARM.getState().panelOpen);
       }

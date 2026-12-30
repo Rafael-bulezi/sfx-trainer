@@ -1060,24 +1060,22 @@
   #editorScreen .ed-brand,#editorScreen .ed-badge,#editorScreen .ed-top-center,#editorScreen #edPageBar,#editorScreen #edSwarmHeaderBtn,#editorScreen #edShortcutsBtn{display:none !important;}
   #editorScreen .ed-top-right{flex:1 1 auto;justify-content:flex-end;gap:5px;min-width:0;}
   #editorScreen .ed-back{width:32px;height:32px;border-radius:9px;font-size:14px;}
-  #editorScreen .ed-vlib-wrap{flex:1 1 auto;min-width:0;max-width:240px;margin-right:auto;}
-  #editorScreen .ed-vlib-btn{width:100%;max-width:240px;height:32px;padding:0 7px 0 4px;border-radius:9px;gap:5px;}
+  #editorScreen .ed-vlib-wrap{flex:1 1 auto;min-width:0;max-width:none;margin-right:auto;}
+  #editorScreen .ed-vlib-btn{width:100%;max-width:none;height:32px;padding:0 7px 0 4px;border-radius:9px;gap:5px;}
   #editorScreen .ed-vlib-btn-thumb{width:22px;height:20px;border-radius:5px;}
   #editorScreen .ed-vlib-btn-name{display:block !important;font-size:11px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #editorScreen .ed-vlib-count{display:none !important;}
-  #editorScreen .ed-mob-swarm-btn{
-    display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border-radius:999px;
-    border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-soft);
-    font:800 9.5px/1 var(--mono);flex:none;cursor:pointer;white-space:nowrap;
-  }
-  #editorScreen .ed-mob-swarm-btn.is-active{border-color:#2E7600;background:rgba(88,204,2,.18);color:#235A00;}
-  [data-theme="dark"] #editorScreen .ed-mob-swarm-btn.is-active{border-color:#58CC02;background:rgba(88,204,2,.16);color:#86efac;}
-  #editorScreen .ed-mob-swarm-dot{width:6px;height:6px;border-radius:50%;background:#64748b;}
-  #editorScreen .ed-mob-swarm-btn.is-active .ed-mob-swarm-dot{background:#58CC02;box-shadow:0 0 6px #58CC02;}
+  /* Swarm is desktop-only (>900px) — hide all mobile Swarm chrome & overlays */
+  #editorScreen .ed-mob-swarm-btn,
+  #editorScreen .sw-dock,
+  #agentPresenceBar,
+  .sw-cursor-layer,
+  .sw-ghost-layer,
+  .sw-trail-canvas,
+  .sw-live-ticker{display:none !important;}
   #editorScreen #edExportBtn{height:32px;padding:0 10px;font-size:11px;border-radius:8px;flex:none;}
   #editorScreen #edExportBtn:disabled{background:var(--surface-3) !important;color:var(--muted) !important;border-color:var(--line-strong) !important;opacity:1 !important;box-shadow:none !important;}
   #editorScreen .theme-toggle{width:32px;height:32px;border-radius:8px;flex:none;}
-  #editorScreen .ed-mob-swarm-btn{height:32px !important;border-radius:8px !important;}
   #editorScreen .ed-vlib-btn{height:32px !important;border-radius:8px !important;}
 
   /* Hide desktop Guides bar; use floating corner pill inside stage */
@@ -1129,8 +1127,6 @@
     display:grid;grid-template-columns:repeat(5,1fr);gap:2px;
     background:var(--ed-chrome);border-top:1px solid var(--line-strong);
   }
-  #editorScreen .sw-dock{top:auto;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:8px;right:8px;align-items:stretch;}
-  #editorScreen .sw-panel{width:100%;max-width:none;max-height:58dvh;overflow-y:auto;}
   .ed-mob-tab{
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted);
